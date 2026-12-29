@@ -16,7 +16,7 @@ import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown,recoveredSiteChoice } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
-import { rescueSecondsLeft, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
+import { rescueSecondsLeft, selfRecoveryBeatsHelp, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
 import { boost,walkSeconds } from "./abilities.js";
@@ -237,7 +237,7 @@ export function hospitalRescueAssignment(game,p){
   // Re-evaluate at a bounded decision cadence, or immediately when the
   // roster/down episode/actual helper changes. Avoid repeated path scans
   // for eight bots on the same authoritative frame.
-  const signature=expert?Object.entries(game.players).map(([id,q])=>[id,q.floor,q.downCount,!!q.downed,q.rescuing??"",q.lives,!!q.hidden,!!q.transit,!!q.firstAidPose,!!q.escaped,!!q.eliminated].join(":")).join("|"):null;
+  const signature=expert?Object.entries(game.players).map(([id,q])=>[id,q.floor,q.downCount,!!q.downed,!!q.downed?.self,q.rescuing??"",q.lives,!!q.hidden,!!q.transit,!!q.firstAidPose,!!q.escaped,!!q.eliminated].join(":")).join("|"):null;
   const cache=expert?rescuePlans.get(game):null;
   if(cache&&cache.signature===signature&&cache.bot===p.bot&&game.elapsedPlay-cache.at<.25)return cache.assignments.get(slot)||null;
   const pending=Object.entries(game.players).filter(([,q])=>q.downed&&!q.eliminated)
@@ -279,7 +279,7 @@ export function hospitalRescueAssignment(game,p){
         if(visible&&(range(q,visible)<4.5||target.floor===visible.floor&&range(target,visible)<6))return false;
         if(!visible&&remembered&&game.elapsedPlay-remembered.at<2.5&&remembered.floor===target.floor&&range(remembered,target)<5)return false;
       }
-      return travel(q)<=target.downed.remaining;
+      return travel(q)<=target.downed.remaining&&(!expert||!selfRecoveryBeatsHelp(game,target,q,travel(q)));
     }).sort(([,a],[,b])=>eta(a)-eta(b)||Number(!!a.questPose)-Number(!!b.questPose));
     const choice=ranked[0];if(choice){used.add(choice[0]);assignments.set(choice[0],target);}
   }

@@ -53,6 +53,16 @@ export const canEnterDown=(game,p)=>potentialHelper(game,p)||canSelfRevive(game,
 export const rescueFraction=down=>Math.max(0,Math.min(1,(down?.progress||0)/RESCUE_RULES.help));
 export const rescueSecondsLeft=(down,helper)=> (1-rescueFraction(down))*
  helpSeconds(helper,RESCUE_RULES.help);
+// Compare an active self-recovery to a new helper session using the real
+// fractional progress and one-second minimum handoff. Never assume an
+// inactive or exhausted self rescue will finish on its own.
+export function selfRecoveryBeatsHelp(game,target,helper,travel){
+ const down=target?.downed;
+ if(!down?.self||down.helper!=null||!canStartSelfRevive(game,target)||target.motion>.12)return false;
+ const selfETA=(1-rescueFraction(down))*RESCUE_RULES.selfHelp;
+ const friendETA=Math.max(0,travel)+Math.max(RESCUE_RULES.minFriendHelp,rescueSecondsLeft(down,helper));
+ return selfETA<=friendETA;
+}
 export function canRescue(game,helper,target){
  return !!game.rescuePilot&&!game.result&&standing(helper)&&!helper.adrenalinePending&&!!target?.downed&&!target.eliminated&&helper!==target&&
   samePhotoDimension(helper,target)&&!target.escaped&&!helper.hidden&&!helper.hospitalHide&&!helper.transit&&

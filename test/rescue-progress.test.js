@@ -116,3 +116,20 @@ test("all equipped downed players get up, prior help clears and standing wearers
  assert(!rescueDisplay(g,2));assert(!p.rescueCompleteUntil);
  fall(g,r);step(g,{},.025);assert(r.downed);assert(!r.injuryTime);
 });
+
+test("active self recovery competes with a real helper ETA without changing progress or consuming a use",async()=>{
+ const {newGame}=await import("../src/game.js");
+ const {beginDown,toggleSelfRevive,selfRecoveryBeatsHelp}=await import("../src/rescue.js");
+ const g=newGame([0,1,2],{ghostSlot:2,dormV2:true,rescuePilot:true,selfRevive:true});
+ const p=g.players[0],q=g.players[1];
+ p.lives=1;assert(beginDown(g,p,{x:p.x,z:p.z,floor:p.floor}));
+ p.downed.progress=4;
+ assert.equal(selfRecoveryBeatsHelp(g,p,q,10),false);
+ assert(toggleSelfRevive(g,p));
+ assert.equal(selfRecoveryBeatsHelp(g,p,q,5),true);
+ assert.equal(selfRecoveryBeatsHelp(g,p,q,0),false);
+ p.downed.progress=4.95;
+ assert.equal(selfRecoveryBeatsHelp(g,p,q,0),true);
+ assert.equal(p.downed.progress,4.95);assert.equal(p.selfRevives||0,0);
+ p.motion=1;assert.equal(selfRecoveryBeatsHelp(g,p,q,5),false);
+});

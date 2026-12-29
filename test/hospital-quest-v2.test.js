@@ -308,3 +308,14 @@ test("expert hospital can reach an adjacent-floor fallen ally by actual stairs b
  assert.equal(p.downed,null);assert(!p.eliminated);
  assert.equal(p.lives,1);assert.equal(q.floor,11);assert.equal(g.rescueStats.saved,1);
 });
+
+test("expert hospital leaves a nearly recovered ally on self rescue but sends a nearby helper early",async()=>{
+ const {hospitalRescueAssignment}=await import("../src/hospital-bot.js");
+ const {beginDown,toggleSelfRevive}=await import("../src/rescue.js");
+ const g=newGame([0,1,2],{map:"hospital",questEnabled:true,ghostSlot:2,rescuePilot:true,selfRevive:true,botSlots:[1],difficulty:"expert"});
+ const p=g.players[0],q=g.players[1];g.ghost.active=false;
+ put(p,{x:-6,z:0,floor:11});put(q,{x:-5,z:0,floor:11});p.lives=1;
+ assert(beginDown(g,p,{x:p.x,z:p.z,floor:p.floor}));assert(toggleSelfRevive(g,p));
+ p.downed.progress=4.95;assert.equal(hospitalRescueAssignment(g,q),null);
+ g.elapsedPlay+=.3;p.downed.progress=1;assert.equal(hospitalRescueAssignment(g,q),p);
+});

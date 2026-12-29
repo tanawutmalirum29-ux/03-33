@@ -19,7 +19,7 @@ import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {publicPatrolChoice} from "./bot-patrol.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
-import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
+import { canRescue, rescueAction, rescueSecondsLeft, selfRecoveryBeatsHelp, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
 import { boost, walkSeconds } from "./abilities.js";
@@ -236,7 +236,7 @@ function fleePlan(game,p,b){
 }
 function rescuePlan(game,p,b){
   if(!game.rescuePilot)return null;
-  const allies=Object.values(game.players).filter(q=>q!==p&&q.downed&&!q.eliminated&&(!q.downed.helper||game.players[q.downed.helper]===p));
+  const allies=Object.values(game.players).filter(q=>q!==p&&q.downed&&!q.eliminated&&samePhotoDimension(p,q)&&(!q.downed.helper||game.players[q.downed.helper]===p));
   const own=allies.find(q=>String(p.rescuing)===String(Object.keys(game.players).find(k=>game.players[k]===q)));
   for(const q of own?[own]:allies.sort((a,b)=>estimate(p,a)-estimate(p,b))){
     if(q.downed.remaining<=0)continue;
@@ -249,6 +249,7 @@ function rescuePlan(game,p,b){
     if(!adjacent&&walkSeconds(p,estimate(p,q))>q.downed.remaining+1.2)continue;
     const travel=adjacent?0:walkSeconds(p,measuredRoute(game,p,q).length-RESCUE_RULES.reach);
     if(travel>q.downed.remaining)continue;
+    if(!own&&survivorLevel(game).rank===3&&selfRecoveryBeatsHelp(game,q,p,travel))continue;
     if(Object.values(game.players).some(a=>a!==p&&alive(a)&&((a.rescuing!=null&&game.players[a.rescuing]===q)||(brains.get(a)?.job?.kind==="rescue"&&brains.get(a)?.job?.object===q))))continue;
     const recentlyDangerous=isFreshThreat(game,b)&&estimate(q,b.threat)<6;
     // A visible down/recovery cue, an actual shield or a ready nearby
@@ -499,6 +500,7 @@ export function dormSurvivor(game,p,dt){
       return approach;
     }
   }else b.rescue=null;
+  if(level.rank===3&&b.job?.kind==="rescue"&&!rescue&&p.rescuing==null){b.job=null;b.nextChoice=now;}
   if(escaping){
     if(!b.flee||now>=b.nextFlee&&!(b.flee.kind==="hide"&&estimate(p,b.flee.at)<.5)||b.flee.kind!=="hide"&&estimate(p,b.flee.at)<.22){
       b.flee=fleePlan(game,p,b);b.nextFlee=now+.8;
