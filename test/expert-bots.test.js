@@ -820,3 +820,18 @@ test("expert hospital room sweep visits real neighbouring stations without consu
  const hard=createBotArena({...config,huntersLevel:"hard"});assert.equal(hospitalRoomSweep(hard,hard.ghost),null);
  ga.worldId=1;assert.equal(hospitalRoomSweep(a,ga),null);
 });
+
+test("Nara maintains a legal exposure when visible Nox or Vesper moves across a corridor",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ for(const [type,gap,seed] of [["blackout",6,72093],["shadow",7,72094]]){
+  const old=Math.random;let s=seed;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
+  try{
+   const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:1,hunterCount:1,survivorsLevel:"expert",huntersLevel:"hard",survivors:[{role:"journalist",perk:"composure"}],hunters:[{role:type,perk:"silent"}]});
+   const p=game.players[0],g=game.ghost;
+   Object.assign(g,{floor:1,x:-5,z:-19,yaw:Math.PI/2,active:true,wakeRemaining:0,delay:0,skillLock:0});
+   Object.assign(p,{floor:1,x:-5+gap,z:-19,yaw:-Math.PI/2,shield:0,items:[]});
+   for(let i=0;i<240&&!p.photoUses&&!game.result;i++)step(game,{},dt);
+   assert.equal(p.photoUses,1,type);assert.equal(p.lives,2,type);
+  }finally{Math.random=old;}
+ }
+});

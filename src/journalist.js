@@ -74,18 +74,31 @@ function exposureRetreat(game,p,g,yaw,time,forward,right){
  const speed=HUMAN_WALK*boost(p);
  const range=distance(p,g),reach=attackRules(g).reach;
  const dx=(p.x-g.x)/range,dz=(p.z-g.z)/range;
- const closing=Math.max(0,((g.motionX||0)*dx+(g.motionZ||0)*dz));
- const pace=g.stun||g.frozen?0:Math.min(BASE_SPEED*boost(g),closing);
+ const closing=g.stun||g.frozen?0:Math.max(-BASE_SPEED*boost(g),Math.min(BASE_SPEED*boost(g),((g.motionX||0)*dx+(g.motionZ||0)*dz)));
+ const pace=Math.max(0,closing);
  const lookahead=Math.min(.65,time);
- const choices=[{f:forward,r:right},...(preserveExposureLane(game,p)?[{f:0,r:0},{f:-.5,r:0}]:[]),{f:-1,r:0},{f:-.85,r:.53},{f:-.85,r:-.53},{f:-.35,r:.94},{f:-.35,r:-.94}];
+ // When the visible hunter is moving away or sideways, fast retreat
+ // needlessly breaks the line of sight before the continuous exposure
+ // completes. Keep the lens in a safe lane, not blindly flee from a
+ // target which is currently not closing. A second visible threat
+ // still takes priority, and the real host validates focus every tick.
+ const holdLane=range>=6&&closing<1.4&&hunters(game).every(h=>h===g||!canSee(game,p,h)||distance(p,h)>6);
+ const choices=[{f:forward,r:right},...(preserveExposureLane(game,p)||holdLane?[{f:0,r:0},{f:-.5,r:0}]:[]),
+   ...(holdLane?[{f:0,r:1},{f:0,r:-1},{f:-.25,r:.95},{f:-.25,r:-.95}]:[]),
+   ...(holdLane&&range>=6&&closing<-.8?[{f:.45,r:0},{f:.75,r:0},{f:1,r:0},{f:.7,r:.7},{f:.7,r:-.7}]:[]),{f:-1,r:0},{f:-.85,r:.53},{f:-.85,r:-.53},{f:-.35,r:.94},{f:-.35,r:-.94}];
  let best=null;
  for(const {f,r} of choices){
    const n=Math.max(1,Math.hypot(f,r)),vx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*speed/n,
      vz=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*speed/n;
-   let usable=true;
+   let usable=true,futureSight=0,visibleSteps=0,lastSeen={...g};
    for(let t=.1;t<lookahead+.1;t+=.1){
      const q={...p,x:p.x+vx*Math.min(t,lookahead),z:p.z+vz*Math.min(t,lookahead)};
      if(!clear(q.x,q.z,q.floor,game.stage!=="search",cctvUnlocked(game),game)||!sight(q,g,game)){usable=false;break;}
+     if(holdLane){
+       const h={...g,x:g.x+(g.motionX||0)*Math.min(t,lookahead),z:g.z+(g.motionZ||0)*Math.min(t,lookahead)};
+       if(clear(h.x,h.z,h.floor,game.stage!=="search",cctvUnlocked(game),game)&&sight(g,h,game))lastSeen=h;
+       futureSight+=sight(q,lastSeen,game)&&distance(q,lastSeen)<JOURNALIST.range?1:0;visibleSteps++;
+     }
    }
    if(!usable)continue;
    const retreat=vx*dx+vz*dz;
@@ -94,8 +107,9 @@ function exposureRetreat(game,p,g,yaw,time,forward,right){
    // Keep the original trajectory if its safety margin is comparable.
    // When the visible opponent is not closing, avoid backing out of
    // a useful exposure lane. More distance is not always better.
-   const predicted=range+(retreat-pace)*lookahead;
-   const score=preserveExposureLane(game,p)&&range>=6&&pace<1.2?Math.min(safe,2.5)-Math.max(0,predicted-7.2)*.8-.05*Math.hypot(f,r)+(f===forward&&r===right?.08:0):safe+(f===forward&&r===right?.3:0);
+   const predicted=range+(retreat-(holdLane?closing:pace))*lookahead;
+   const score=holdLane?(visibleSteps?futureSight/visibleSteps*5:0)+Math.min(safe,3)-Math.max(0,predicted-7.2)*1.3-Math.max(0,5.5-predicted)*1.5-.10*Math.hypot(f,r)+(f===forward&&r===right?.06:0):
+    preserveExposureLane(game,p)&&range>=6&&pace<1.2?Math.min(safe,2.5)-Math.max(0,predicted-7.2)*.8-.05*Math.hypot(f,r)+(f===forward&&r===right?.08:0):safe+(f===forward&&r===right?.3:0);
    if(!best||score>best.score)best={forward:f,right:r,score};
  }
  return best;
