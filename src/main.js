@@ -82,7 +82,8 @@ import { logicalPoint, movementSide, stickMotion } from "./touch-stick.js";
 import { HIDE } from "./hunt.js";
 import { closetThreat } from "./storage.js";
 import { createScene } from "./scene.js";
-import { newGame, removePlayer, RULES, snapshotBatch, stateFor, step } from "./game.js";
+import { newGame, removePlayer, RULES, snapshotBatch, stateFor } from "./game.js";
+import {newTeamRound,advanceRound} from "./team-round.js";
 import { distance, locationLabel, sight } from "./floor.js";
 import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, notes, scenario } from "./story.js";
 import { carrying, itemTypes, wardCount, usableLight, canIlluminate } from "./inventory.js";
@@ -92,7 +93,7 @@ import { updateJournal } from "./journal.js";
 import { createLiveMinimap } from "./live-minimap.js";
 import { exitWorkView,exitRouteInfo,exitProgress,exitStateText,EXIT_SECONDS } from "./exit-ui.js";
 import { cancelExitOpening } from "./exit-opening.js";
-import { ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
+import { difficultyLabels as practiceLevels,ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
 import { scopeSummary } from "./map-scope.js";
 import { caseChapter, hospitalScenario,hospitalPanelLocation,hospitalEscapePlans, hospitalTravel, hospitalCaseComplete, hospitalCaseProgress, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
 import { liftPickerState, liftDestinationRequest } from "./lift-ui.js";
@@ -562,7 +563,6 @@ $("play").onclick = () => {
 
 // Practice loadouts belong to a fresh local round, never the online lobby.
 let practiceConfig=null;
-const practiceLevels={easy:"ง่าย",normal:"ปกติ",hard:"ยาก"};
 const practiceOpponentDefaults=[
  {key:"random",name:"สุ่มเปิร์ก",detail:"สุ่มเหมือนการเล่นปกติ"},
  {key:"none",name:"ไม่มีเปิร์ก",detail:"ใช้เพื่อฝึกเทียบกติกาพื้นฐานเท่านั้น"},
@@ -689,7 +689,8 @@ function arenaFrame(now,dt){
   }
   arenaPanel.update(paused);
   arena.withView((round,p,slot)=>{
-    if(!paused){
+    if(arena.waiting)lastAudioState=null;
+    else if(!paused){
       const next=audioSnapshot(round,p,{ghost:!!p.type});
       if(next.skill===lastAudioState?.skill)for(const cue of gameSoundCues(lastAudioState,next))sound(cue);
       lastAudioState=next;
@@ -1201,7 +1202,7 @@ $("start").onclick = () => {
   if (!canStart(room)) return broadcastRoom();
   clearTimeout(seatExpiryTimer);
   lobby.start();
-  const world = newGame(room.slots, {...room,mapScope:room.mapScope==="full"?"full":"auto",...roundHunters(room),humanPerks:resolveHumanPerks(room),rescuePilot:true,archiveMode:false,investigation:true,questEnabled:true});
+  const world = newTeamRound(room.slots, {...room,mapScope:room.mapScope==="full"?"full":"auto",...roundHunters(room),humanPerks:resolveHumanPerks(room)});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);
@@ -1417,7 +1418,7 @@ function end() {
   }
   if(arena){
     $("arenaWatch").hidden=true;$("retry").textContent="ดูรอบใหม่";
-    $("detail").textContent=arena.mapName+" · บอทผู้เชี่ยวชาญ · หนีสำเร็จ "+arena.escaped;
+    $("detail").textContent=arena.mapName+" · หนีสำเร็จ "+arena.escaped;
     $("epilogue").textContent="";
   }
   const bonus=!arena&&!game.practice&&postscriptAvailable(game)&&!postscriptViewed;
@@ -2820,11 +2821,7 @@ function update(now, dt) {
     else delete inputs[0];
     if(dt>0){workInput=null;traceCommands=[];}
     use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
-    let remain = dt;
-    while (remain > 0) {
-      step(game, inputs, Math.min(0.025, remain));
-      remain -= 0.025;
-    }
+    advanceRound(game,inputs,dt);
     clearPhotoView();
     if (lobby && (now - lastSend >= lobby.frameInterval() || game.result)) {
       // Unlike interpolated frames, a result must never be dropped under backpressure.

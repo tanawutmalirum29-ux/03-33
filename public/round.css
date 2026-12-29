@@ -359,7 +359,8 @@ button.setupPortrait:focus-visible {outline-offset: -3px}
 }
 #lobbyMap:disabled, #lobbyDifficulty:disabled {opacity: 1}
 .difficultySetting {white-space: nowrap; gap: .5em}
-#lobbyDifficulty {min-width: 5em; color: #f2dfb6; border-color: #b39b6666}
+#lobbyDifficulty {min-width: 6.6em; padding-inline: .4em; color: #f2dfb6; border-color: #b39b6666}
+#lobbyDifficulty[data-level=expert] {color: #e0bafa}
 #lobbyDifficulty[data-level=hard] {color: var(--coral)}
 #lobbyDifficulty[data-level=easy] {color: var(--mint)}
 #rename {flex: 0 1 32%; gap: .5em}
@@ -708,7 +709,7 @@ img[data-role=cursedDoll] {object-position: 50% 6%}
   .roomHeader, .roomDetails, .lobbyMapControls, #rename, #invite, .roomFooter {gap: 5px}
   #lobbyMap {min-width: 9.6em}
   .panel.lobby #lobbyEconomy {min-width: 6.7em}
-  #lobbyDifficulty {min-width: 4em}
+  #lobbyDifficulty {min-width: 5.8em; padding-inline: .25em}
   .roomDetails {font-size: 11px}
   #room #roomName {padding-inline: 5px}
   #invite :is(#shareInvite,#copyInvite) span, #lobbyMic .voiceLabel {display: none}
@@ -923,6 +924,13 @@ img[data-role=cursedDoll] {object-position: 50% 6%}
   font-size: var(--text);
 }
 #arenaSetup .choice {width: auto; min-height: var(--control); font-size: var(--text)}
+.arenaLevels {display: flex; align-items: center; gap: clamp(8px,2cqw,32px)}
+@container (max-width: 780px) {
+  #arenaSetup .setupTitle {gap: 4px}
+  #arenaSetup .arenaLevels .choice {padding-inline: .45em; gap: .35em}
+  #arenaSetup .setupTitle label {gap: 4px}
+  #arenaSetup .setupEyebrow {display: none}
+}
 #arenaScope:disabled::after {display: none}
 #arenaSetup .setupMaps {grid-template-columns: 1.1fr 1.1fr .86fr}
 #arenaSetup .setupMap[data-arena-map=arena]::before {filter: sepia(.85) hue-rotate(328deg); transform: translateY(-54%) scale(1.22)}

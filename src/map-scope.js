@@ -45,7 +45,7 @@ const dormClosed=list([202,203,208,209]);
 const passageVersion=3;
 // Offline exhibition only. Keep it out of scopeIds and Auto/lobby choices.
 export const ARENA="arena";
-// Expert tactics are local to the observer's game, independent of map geometry.
+// An exhibition may also use either of the regular lobby maps.
 const exhibitions=new WeakSet();
 export const markArena=game=>exhibitions.add(game);
 export const isArena=game=>exhibitions.has(game)||game?.dorm?.profileId===ARENA;

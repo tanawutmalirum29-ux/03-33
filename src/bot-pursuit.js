@@ -1,6 +1,6 @@
 // Pursuit observations are local to each hunter. No input packets, map-wide
 // player lookup or projected destinations are copied into round state.
-import {isArena} from "./map-scope.js";
+import {hunterLevel} from "./bot-level.js";
 import {distance,sight} from "./floor.js";
 import {ghostCanSee} from "./hearing.js";
 import {attackRules,attackYaw,meleeBarrierBlocked,canTrackSwing,ATTACK_WALK_FACTOR} from "./ghost-combat.js";
@@ -35,8 +35,9 @@ export function selectPursuitTarget(game,team,{min=0,max=Infinity,filter=()=>tru
     const [slot,p]=pair,d=distance(g,p);
     const recentlyHeard=g.noises?.some(e=>String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
     const working=activeAnimation.has(p.animation?.kind);
-    const priority=isArena(game)?(p.lives===1?2:0)+(p.rescuing!=null||p.exitPose?2:0):0;
-    const cover=isArena(game)&&meleeBarrierBlocked(game,g,p)?3:0;
+    const {lead}=hunterLevel(game,g);
+    const priority=lead*((p.lives===1?2:0)+(p.rescuing!=null||p.exitPose?2:0));
+    const cover=meleeBarrierBlocked(game,g,p)?3*lead:0;
     const score=10-d-cover+priority+(working?1.7:0)+(recentlyHeard ? .8 : 0)+(g.trail&&String(g.trail.slot)===String(slot)?1.1:0)
       +(p.lives===1 ? .55 : 0);
     return {pair,score};
@@ -94,7 +95,7 @@ export function motionForecast(game,p,seconds){
 }
 export function pursuitLead(game,g,target,seconds){
  const change=minds.get(g)?.seen?.change??0;
- return motionForecast(game,target,seconds*(1-.65*change));
+ return motionForecast(game,target,seconds*hunterLevel(game,g).lead*(1-.65*change));
 }
 
 // Running at the current position trails a crossing runner indefinitely.
@@ -131,8 +132,9 @@ export function shadowStrike(game,g,p,reform,pace){
  if(!live(p)||!ghostCanSee(g,p,game)||meleeBarrierBlocked(game,g,p))return null;
  const r=attackRules(g);
  if(distance(g,p)>r.reach)return null;
- const start=motionForecast(game,p,reform);
- const contact=motionForecast(game,p,reform+r.windup);
+ const lead=hunterLevel(game,g).lead;
+ const start=motionForecast(game,p,reform*lead);
+ const contact=motionForecast(game,p,(reform+r.windup)*lead);
  if(!sight(g,contact,game)||meleeBarrierBlocked(game,g,contact))return null;
  const yaw=attackYaw(g,contact);
  const canFollow=canTrackSwing(g,start,yaw,r)&&sight(g,start,game);
@@ -159,7 +161,8 @@ export function counterStep(game,g,team){
   if(m.cut?.attack!==a||m.cut.slot!==slot||now-m.cut.at>.08)m.cut={attack:a,slot,start:now};
   m.cut.at=now;
   const repeat=m.learned?.slot===slot&&now<m.learned.until;
-  if(now-m.cut.start<(repeat ? .05 : .15)||!repeat&&front<.56)return null;
+  const delay=hunterLevel(game,g).reaction;
+  if(now-m.cut.start<delay+(repeat ? .05 : .15)||!repeat&&front<.56)return null;
   // A backwards step uses the ordinary movement integrator and the same
   // committed yaw. No rotation, speed bonus or cancellation is requested.
   const right=Math.max(-.7,Math.min(.7,-side));
@@ -172,6 +175,6 @@ export function rememberSwing(game,g,attack){
  const m=minds.get(g);
  if(m?.cut?.attack!==attack)return;
  if(g.attack?.outcome==="miss"&&clock(game)-m.cut.at<.45)
-   m.learned={slot:m.cut.slot,until:clock(game)+8};
+   m.learned={slot:m.cut.slot,until:clock(game)+hunterLevel(game,g).memory};
  m.cut=null;
 }

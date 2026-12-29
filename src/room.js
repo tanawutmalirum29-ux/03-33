@@ -1,3 +1,4 @@
+import {botLevels} from "./bot-level.js";
 import {V2_PLAYERS,liveMap} from "./lobby-session.js";
 import { eligibleHumanPerks, resolveHumanPerk } from "./survivor-perks.js";
 import { eligiblePerks, resolvePerk } from "./ghost-perks.js";
@@ -20,13 +21,14 @@ export function ghostCard(room,index){
 const ghostCards=room=>room.second?[room,room.second]:[room];
 export const hunterCard=(room,slot)=>ghostCards(room).find(card=>slot!=null&&card.ghostSlot===slot);
 export const SEAT_REQUEST_MS=15000;
-const ROOM_DIFFICULTIES=Object.freeze(["easy","normal","hard"]);
-export const difficultyLabels=Object.freeze({easy:"ง่าย",normal:"ปกติ",hard:"ยาก"});
+const ROOM_DIFFICULTIES=Object.keys(botLevels);
+const LEGACY_DIFFICULTIES=ROOM_DIFFICULTIES.filter(key=>key!=="expert");
+export const difficultyLabels=Object.freeze(Object.fromEntries(Object.entries(botLevels).map(([key,value])=>[key,value.name])));
 // The host can choose before adding any opponent, and the selection survives roster edits.
 export function cycleRoomDifficulty(room,slot){
  if(slot!==0||!room?.slots?.includes(0))return false;
- const i=ROOM_DIFFICULTIES.indexOf(room.difficulty);
- room.difficulty=ROOM_DIFFICULTIES[(i+1)%ROOM_DIFFICULTIES.length];
+ const levels=expanded(room)?ROOM_DIFFICULTIES:LEGACY_DIFFICULTIES;
+ room.difficulty=levels[(levels.indexOf(room.difficulty)+1)%levels.length];
  return true;
 }
 

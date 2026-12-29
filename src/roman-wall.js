@@ -1,6 +1,6 @@
 import {isCloaked} from "./ghost-powers.js";
 import {scoreSkillEpisode} from "./score-system.js";
-import {isArena} from "./map-scope.js";
+import {survivorLevel} from "./bot-level.js";
 import {chaseAt,DROP_SECONDS} from "./chase-plan.js";
 import {releasePallet,tickPallets,landPallet,overlapsLane} from "./pallet.js";
 import {samePhotoDimension} from "./world-dimension.js";
@@ -139,17 +139,18 @@ function readyPallet(game,p,yaw){
 export function botPalletInput(game,p,g){
  if(!p.bot||p.floor!==g.floor||!samePhotoDimension(p,g)||p.shield||p.repair)return null;
  const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
- const expert=isArena(game);
- if((!expert&&d<3.2)||d>5.4)return null;
+ const level=survivorLevel(game);
+ if(d>5.4)return null;
  const yaw=Math.atan2(dx,dz),w=readyPallet(game,p,yaw);
  if(!w)return null;
  const a=wallProjection(w,p.x,p.z),b=wallProjection(w,g.x,g.z);
  if(a.side*b.side>=0)return null;
  const crossing=a.t+(b.t-a.t)*a.side/(a.side-b.side);
  if(crossing<0||crossing>a.length)return null;
- // The exhibition bots time the drop against visible motion, with the
- // same swing duration and finite contact area as the physical board.
- if(expert&&!palletContact(w,g.x+(g.motionX||0)*DROP_SECONDS,g.z+(g.motionZ||0)*DROP_SECONDS))return null;
+ // Match the drop to visible motion. Less experienced survivors may
+ // use the pallet early to block a route if they have room to escape.
+ const time=level.lead*DROP_SECONDS;
+ if(!palletContact(w,g.x+(g.motionX||0)*time,g.z+(g.motionZ||0)*time)&&(level.rank>=2||d<3.2))return null;
  return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
 }
 export function dropPallet(game,p,id,yaw=p?.yaw){

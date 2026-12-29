@@ -1,3 +1,5 @@
+import {createPlayerRoster} from "./team-ui.js";
+import {photoDimension} from "./world-dimension.js";
 import {ROLE_PORTRAITS} from "./role-portrait-assets.js";
 import {skillOf} from "./abilities.js";
 import {HUMAN_PERKS} from "./survivor-perks.js";
@@ -9,6 +11,7 @@ const set=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
 const keys=["W","A","S","D","X","E","R","Q","F","Space","B"];
 export function arenaHUD(arena,$,clock,pause,leave){
   const roster=$("arenaRoster"),board=$("arenaKeys"),log=$("arenaLog");
+  const {renderRoster}=createPlayerRoster($("arenaStatus"));
   const count=arena.tracks.length;
   set($("arenaMapName"),arena.mapName);
   set($("arenaShortcuts"),"เลือกสิงบอท · A / D หรือ "+(count===10?"1–9, 0":"1–"+count));
@@ -50,7 +53,7 @@ export function arenaHUD(arena,$,clock,pause,leave){
   return {
     destroy(){
       $("arenaWatch").hidden=true;
-      roster.replaceChildren();
+      roster.replaceChildren();$("arenaStatus").replaceChildren();
       for(const id of ["arenaPause","arenaSpeed","arenaCamera","arenaLeave"])$(id).onclick=null;
     },
     key(e){
@@ -65,28 +68,40 @@ export function arenaHUD(arena,$,clock,pause,leave){
       if(["KeyP","Space","Escape"].includes(e.code))pause();
     },
     update(paused){
-      const t=arena.current,p=t.actor,g=arena.game,role=skillOf(p);
-      const perk=(p.type?PERKS:HUMAN_PERKS)[p.perk];
+      const t=arena.waiting?null:arena.current,p=t?.actor,g=arena.game;
+      // Always show the live vitals, including while Osman has a photo open.
+      renderRoster(g,t?.slot??-1,false,performance.now(),null);
       set($("arenaTime"),clock(Math.ceil(g.seconds)));
       set($("arenaProgress"),arena.progress);
       set($("arenaCamera"),"กล้อง "+arena.perspective);
       set($("arenaSpeed"),arena.speed+"×");
       set($("arenaPause"),paused?"ดูต่อ":"พัก");
-      const floor=g.hospital?hospitalLevel(p.floor):dormLevel(p.floor);
-      set($("arenaIdentity"),(arena.index+1)+" · "+role.name+" · "+(p.type?"ผู้ล่า":"ผู้รอดชีวิต")+" · "+floor+" · ♥ "+(p.hearts??p.lives));
-      set($("arenaSkill"),role.skill+(p.recharge>0?" "+Math.ceil(p.recharge)+" วิ":"")+" / "+perk.name);
+      if(p){
+        const floor=g.hospital?hospitalLevel(p.floor):dormLevel(p.floor);
+        const role=skillOf(p),perk=(p.type?PERKS:HUMAN_PERKS)[p.perk];
+        set($("arenaIdentity"),(arena.index+1)+" · "+role.name+" · "+(p.type?"ผี":"คน")+" "+arena.level.name+" · "+floor+" · ♥ "+(p.hearts??p.lives));
+        set($("arenaSkill"),role.skill+(p.recharge>0?" "+Math.ceil(p.recharge)+" วิ":"")+" / "+perk.name);
+      }else{
+        set($("arenaIdentity"),"กล้องโลกจริง");
+        set($("arenaSkill"),"");
+      }
       set($("arenaTechnique"),arena.technique);
       seats.forEach((button,i)=>{
         const actor=arena.tracks[i].actor;
-        if(button.disabled!==!!actor.eliminated)button.disabled=!!actor.eliminated;
-        if(lastTrack!==t)button.setAttribute("aria-pressed",String(i===arena.index));
+        const disabled=!arena.canFollow(i);
+        if(button.disabled!==disabled)button.disabled=disabled;
+        if(lastTrack!==t)button.setAttribute("aria-pressed",String(!!t&&i===arena.index));
         button.classList.toggle("down",!!actor.downed||actor.hearts===0);
-        set(button.lastChild,actor.escaped?"หนีแล้ว":actor.eliminated?"หมดชีวิต":skillOf(actor).name);
+        set(button.lastChild,actor.escaped?"หนีแล้ว":actor.eliminated?"หมดชีวิต":photoDimension(actor)?"อยู่ในรูป":actor.hearts===0?"รอเกิด":skillOf(actor).name);
       });
       caps.forEach((cap,i)=>{
-        if(lastTrack!==t)cap.hidden=p.type?keys[i]==="X"||keys[i]==="F"&&p.type!=="shadow":["Space","B"].includes(keys[i]);
-        cap.classList.toggle("lit",t.keys.has(keys[i]));
+        if(lastTrack!==t)cap.hidden=!p||(p.type?keys[i]==="X"||keys[i]==="F"&&p.type!=="shadow":["Space","B"].includes(keys[i]));
+        cap.classList.toggle("lit",!!t?.keys.has(keys[i]));
       });
+      if(!t){
+        for(const row of rows)row.hidden=true;
+        $("arenaEmpty").hidden=false;lastTrack=null;lastEntry=null;return;
+      }
       if(lastEntry===t.history[0]&&lastTrack===t)return;
       lastEntry=t.history[0];lastTrack=t;
       rows.forEach((row,i)=>{

@@ -1,9 +1,12 @@
-import {newGame,step} from "./game.js";
+import {botView,stateFor} from "./game.js";
+import {newTeamRound,advanceRound} from "./team-round.js";
 import {characterName} from "./character-names.js";
+import {hunterLevel,survivorLevel} from "./bot-level.js";
+import {osmanState,cameraControl} from "./osman-world.js";
+import {photoDimension} from "./world-dimension.js";
 import {markArena} from "./map-scope.js";
 import {arenaOptions,arenaMaps} from "./arena-config.js";
-import {hunters,asHunter} from "./hunters.js";
-import {withOsmanMap} from "./osman-world.js";
+import {hunters} from "./hunters.js";
 import {questView} from "./quest-work.js";
 import {hospitalBotAssignmentSnapshot,hospitalSupportSnapshot} from "./hospital-bot.js";
 import {hospitalCaseProgress} from "./hospital.js";
@@ -21,9 +24,9 @@ export function createBotArena(options={},spawnRandom=Math.random){
   const team=cfg.survivors.slice(0,cfg.survivorCount);
   const slots=team.map((_,i)=>i),roles=team.map(s=>s.role);
   const [first,second]=cfg.hunters;
-  const game=newGame(slots,{map:cfg.map,mapScope:cfg.mapScope,dormV2:true,spawnRandom,botSlots:slots,
-    careers:roles,names:roles.map(characterName),humanPerks:team.map(s=>s.perk),rescuePilot:true,
-    ghostType:first.role,difficulty:"hard",ghostPerk:first.perk,
+  const game=newTeamRound(slots,{map:cfg.map,mapScope:cfg.mapScope,dormV2:true,spawnRandom,botSlots:slots,
+    careers:roles,names:roles.map(characterName),humanPerks:team.map(s=>s.perk),
+    ghostType:first.role,difficulty:cfg.huntersLevel,survivorsLevel:cfg.survivorsLevel,ghostPerk:first.perk,
     secondGhost:cfg.hunterCount===2?{type:second.role,perk:second.perk}:null});
   markArena(game);
   return game;
@@ -161,43 +164,65 @@ export class BotArena {
     this.tracks=Object.values(this.game.players).map((p,id)=>new InputTrack(p,id));
     this.survivors=this.tracks.length;
     for(const hunter of hunters(this.game))this.tracks.push(new InputTrack(hunter,null));
-    this.index=0;this.speed=1;this.remaining=0;this.perspective=3;
+    this.index=0;this.speed=1;this.perspective=3;
   }
   get current(){return this.tracks[this.index];}
-  get technique(){return tactic(this.game,this.current.actor,this.current.slot);}
+  get level(){return this.current.slot==null?hunterLevel(this.game):survivorLevel(this.game);}
+  canFollow(index){
+    const p=this.tracks[index]?.actor;
+    return !!p&&!p.eliminated&&!p.escaped&&p.hearts!==0&&!photoDimension(p);
+  }
+  get waiting(){return !this.canFollow(this.index);}
+  get technique(){
+    if(this.waiting)return "รอบอทกลับสู่โลกจริง";
+    const {actor,slot}=this.current;
+    return (osmanState(this.game)?.world?"โลกจริง · ":"")+tactic(this.game,actor,slot);
+  }
   get escaped(){return (this.game.hospital??this.game.dorm).escapedSlots.length+"/"+this.survivors;}
   get progress(){
     const g=this.game;
     const {done,total}=g.hospital?hospitalCaseProgress(g.hospital):{done:completedWork(g),total:g.dorm.requiredTasks};
     return "งาน "+done+"/"+total+" · หนีแล้ว "+this.escaped;
   }
-  // Both AI hunters have a null network slot. Select the actual actor for
-  // rendering/audio only, restoring the authoritative order before each step.
+  // Only a projected client frame reaches the renderer. Restore the host
+  // map and hunter ordering before invoking audio, HUD or rendering code.
   withView(fn){
-    const p=this.current.actor,g=this.game;
-    return asHunter(g,p.type?p:g.ghost,()=>withOsmanMap(g,p,()=>fn(g,p,this.current.slot)));
+    // If even the last real-world bot enters a photo, stay outside at the
+    // tripod. This is a local viewpoint, never an actor or an input source.
+    if(this.waiting){
+      const point=this.camera.watchPoint;
+      if(point)return fn(stateFor(this.game,-1),point,-1);
+      return;
+    }
+    const {actor,slot}=this.current;
+    const frame=botView(this.game,actor,slot);
+    return fn(frame,slot==null?frame.ghost:frame.players[slot],slot);
   }
   get camera(){
+    if(this.waiting){
+      const s=osmanState(this.game);
+      const c=s?.cameras.find(c=>c.id===s.world?.cameraId);
+      if(!c)return {};
+      const yaw=c.yaw-Math.PI;
+      return {watchPoint:{...cameraControl(c),yaw,pitch:0},yaw,pitch:0,light:false,perspective:1};
+    }
     const p=this.current.actor;
     return {...actorAimAngles(p),light:!!p.light,perspective:this.perspective};
   }
   select(index){
-    if(!this.tracks[index]||this.tracks[index].actor.eliminated)return;
+    if(!this.canFollow(index))return;
     this.index=index;
   }
   cycle(dir){
     for(let n=1;n<=this.tracks.length;n++){
       const i=(this.index+dir*n+this.tracks.length)%this.tracks.length;
-      if(!this.tracks[i].actor.eliminated){this.select(i);return;}
+      if(this.canFollow(i)){this.select(i);return;}
     }
   }
   advance(dt){
-    this.remaining+=dt*this.speed;
-    while(this.remaining>=.025-1e-9&&!this.game.result){
-      step(this.game,{},.025);
-      this.remaining-=.025;
+    advanceRound(this.game,{},dt*this.speed,()=>{
       for(const t of this.tracks)t.sample(this.game.team.time);
-      if(this.current.actor.eliminated)this.cycle(1);
-    }
+      if(this.waiting)this.cycle(1);
+    });
   }
 }

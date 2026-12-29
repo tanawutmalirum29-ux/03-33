@@ -1,3 +1,4 @@
+import {botLevels} from "./bot-level.js";
 import {jobs,ghosts} from "./abilities.js";
 import {arenaOptions,arenaLimits,arenaMaps,countKey,arenaPerks,shuffleArena} from "./arena-config.js";
 import {ARENA,scopeSummary} from "./map-scope.js";
@@ -39,6 +40,9 @@ export function setupArena($,roleItems){
     }
     for(const team of Object.keys(teams)){
       const count=config[countKey(team)],btn=$(team+"Count");
+      const level=$(team+"Level");
+      level.textContent=botLevels[config[team+"Level"]].name;
+      level.setAttribute("aria-label","ระดับ"+teams[team]+" "+level.textContent);
       btn.textContent=count+" / "+arenaLimits[team];
       btn.setAttribute("aria-label","จำนวน"+teams[team]+" "+count+" ตัว");
     }
@@ -61,6 +65,9 @@ export function setupArena($,roleItems){
   for(const [team,label] of Object.entries(teams)){
     const foe=team==="hunters",roles=foe?ghosts:jobs,perks=foe?PERKS:HUMAN_PERKS;
     const count=$(team+"Count"),key=countKey(team);
+    const levelKey=team+"Level",level=$(levelKey);
+    level.onclick=()=>chooseFrom(level,"ระดับ"+label,Object.entries(botLevels).map(([key,p])=>({key,name:p.name})),
+      config[levelKey],value=>change({[levelKey]:value}));
     count.onclick=()=>chooseFrom(count,"จำนวน"+label,Array.from({length:arenaLimits[team]},(_,i)=>({key:String(i+1),name:(i+1)+" ตัว"})),
       String(config[key]),value=>change({[key]:Number(value)}));
     for(let i=0;i<arenaLimits[team];i++){

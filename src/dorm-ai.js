@@ -4,9 +4,8 @@ import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {dialDirection} from "./quest-dial.js";
 import { nextDuct } from "./dorm-vent.js";
 import { clearDormBotIntent,markDormBotIntent } from "./dorm-task-focus.js";
-import {isArena} from "./map-scope.js";
-import {specialistDefense} from "./arena-tactics.js";
-import { noviceBotReady } from "./novice-field.js";
+import {survivorLevel,hunterLevel} from "./bot-level.js";
+import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
 import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan.js";
@@ -19,7 +18,7 @@ import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning
 import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
-import { boost, walkSeconds, guardCanStun } from "./abilities.js";
+import { boost, walkSeconds } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
 import { hunters as roundHunters,asHunter } from "./hunters.js";
 import {exitOpeningState,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
@@ -31,7 +30,7 @@ export function solveDormView(game,p,dt){
   const v=p.work;
   let m=memory.get(p);
   if(m?.session!==v.session||m?.phase!==v.phaseIndex){
-    m={session:v.session,phase:v.phaseIndex,wait:isArena(game) ? .24 : .48,seen:{},echo:[],tuneDirection:1};
+    m={session:v.session,phase:v.phaseIndex,wait:survivorLevel(game).workStart,seen:{},echo:[],tuneDirection:1};
     memory.set(p,m);
   }
   if(v.type==="pairs")v.buttons.forEach((s,i)=>{if(s!=="?")m.seen[i]=s;});
@@ -44,7 +43,7 @@ export function solveDormView(game,p,dt){
   }
   if(v.busy||(m.wait-=dt)>0)return;
   if(v.type==="timing"&&Math.abs(v.needle-v.goal)>6)return;
-  m.wait=isArena(game) ? .28 : .52;
+  m.wait=survivorLevel(game).workStep;
   const free=i=>!v.marks.includes(i);
   const button=(()=>{
     switch(v.type){
@@ -121,7 +120,7 @@ function direction(game,p,goal,dt,speed=HUMAN_WALK*boost(p),travel=false){
     if(gap(p,at)<.18)return {...input,use:true,yaw:Math.atan2(p.x-d.x,p.z-d.z)};
   }
   const walk={...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed))};
-  if(isArena(game))walk.routeGoal=goal;
+  walk.routeGoal=goal;
   if(travel&&!d&&gap(p,at)>1.3)return {...walk,straight:true};
   return walk;
 }
@@ -166,7 +165,7 @@ function escapeCost(game,p,o,b){
   }
   // Completed exits need no additional work. Partially opened routes
   // cost only their remaining host-observable time, not another full opening.
-  const rem=(EXIT_OPEN_SECONDS-exitOpeningState(game,id).elapsed)/(isArena(game)?exitWorkRate(p):1);
+  const rem=(EXIT_OPEN_SECONDS-exitOpeningState(game,id).elapsed)/exitWorkRate(p);
   const work=complete?0:rem+(o.key.endsWith("Key")?20:0);
   return walkSeconds(p,length)+work+(danger?12:0);
 }
@@ -320,7 +319,7 @@ function choose(game,p,b){
     // Large teams can spread across many public jobs. Keep one worker on
     // the case-opening lane rather than all eight choosing nearby audits,
     // without sending extra workers to an already-reserved terminal.
-    const urgency=id=>game.dorm.humanCount>5||isArena(game)?
+    const urgency=id=>game.dorm.humanCount>5||survivorLevel(game).rank>=1?
       (id==="breaker"?22:id==="tools"||id==="spare"?12:
         ["roll","footage","photo","safe","unlock","tape","roofRelay","report"].includes(id)?9:0):0;
     return ranked.sort((a,b)=>(estimate(p,a.at)-urgency(a.key))-(estimate(p,b.at)-urgency(b.key))||String(a.key).localeCompare(String(b.key)))[0];
@@ -352,7 +351,7 @@ export function dormSurvivor(game,p,dt){
   // Only real, bounded visibility is used. Do not use an unseen second
   // hunter's exact coordinates as a shortcut for navigation or rescue.
   const visible=roundHunters(game).filter(h=>!p.hidden&&h.active&&!h.delay&&!isCloaked(h)&&distance(h,p)<8&&sight(p,h,game))
-    .sort((a,b)=>Number(!!(a.stun||a.frozen))-Number(!!(b.stun||b.frozen))||distance(a,p)-distance(b,p));
+    .sort((a,b)=>compareThreats(game,p,a,b));
   const g=visible[0]??game.ghost,seen=visible.length>0;
   const dangerous=seen&&!g.stun&&!g.frozen&&!p.shield;
   if(seen)b.threat={...point(g),time:now};
@@ -362,25 +361,23 @@ export function dormSurvivor(game,p,dt){
     const wanted=Math.min(p.quiet||18,6);
     return {...idle,use:p.hideTime>=wanted};
   }
-  const expert=isArena(game);
+  const level=survivorLevel(game);
   const close=dangerous&&distance(g,p)<5.6;
   if(close){
     b.job=null;
     const drop=botPalletInput(game,p,g);if(drop)return drop;
   }
-  const tactic=expert&&close?asHunter(game,g,()=>specialistDefense(game,p,g)):null;
+  const tactic=close?asHunter(game,g,()=>specialistDefense(game,p,g)):null;
   if(tactic&&!tactic.flee)return tactic;
   if(close&&!tactic?.flee){
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
-    if(canStun&&wardCount(p)&&distance(g,p)<5.3)return {...idle,ward:true,yaw};
-    if(!expert&&canStun&&p.job==="guard"&&asHunter(game,g,()=>guardCanStun(game,{...p,yaw})))return {...idle,skill:true,yaw};
-    if(noviceBotReady(game,p))return {...idle,skill:true,yaw};
+    if(canStun&&wardCount(p)&&distance(g,p)<level.ward)return {...idle,ward:true,yaw};
     if(canStun&&usableLight(p)&&remainingLightStuns(p)>0&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};
       const free=usable(game,p,back);
-      return {...idle,light:true,yaw,forward:free?-.8:0,skill:expert&&free&&p.job==="runner"&&!p.recharge};
+      return {...idle,light:true,yaw,forward:free?-.8:0,skill:level.rank>=1&&free&&p.job==="runner"&&!p.recharge};
     }
   }
   if(dangerous&&!p.work&&!p.exitPose&&distance(g,p)>2.65){
@@ -415,7 +412,7 @@ export function dormSurvivor(game,p,dt){
       if(p.rescuing!=null&&rescueAction(game,p))return idle;
       if(rescueAction(game,p))return {...idle,use:true};
       const approach=direction(game,p,rescue.object,dt);
-      if(expert&&p.job==="runner"&&!p.recharge&&approach.forward&&estimate(p,rescue.object)>5)approach.skill=true;
+      if(level.rank>=1&&p.job==="runner"&&!p.recharge&&approach.forward&&estimate(p,rescue.object)>5)approach.skill=true;
       return approach;
     }
   }else b.rescue=null;
@@ -470,7 +467,7 @@ export function dormSurvivor(game,p,dt){
   }
   if(b.last&&gap(b.last,p)<.006&&b.last.floor===p.floor)b.stuck+=dt;else b.stuck=0;
   b.last=point(p);
-  if(b.stuck>2.2&&(expert||job.kind!=="standby")){
+  if(b.stuck>2.2&&(level.rank>=1||job.kind!=="standby")){
     b.avoid.set(job.key,now+7);b.job=null;b.nextChoice=now;b.stuck=0;
   }
   const d=estimate(p,job.at);
@@ -482,7 +479,7 @@ export function dormSurvivor(game,p,dt){
   const {straight,...walk}=direction(game,p,job.at,dt,quiet?HUMAN_SNEAK:HUMAN_WALK*boost(p),!quiet&&!seen&&job.kind==="work");
   if(job.kind==="work"&&b.job===job&&available(game,job.key)&&(walk.use||Math.hypot(walk.forward||0,walk.right||0)>.01))markDormBotIntent(p,job.key,now);
   const input={...walk,crouch:quiet};
-  if(expert&&p.job==="runner"&&!p.recharge&&walk.forward&&quiet&&d>4){
+  if(level.rank>=1&&p.job==="runner"&&!p.recharge&&walk.forward&&quiet&&d>4){
     input.crouch=false;input.skill=true;
   }
   return straight&&b.job===job?rememberWalk(game,p,job.at,input,job.key):input;
@@ -499,7 +496,7 @@ export function dormHunt(game,team,dt,speed,goal=null){
     g.trail={...point(p),slot,score:1,ttl:ghostProfile(g).memory};g.roam=null;
     // Intercept lateral movement. Keep only the last actual sighting as
     // memory and never chase a prediction through a wall or a floor.
-    const lead=isArena(game)&&interceptPoint(game,g,sensed,speed);
+    const lead=interceptPoint(game,g,sensed,speed);
     if(lead&&usable(game,p,lead))return direction(game,g,lead,dt,speed);
   }else if(g.trail&&((g.trail.ttl-=dt)<=0||distance(g,g.trail)<.24))g.trail=null;
   if(inspectCompactRoom(game,dt,g.roam&&distance(g,g.roam)<.24,goal)){
@@ -512,7 +509,7 @@ export function dormHunt(game,team,dt,speed,goal=null){
   if(!g.trail){
     // Once escape is announced, sweep the known gates between
     // sightings. Never consult which gate has a worker or their progress.
-    const gates=isArena(game)&&done(game,"report");
+    const gates=hunterLevel(game,g).rank>=2&&done(game,"report");
     if(gates&&!mind.gates){mind.gates=true;g.roam=null;}
     g.roamClock+=dt;
     if(!g.roam||distance(g,g.roam)<.24||g.roamClock>25){

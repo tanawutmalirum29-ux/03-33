@@ -1,3 +1,4 @@
+import {botLevels} from "./bot-level.js";
 import {jobs,ghosts} from "./abilities.js";
 import {eligibleHumanPerks} from "./survivor-perks.js";
 import {eligiblePerks} from "./ghost-perks.js";
@@ -22,6 +23,8 @@ export function arenaOptions(input={}){
   };
   for(const team of ["survivors","hunters"]){
     const foe=team==="hunters",n=input?.[countKey(team)];
+    const key=team+"Level";
+    config[key]=Object.hasOwn(botLevels,input?.[key])?input[key]:"expert";
     config[countKey(team)]=Number.isInteger(n)?Math.min(arenaLimits[team],Math.max(1,n)):foe?1:4;
     config[team]=defaults[team].map(([defaultRole,defaultPerk],i)=>{
       const seat=input?.[team]?.[i];

@@ -585,7 +585,7 @@ export function createScene(canvas) {
     }
     const spectating = !!game?.players[me]?.eliminated && !hunting;
     const watched = spectating ? game.players[view.spectateSlot] : null;
-    const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : game?.players[me];
+    const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : me===-1&&view.watchPoint?view.watchPoint:game?.players[me];
     const ride=game?.hospital&&player?.transit;
     if(ride?.kind==="vent"&&!transitScene)transitScene=travelShot(build,sign);
     if(ride?.kind==="vent"){

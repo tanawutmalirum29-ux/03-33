@@ -9,7 +9,8 @@ import { clear,distance } from "./floor.js";
 import { inShadowZone,shadowIndex,shadowChunkCells,inspectShadowDash,SHADOW_CHUNK_CELLS,SHADOW_CELL } from "./shadow-zone.js";
 import { registerPracticeSandbox } from "./practice-authority.js";
 
-const levels=["easy","normal","hard"];
+import {botLevels} from "./bot-level.js";
+const levels=Object.keys(botLevels);
 const survivorBotJobs=o=>Object.keys(jobs).filter(job=>o.side==="ghost"||job!==o.job);
 function allowedOpponent(o){
  // All survivor bots share the same selected training perk. Availability

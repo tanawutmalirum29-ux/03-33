@@ -19,11 +19,11 @@ try{for(const vp of [{width:568,height:320},{width:760,height:428},{width:390,he
  let count=0;
  const stable=async()=>{const after=await getRects();for(let i=0;i<before.length;i++)for(let j=0;j<4;j++)assert(Math.abs(before[i][j]-after[i][j])<.6,JSON.stringify({vp,i,j,before,after}));count++;};
  const changeLevel=async(name,level)=>{await click(button);await p.waitForFunction(([name,level])=>{const b=document.querySelector('#lobbyDifficulty');return b.textContent===name&&b.dataset.level===level;},[name,level]);await stable();};
- await changeLevel('ยาก','hard');await changeLevel('ง่าย','easy');await changeLevel('ปกติ','normal');
+ await changeLevel('ยาก','hard');await changeLevel('ผู้เชี่ยวชาญ','expert');await changeLevel('ง่าย','easy');await changeLevel('ปกติ','normal');
  if(output)await p.screenshot({path:path.join(output,'difficulty-'+vp.width+'x'+vp.height+'-empty.png')});
  const corner=i=>p.locator('#roster .seat').nth(i).locator('.seatAction');
  await click(corner(1));await stable();await click(corner(4));await stable();await click(corner(2));await stable();await click(corner(3));await stable();
- await changeLevel('ยาก','hard');await changeLevel('ง่าย','easy');await changeLevel('ปกติ','normal');
+ await changeLevel('ยาก','hard');await changeLevel('ผู้เชี่ยวชาญ','expert');await changeLevel('ง่าย','easy');await changeLevel('ปกติ','normal');
  assert(await p.locator('#start').isEnabled());
  if(output)await p.screenshot({path:path.join(output,'difficulty-'+vp.width+'x'+vp.height+'-filled.png')});
  await click(corner(4));await stable();await click(corner(1));await stable();await click(corner(2));await stable();await click(corner(3));await stable();

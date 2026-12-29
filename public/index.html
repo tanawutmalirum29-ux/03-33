@@ -309,9 +309,12 @@
   <p>หมุนอุปกรณ์ให้อยู่ในแนวนอน หรือแตะปุ่มด้านล่าง</p>
   <button class="primary" id="enter">แตะเพื่อเล่นแนวนอน</button>
 </div>
-<section id="arenaWatch" hidden aria-label="สนามบอทผู้เชี่ยวชาญ">
+<section id="arenaWatch" hidden aria-label="ดูบอทในโลกจริง">
   <div class="arenaBar">
-    <div><b id="arenaMapName"></b><span id="arenaProgress"></span></div>
+    <div class="arenaTeam">
+      <div id="arenaStatus" aria-label="สถานะผู้รอดชีวิตในโลกจริง"></div>
+      <div><b id="arenaMapName"></b><span id="arenaProgress"></span></div>
+    </div>
     <strong id="arenaTime"></strong>
     <nav aria-label="ควบคุมการรับชม">
       <button id="arenaCamera" title="เปลี่ยนกล้อง · C"></button>
@@ -586,7 +589,7 @@
       <div class="setupStory"><span data-episode></span><span class="roundInfo"><span data-mode></span> · <time id="roundTime"></time></span></div>
       <button type="button" id="soloScope" class="scopeToggle" aria-pressed="false">ขนาด · Auto</button>
       <div class="setupModes">
-        <button id="watchArena" type="button" class="setupModeLink" title="เลือกแมพและจัดทีมบอทผู้เชี่ยวชาญ" aria-label="ดูบอทผู้เชี่ยวชาญ · จัดทีมได้สูงสุด 10 ตัว"><svg aria-hidden="true"><use href="#i-camera-view"/></svg>ดูบอท<small>จัดทีมได้ถึง 10 ตัว</small><span aria-hidden="true">›</span></button>
+        <button id="watchArena" type="button" class="setupModeLink" title="เลือกแมพ ระดับ และจัดทีมบอท" aria-label="ดูบอท · จัดทีมได้สูงสุด 10 ตัว"><svg aria-hidden="true"><use href="#i-camera-view"/></svg>ดูบอท<small>จัดทีมได้ถึง 10 ตัว</small><span aria-hidden="true">›</span></button>
         <button id="openPractice" type="button" class="setupModeLink"><svg><use href="#i-skill-guard"/></svg>ห้องฝึก <span aria-hidden="true">›</span></button>
       </div>
     </div>
@@ -629,8 +632,12 @@
   </section>
   <section id="arenaSetup" class="roundSetup" hidden>
     <div class="setupTitle">
-      <div><span class="setupEyebrow">03:33 / EXPERT</span><h2>ดูบอทผู้เชี่ยวชาญ</h2></div>
-      <label>ขนาดแมพ <button type="button" id="arenaScope" class="choice" aria-haspopup="dialog"></button></label>
+      <div><span class="setupEyebrow">03:33 / WATCH</span><h2>ดูบอท</h2></div>
+      <div class="arenaLevels">
+        <label>คน <button type="button" id="survivorsLevel" class="choice" aria-haspopup="dialog"></button></label>
+        <label>ผี <button type="button" id="huntersLevel" class="choice" aria-haspopup="dialog"></button></label>
+        <label>ขนาดแมพ <button type="button" id="arenaScope" class="choice" aria-haspopup="dialog"></button></label>
+      </div>
     </div>
     <div class="setupMaps" role="group" aria-label="เลือกแมพดูบอท">
       <button type="button" class="setupMap" data-arena-map="dorm"><span><b></b><small></small></span><time></time></button>

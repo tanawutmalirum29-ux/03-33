@@ -30,6 +30,8 @@ try{
    click(button);click('#choiceList button[value="'+value+'"]');
    if($("#choiceList .characterConfirm"))click("#choiceList .characterConfirm");
   };
+  if($("#survivorsLevel").textContent!=="ผู้เชี่ยวชาญ"||$("#huntersLevel").textContent!=="ผู้เชี่ยวชาญ")throw Error("Expert defaults");
+  choose("#survivorsLevel","normal");choose("#huntersLevel","hard");
   choose("#survivorsCount","1");choose("#huntersCount","1");
   if($("#arenaTotal").textContent!=="บอท 2 / 10")throw Error("Minimum team size");
   click("#arenaFull");choose("#arenaScope","full");
@@ -41,12 +43,17 @@ try{
   click("#huntersGrid .botRole");
   if(!$('#choiceList [value="osman"]').disabled)throw Error("Duplicate Osman available");
   click("#popupBack");
+  if($("#survivorsLevel").textContent!=="ปกติ"||$("#huntersLevel").textContent!=="ยาก")throw Error("Lost bot levels");
   const arena=inspect("arenaSetup");
   for(const [map,label] of [["hospital","โรงพยาบาลร้าง"],["dorm","หอพักต้องห้าม"],["arena","หอปีกคู่"]]){
    click('[data-arena-map="'+map+'"]');click("#arenaPlay");
    if($("#arenaWatch").hidden||!$("#panels").hidden||$("#arenaRoster").children.length!==10||$("#arenaMapName").textContent!==label||
-      !$("#arenaProgress").textContent.endsWith("/8")||!$("#arenaIdentity").textContent.includes("ไครอส")||!$("#arenaSkill").textContent.includes("ย่องเบา"))throw Error("Wrong arena "+map);
+      !$("#arenaProgress").textContent.endsWith("/8")||!$("#arenaIdentity").textContent.includes("ไครอส")||!$("#arenaIdentity").textContent.includes("ปกติ")||!$("#arenaSkill").textContent.includes("ย่องเบา"))throw Error("Wrong arena "+map);
+   const status=$("#arenaStatus");
+   if(status.children.length!==8||status.querySelectorAll(".rosterSanity").length!==8||status.querySelector(".photoRow")||
+      status.querySelector("button:enabled")||status.scrollWidth>status.clientWidth+1)throw Error("Wrong real-world status bar "+map);
    click("#arenaLeave");
+   if(status.children.length)throw Error("Status remained on exit");
    if($("#arenaSetup").hidden||!$("#huntersGrid .botSeat:last-child .botRole").textContent.includes("ออสมัน"))throw Error("Lost team on return");
   }
   click("#back");

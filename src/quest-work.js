@@ -1,3 +1,4 @@
+import {survivorLevel} from "./bot-level.js";
 import {scoreQuestUnit,scoreQuestComplete} from "./score-system.js";
 // Authoritative checkpoint minigames shared by both maps. Only host owns
 // questWork. Project questView for that recipient, never the private store.
@@ -195,8 +196,9 @@ export function questBotRequest(game,p){
   if(!questEnabled(game)||!eligible(p))return false;
   const v=questView(game,p);if(!v)return true;
   const r=sessionOf(game,p);
-  if(r?.session.lastPulse!=null&&now(game)-r.session.lastPulse<QUEST_PULSE.bot-1e-8)return false;
-  if(v.control&&r?.session.control?.lastAction!=null&&now(game)-r.session.control.lastAction<QUEST_PULSE.bot-1e-8)return false;
+  const pulse=p.bot?survivorLevel(game).pulse:QUEST_PULSE.bot;
+  if(r?.session.lastPulse!=null&&now(game)-r.session.lastPulse<pulse-1e-8)return false;
+  if(v.control&&r?.session.control?.lastAction!=null&&now(game)-r.session.control.lastAction<pulse-1e-8)return false;
   // Bot reasons from the same clue visible to a player, not private answer.
   const option=v.options.find(o=>o.label===v.clueKey);
   return option?"quest:"+v.nonce+":"+(v.control?deviceBotIntent(v,option.value):option.value):false;
