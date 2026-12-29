@@ -1,4 +1,4 @@
-import {botPalletInput} from "./roman-wall.js";
+import {botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
 import {dormPlan,dormDrawersFor,dormLevelsFor} from "./dorm-scope.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {dialDirection} from "./quest-dial.js";
@@ -379,6 +379,7 @@ export function dormSurvivor(game,p,dt){
     const wanted=Math.min(p.quiet||18,6);
     return {...idle,use:p.hideTime>=wanted};
   }
+  const folding=botPalletExitInput(game,p,dt);if(folding)return folding;
   const level=survivorLevel(game);
   const close=dangerous&&distance(g,p)<5.6;
   if(close){
@@ -398,6 +399,7 @@ export function dormSurvivor(game,p,dt){
       return {...idle,light:true,yaw,forward:free?-.8:0,skill:level.rank>=1&&free&&p.job==="runner"&&!p.recharge};
     }
   }
+  if(dangerous){const obstacle=botChaseObstacleInput(game,p,g,dt);if(obstacle)return obstacle;}
   if(dangerous&&!p.work&&!p.exitPose&&distance(g,p)>2.65){
     // A curtain that actually cuts the visible pursuit line or an open
     // bedroom door between this player and the hunter buys a real escape

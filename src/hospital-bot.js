@@ -6,7 +6,7 @@ import {survivorLevel} from "./bot-level.js";
 import {linkStations} from "./task-link-stations.js";
 import {isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
-import {botVault,botPalletInput} from "./roman-wall.js";
+import {botVault,botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
@@ -293,6 +293,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   if(!p||p.eliminated||p.downed||p.transit)return input;
   if(p.hidden)return {...input,use:true};
   if(p.camera!=null)return {...input,use:true};
+  const folding=botPalletExitInput(game,p,dt);if(folding)return folding;
   const hunter=visibleHunter(game,p);
   let aim=null,retreat=null;
   if(hunter){
@@ -307,6 +308,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     // beam must really face the hunter; it is off outside perceived danger.
     if(!p.recharge&&p.job==="runner")input.skill=true;
     input.light=!tactic?.flee&&usableLight(p)&&remainingLightStuns(p)>0&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
+    const obstacle=botChaseObstacleInput(game,p,hunter,dt);if(obstacle)return obstacle;
     if(game.questEnabled===true&&d<5.2)retreat=retreatPoint(game,p,hunter);
   }
   if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}

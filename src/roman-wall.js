@@ -6,6 +6,8 @@ import {releasePallet,tickPallets,landPallet,overlapsLane} from "./pallet.js";
 import {samePhotoDimension} from "./world-dimension.js";
 import {ROMAN_WALL as R,PALLET,palletContact,wallProjection} from "./roman-wall-geometry.js";
 import {clear,sight} from "./floor.js";
+import {HUMAN_WALK,BASE_SPEED} from "./movement-speeds.js";
+import {attackRules} from "./ghost-combat.js";
 import {onStair} from "./stairs.js";
 import {hunters} from "./hunters.js";
 import {cctvUnlocked} from "./power.js";
@@ -152,6 +154,84 @@ export function botPalletInput(game,p,g){
  const time=level.lead*DROP_SECONDS;
  if(!palletContact(w,g.x+(g.motionX||0)*time,g.z+(g.motionZ||0)*time)&&(level.rank>=2||d<3.2))return null;
  return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
+}
+// Select a real escape lane rather than merely react when a random route
+// crosses a sill. The same actor input, collision and vault timing apply.
+const chaseChoices=new WeakMap();
+// Keep the operator clear of its own folding deck until the real host
+// finishes the animation; re-crossing the same pending board cancels it.
+export function botPalletExitInput(game,p,dt=.025){
+ const old=chaseChoices.get(p);
+ if(!old?.dropping)return null;
+ const state=game.pallets?.[old.id],w=chaseAt(game,p.floor).pallets.find(w=>w.id===old.id);
+ if(!w||!state?.remaining||!actorFree(p)){chaseChoices.delete(p);return null;}
+ const q=wallProjection(w,p.x,p.z);
+ const dir=q.side<0?-1:1;
+ const at=mapPoint(game,q.x+q.nx*dir*(w.landing+.8),q.z+q.nz*dir*(w.landing+.8),w.floor);
+ const d=Math.hypot(at.x-p.x,at.z-p.z),yaw=Math.atan2(p.x-at.x,p.z-at.z);
+ return d>.05&&Math.abs(q.side)<w.landing+.8&&clearPath(game,p,at)?
+   {yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*HUMAN_WALK)),right:0}:
+   {yaw:p.yaw,pitch:0,forward:0,right:0};
+}
+export function botChaseObstacleInput(game,p,g,dt=.025){
+ if(!p.bot||survivorLevel(game).rank<3||!actorFree(p)||p.shield||!g?.active||g.delay||g.stun||g.frozen||g.attack&&g.attack.phase!=="recovery"||g.dash||g.shadowActive||g.shadowRush||isCloaked(g)||p.floor!==g.floor||!samePhotoDimension(p,g)||!sight(p,g,game))return null;
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ if(gap(p,g)>7.5||gap(p,g)<3.4)return null;
+ const old=chaseChoices.get(p);
+ const now=game.team.time;
+ const points=chaseAt(game,p.floor);
+ let best=null;
+ for(const w of [...points.windows,...points.pallets.filter(w=>!game.pallets?.[w.id])]){
+  const q=wallProjection(w,p.x,p.z),h=wallProjection(w,g.x,g.z);
+  if(q.distance>2.4||!sight(p,mapPoint(game,w.x,w.z,w.floor),game))continue;
+  const pair=lane(game,w,q.length/2);
+  if(!pair)continue;
+  const same=q.side*h.side>0;
+  const from=q.side>0?pair.a:pair.b,to=q.side>0?pair.b:pair.a;
+  const approachDist=gap(p,from);
+  // A previously selected stowed board can now separate us from pursuit.
+  if(w.pallet&&!same&&old?.id===w.id&&old.until>=now){
+   const yaw=Math.atan2(p.x-g.x,p.z-g.z);
+   const cross=q.t+(h.t-q.t)*q.side/(q.side-h.side);
+   if(cross>=0&&cross<=q.length&&readyPallet(game,p,yaw)?.id===w.id&&gap(p,g)>3.4){
+    chaseChoices.set(p,{id:w.id,dropping:true,until:now+1});
+    return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
+   }
+   if(gap(p,from)>.06&&clearPath(game,p,from)){
+    const yaw=Math.atan2(p.x-from.x,p.z-from.z);
+    return {yaw,pitch:0,forward:Math.min(1,gap(p,from)/(dt*HUMAN_WALK)),right:0,routeGoal:from};
+   }
+  }
+  if(!same||approachDist>2.4||!clearPath(game,p,from))continue;
+  // Worst-case straight-line arrival gives the hunter the benefit of
+  // perfect pursuit. No vault if the actual lead cannot cover the crossing.
+  const crossTime=w.pallet?gap(from,to)/HUMAN_WALK:R.humanVault;
+  const r=attackRules(g),recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
+  const arrival=recovery+Math.max(0,gap(g,from)-r.reach)/(BASE_SPEED*1.3)+r.windup;
+  const margin=arrival-approachDist/HUMAN_WALK-crossTime;
+  if(margin<.18||gap(g,to)<gap(p,g)-.25)continue;
+  if(w.pallet){
+   const b=wallProjection(w,to.x,to.z);
+   const cross=b.t+(h.t-b.t)*b.side/(b.side-h.side);
+   if(cross<.08||cross>q.length-.08||!clearPath(game,from,to))continue;
+  }
+  // Only public, currently visible second-hunter positions can veto a lane.
+  if(hunters(game).some(h2=>h2!==g&&h2.active&&!h2.delay&&!h2.stun&&!h2.frozen&&!isCloaked(h2)&&samePhotoDimension(p,h2)&&h2.floor===p.floor&&gap(p,h2)<7.5&&sight(p,h2,game)&&gap(to,h2)<3.5))continue;
+  const value=margin-approachDist*.12+(old?.id===w.id&&old.until>=now ? .08 : 0);
+  if(!best||value>best.value)best={w,from,to,approachDist,value};
+ }
+ if(!best)return null;
+ const {w,from,to,approachDist}=best;
+ chaseChoices.set(p,{id:w.id,until:now+1.6});
+ const toward=w.pallet?to:approachDist>.22?from:to;
+ const yaw=Math.atan2(p.x-toward.x,p.z-toward.z);
+ if(!w.pallet&&nearestVault(game,p,yaw,w.id)&&approachDist<=.35)
+  return {yaw,pitch:0,forward:0,right:0,use:"vault:"+w.id};
+ // Stowed boards are traversable. Move via the centre line if needed.
+ const goal=w.pallet&&approachDist>.22&&!clearPath(game,p,to)?from:toward;
+ const distance=gap(p,goal);
+ if(distance<.03)return null;
+ return {yaw:Math.atan2(p.x-goal.x,p.z-goal.z),pitch:0,forward:Math.min(1,distance/Math.max(.001,dt*HUMAN_WALK)),right:0,routeGoal:to};
 }
 export function dropPallet(game,p,id,yaw=p?.yaw){
  const w=readyPallet(game,p,yaw);

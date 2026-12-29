@@ -8,7 +8,7 @@ import {chaseAt,DROP_SECONDS} from "../src/chase-plan.js";
 import {mapProfile,scopeIds} from "../src/map-scope.js";
 import {hospitalPlan} from "../src/hospital-plan.js";
 import {dormPlan} from "../src/dorm-scope.js";
-import {botPalletInput,botVault,beginVault,tickVault,nearestVault,dropPallet,tickRomanWalls,beginRomanBreak,tickRomanBreak,ROMAN_WALL} from "../src/roman-wall.js";
+import {botChaseObstacleInput,botPalletInput,botVault,beginVault,tickVault,nearestVault,dropPallet,tickRomanWalls,beginRomanBreak,tickRomanBreak,ROMAN_WALL} from "../src/roman-wall.js";
 import {attackTarget,attackYaw,meleeBarrierBlocked} from "../src/ghost-combat.js";
 import {actionAt} from "../src/story.js";
 import {sanitizeRemoteInput} from "../src/online.js";
@@ -262,5 +262,43 @@ for(const map of ["dorm","hospital"])test(map+" melee can strike a real active v
   assert(!p.vault);assert(!meleeBarrierBlocked(game,g,p));assert(attackTarget(game,attackYaw(g,p)));
   Object.assign(g,pad(w,1,g));
   assert(meleeBarrierBlocked(game,g,p));assert.equal(attackTarget(game,attackYaw(g,p)),null);
+ }
+});
+
+test("expert selects reachable window after a visible recovery in both maps, never during windup",()=>{
+ for(const [map,floor,px,pz,gx,gz] of [["dorm",1,-16.27,1.45,-14.27,-2.55],["hospital",10,-28.15,-30.52,-26.65,-35.02]]){
+  const {game,p,g}=fixture(map);
+  const w=chaseAt(game,floor).windows[0];
+  Object.assign(p,{x:px,z:pz,floor,bot:true,shield:0});
+  Object.assign(g,{x:gx,z:gz,floor,attack:{phase:"recovery",remaining:1.2}});
+  g.difficulty="hard";
+  assert.equal(botChaseObstacleInput(game,p,g),null);
+  g.difficulty="expert";
+  assert(sight(p,g,game));
+  const input=botChaseObstacleInput(game,p,g);
+  assert.equal(input?.use,"vault:"+w.id,map);
+  g.attack={phase:"windup",remaining:.2};
+  assert.equal(botChaseObstacleInput(game,p,g),null);
+  g.attack={phase:"recovery",remaining:1.2};g.worldId=22;
+  assert.equal(botChaseObstacleInput(game,p,g),null);
+  g.worldId=0;
+  assert(beginVault(game,p,w.id,input.yaw));
+  const goal={x:p.vault.toX,z:p.vault.toZ};
+  tickVault(game,p,p.vault.duration);
+  assert.equal(p.vault,undefined);
+  assert(Math.hypot(p.x-goal.x,p.z-goal.z)<.001&&clear(p.x,p.z,p.floor,true,true,game));
+ }
+});
+test("expert commits a stowed board chase and clears the folding deck in both maps",()=>{
+ for(const [map,floor,px,pz,gx,gz] of [["dorm",1,-9.27,0,-5.67,-.5],["hospital",10,5,-32.7,5.5,-29.1]]){
+  const {game,p,g}=fixture(map);
+  const w=chaseAt(game,floor).pallets[0];
+  Object.assign(p,{x:px,z:pz,floor,job:"electrician",bot:true,shield:0,items:[]});
+  Object.assign(g,{x:gx,z:gz,floor,attack:{phase:"recovery",remaining:1.2},difficulty:"expert"});
+  assert(sight(p,g,game)&&botChaseObstacleInput(game,p,g)?.routeGoal);
+  for(let i=0;i<100&&!(game.romanWalls||[]).some(v=>v.id===w.id);i++)
+    step(game,{2:{yaw:g.yaw-Math.PI,pitch:0,forward:0,right:0}},.025);
+  assert((game.romanWalls||[]).some(v=>v.id===w.id),map);
+  assert(clear(p.x,p.z,floor,true,true,game)&&p.lives===2,map);
  }
 });
