@@ -45,6 +45,17 @@ export function selectPursuitTarget(game,team,{min=0,max=Infinity,filter=()=>tru
   }).sort((a,b)=>b.score-a.score||String(a.pair[0]).localeCompare(String(b.pair[0])))[0]?.pair;
 }
 
+// Golden is an ordinary perk press. A real hunter sees the lit lamp and
+// attack animation, not the other player's battery, stun quota or inventory.
+// Keep the established reactive strategy (no speculative approach activation).
+export function botWantsVisibleGolden(game,g,team){
+ const rank=hunterLevel(game,g).rank;
+ return team.some(([,p])=>ghostCanSee(g,p,game)&&(
+  p.light||
+  rank>=2&&(p.guardDash||p.animation?.kind==="pallet"&&distance(g,p)<3.5)
+ ));
+}
+
 function observe(game,g,[slot,p]){
  const m=mind(g),now=clock(game),last=m.seen;
  const v=velocity(p),age=last?now-last.at:Infinity;

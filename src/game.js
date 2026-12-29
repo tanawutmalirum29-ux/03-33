@@ -18,7 +18,7 @@ import {splitSurvivor} from "./shared-frame.js";
 import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent,shadowBotEnter} from "./shadow-skill.js";
-import {shadowStrike,selectPursuitTarget,swingBearing,counterStep,rememberSwing} from "./bot-pursuit.js";
+import {shadowStrike,selectPursuitTarget,swingBearing,botWantsVisibleGolden,counterStep,rememberSwing} from "./bot-pursuit.js";
 import {inShadowZone} from "./shadow-zone.js";
 import {initFirstAid,firstAidInput,tickFirstAid,interruptFirstAid,aidBotInput} from "./first-aid.js";
 import {drawers as dormDrawers} from "./dorm-plan.js";
@@ -590,10 +590,7 @@ function haunt(game, inputs, dt) {
   if(!g.cursedSwapRemaining&&g.perk==="golden"&&perkReady(g)){
     // Anticipate a visible guard charge or a falling board. Never use
     // hidden cooldowns, loadouts or input packets to time the counter.
-    const useGold=controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&(
-      p.light&&usableLight(p)&&beamQuotaAllows(game,p)||
-      hunterLevel(game,g).rank>=2&&(p.guardDash||p.animation?.kind==="pallet"&&distance(g,p)<3.5)
-    ));
+    const useGold=controlled?perk:botWantsVisibleGolden(game,g,team);
     if(useGold)activatePerk(g,game);
   }
   // A distant beam can still spend battery, but only the ghost's real
