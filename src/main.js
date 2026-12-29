@@ -65,7 +65,7 @@ import { createTraceGesture,insideTraceCancel } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { createPracticeUI } from "./practice-ui.js";
 import { applyPracticeCommand,practiceSandboxView } from "./practice-sandbox.js";
-import {recommendedMinorPerks,minorNames} from "./minor-perks.js";
+import {recommendedMinorPerks,minorNames,hasMinor} from "./minor-perks.js";
 import { chooseMinorPerksPopup, choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel, showScorePopup } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
@@ -2624,7 +2624,7 @@ function refreshHUD() {
     button.querySelector(".attackRange").textContent=reach+" ม."+(targetHit?" ✓":"");
     button.querySelector("span").textContent=g.attack?.phase==="recovery"?g.attack.remaining.toFixed(1):g.attack?.phase==="windup"?"ง้าง":g.attack?.phase==="strike"?"ตี":"โจมตี";
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
-    $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":game.hospital&&g.type==="blackout"?g.warpWait>0?"วาร์ป "+Math.ceil(g.warpWait)+" วิ":"M เลือกห้องวาร์ป":"ตามเสียง")+(game.partner?" · ผู้ล่า 2":"") ;
+    $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":game.hospital&&g.type==="blackout"?g.warpWait>0?"วาร์ป "+Math.ceil(g.warpWait)+" วิ":"M เลือกห้องวาร์ป":"ตามเสียง")+(game.partner?" · ผู้ล่า 2":"")+(hasMinor(g,"windowSeal")?(g.windowSealCooldown>0?" · ปิดช่อง "+Math.ceil(g.windowSealCooldown)+" วิ":" · ปิดช่องพร้อม"):"") ;
     $("prompt").textContent = g.vault?"กำลังปีนข้าม":g.breakWall?"กำลังทำลาย":status || (interaction?.text||stairHint(game,g));
     $("threat").textContent = swinging(g)?"กำลังโจมตี!":"";
     return;

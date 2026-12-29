@@ -1,3 +1,4 @@
+import {windowSealBoundary,tickWindowSealCooldown} from "./window-seal.js";
 import {applyMinorPerks} from "./minor-perks.js";
 import {tickNoxAutoVeil,noxAutoObscured} from "./nox-auto-veil.js";
 import {botRandomPerk} from "./bot-loadout.js";
@@ -1056,12 +1057,13 @@ export function step(game, inputs, dt) {
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
   const photoWorld=osmanState(game)?.world;
-  const boundary=Math.min(palletBoundary(game),palletBoundary(photoWorld?.snapshot),osmanBoundary(game),...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.injuryTime,p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
+  const boundary=Math.min(windowSealBoundary(game),windowSealBoundary(photoWorld?.snapshot),...hunters(game).map(h=>h.windowSealCooldown).filter(t=>t>1e-8),palletBoundary(game),palletBoundary(photoWorld?.snapshot),osmanBoundary(game),...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.injuryTime,p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
     return step(game,inputs,dt-first);
   }
+  for(const h of hunters(game))tickWindowSealCooldown(h,dt);
   tickTaskLinks(game,dt,{phase:"start"});
   tickTherapy(game,dt);tickMagicianDecoys(game,dt);
   tickCursedDolls(game,dt);

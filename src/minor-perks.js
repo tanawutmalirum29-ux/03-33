@@ -1,6 +1,6 @@
 // Optional secondary perks. Two distinct choices, no movement-speed,
 // heart, attack-range or resource-quota changes. Numbers are multiplicative
-// with the existing major perk; no hidden position or timer is added.
+// with the existing major perk; no hidden actor positions are exposed.
 export const MINOR_LIMIT=2;
 export const SURVIVOR_MINOR_PERKS=Object.freeze({
  nightEyes:{name:"ชินความมืด",detail:"เพิ่มความสว่างของภาพคุณ 7% ไม่เพิ่มระยะมองหรือมองทะลุผนัง"},
@@ -8,6 +8,7 @@ export const SURVIVOR_MINOR_PERKS=Object.freeze({
  spareCharge:{name:"ถ่านคุ้มค่า",detail:"ไฟฉายกินแบตลดลง 6% ไม่เพิ่มจำนวนสิทธิ์หยุดผู้ล่า"},
  steadyHands:{name:"มือมั่นคง",detail:"ช่วยเพื่อนที่ล้มเร็วขึ้น 5% ขั้นต่ำ 1 วินาที · ไม่เร่งชุบตัวเอง"},
  softStep:{name:"ก้าวเบา",detail:"ลดระยะที่ผู้ล่าได้ยินฝีเท้าของคุณ 6%"},
+ quickVault:{name:"คล่องตัว",detail:"ลดเวลาปีนช่องหน้าต่างและไม้ที่พับแล้ว 8% ไม่เพิ่มความเร็วเดิน"},
  sharpEar:{name:"หูละเอียด",detail:"เพิ่มระยะได้ยินฝีเท้าผู้ล่า 6% ไม่บอกพิกัด"},
 });
 export const HUNTER_MINOR_PERKS=Object.freeze({
@@ -15,6 +16,9 @@ export const HUNTER_MINOR_PERKS=Object.freeze({
  alertEar:{name:"ฟังละเอียด",detail:"เพิ่มระยะได้ยินกิจกรรมของผู้รอดชีวิต 5% ไม่บอกพิกัด"},
  silentStep:{name:"ฝีเท้าแผ่ว",detail:"ลดระยะที่ผู้รอดชีวิตได้ยินฝีเท้าคุณ 6%"},
  steadyStrike:{name:"ตั้งหลัก",detail:"ลดเวลาพักเมื่อตีพลาด 5% · ไม่ลดเวลาเช็ดเลือด"},
+ hunterVault:{name:"ข้ามไว",detail:"ลดเวลาปีนหน้าต่าง 8% ไม่เพิ่มความเร็วเดิน"},
+ swiftBreak:{name:"แรงทำลาย",detail:"ลดเวลาทำลายไม้พับและกำแพงโรมัน 8% ไม่ทำลายผนังถาวร"},
+ windowSeal:{name:"ปิดทางหนี",detail:"หลังปีนหน้าต่างสำเร็จ ปิดช่องนั้นอัตโนมัติ 8 วินาที ทั้งสองฝั่งปีนไม่ได้ · คูลดาวน์ 45 วินาที"},
  resilient:{name:"ทนแรงกระแทก",detail:"ลดเวลาสตั้น 5% ไม่เพิ่มภูมิคุ้มกัน"},
 });
 export const minorRegistry=side=>side==="hunters"?HUNTER_MINOR_PERKS:SURVIVOR_MINOR_PERKS;
@@ -33,12 +37,18 @@ export function applyMinorPerks(actor,ids){
  if(perks.length)actor.minorPerks=perks;else delete actor.minorPerks;
  return perks;
 }
+export const minorVaultTime=(p,wall,base)=>{
+ const faster=p?.job?(wall?.window||wall?.pallet)&&hasMinor(p,"quickVault"):wall?.window&&hasMinor(p,"hunterVault");
+ return base*(faster ? .92 : 1);
+};
+export const minorBreakTime=(p,base)=>base*(hasMinor(p,"swiftBreak")?.92:1);
 export const minorExposure=p=>hasMinor(p,"nightEyes")?1.07:hasMinor(p,"nightSight")?1.06:1;
 export const minorNames=(side,ids)=>normalizeMinorPerks(side,ids).map(id=>minorRegistry(side)[id].name);
 export function recommendedMinorPerks(side,role){
- if(side==="hunters")return role==="doll"?["alertEar","steadyStrike"]:["alertEar","resilient"];
+ if(side==="hunters")return role==="doll"?["swiftBreak","windowSeal"]:role==="warden"?["alertEar","hunterVault"]:["alertEar","resilient"];
  if(role==="medic"||role==="psychologist")return ["steadyHands","softStep"];
  if(role==="blind")return ["sharpEar","softStep"];
- if(role==="guard"||role==="runner")return ["spareCharge","softStep"];
+ if(role==="runner"||role==="kairos")return ["quickVault","softStep"];
+ if(role==="guard")return ["spareCharge","softStep"];
  return ["softStep","steadyHands"];
 }

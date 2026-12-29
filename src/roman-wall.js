@@ -1,3 +1,5 @@
+import {minorVaultTime,minorBreakTime} from "./minor-perks.js";
+import {windowSealed,sealCompletedWindow,tickWindowSeals} from "./window-seal.js";
 import {isCloaked,dashProtected} from "./ghost-powers.js";
 import {goldProtected} from "./ghost-perks.js";
 import {scoreSkillEpisode} from "./score-system.js";
@@ -122,7 +124,7 @@ export function nearestVault(game,p,yaw=p?.yaw,wallId=null){
  if(!actorFree(p)||game.result)return null;
  const options=[];
  for(const w of [...chaseAt(game,p.floor).windows,...(game.romanWalls||[])]){
-  if(wallId!=null&&w.id!==wallId)continue;
+  if(wallId!=null&&w.id!==wallId||w.window&&windowSealed(game,w.id))continue;
   if(w.pallet&&!p.job)continue;
   const q=approach(game,p,w,yaw);if(!q)continue;
   const route=vaultRoute(game,p,w,q);if(route)options.push({wall:w,route,d:q.distance});
@@ -190,7 +192,7 @@ export function botChaseObstacleInput(game,p,g,dt=.025){
  const now=game.team.time;
  const points=chaseAt(game,p.floor);
  let best=null;
- for(const w of [...points.windows,...points.pallets.filter(w=>!game.pallets?.[w.id])]){
+ for(const w of [...points.windows.filter(w=>!windowSealed(game,w.id)),...points.pallets.filter(w=>!game.pallets?.[w.id])]){
   const q=wallProjection(w,p.x,p.z),h=wallProjection(w,g.x,g.z);
   if(q.distance>(level.rank===3?2.4:level.rank===2?1.65:.75)||!sight(p,mapPoint(game,w.x,w.z,w.floor),game))continue;
   // Pallet baiting is an advanced route choice, lower bots can still
@@ -228,7 +230,7 @@ export function botChaseObstacleInput(game,p,g,dt=.025){
   if(!same||approachDist>2.4||!clearPath(game,p,from))continue;
   // Worst-case straight-line arrival gives the hunter the benefit of
   // perfect pursuit. No vault if the actual lead cannot cover the crossing.
-  const crossTime=w.pallet?gap(from,to)/HUMAN_WALK:R.humanVault;
+  const crossTime=w.pallet?gap(from,to)/HUMAN_WALK:minorVaultTime(p,w,R.humanVault);
   const r=attackRules(g),recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
   const arrival=recovery+Math.max(0,gap(g,from)-r.reach)/(BASE_SPEED*1.3)+r.windup;
   const margin=arrival-approachDist/HUMAN_WALK-crossTime;
@@ -268,11 +270,16 @@ export function romanVaultAction(game,p,yaw=p?.yaw){
     text:w.window?"ปีนช่อง "+w.code:w.pallet?"ปีนข้ามไม้ "+w.code:"ข้ามกำแพง"};
  }
  const w=readyPallet(game,p,yaw);
- return w?{kind:"pallet",id:w.id,verb:"พับไม้",text:"พับไม้ "+w.code}:null;
+ if(w)return {kind:"pallet",id:w.id,verb:"พับไม้",text:"พับไม้ "+w.code};
+ if(actorFree(p)){
+  const sealed=chaseAt(game,p.floor).windows.find(w=>windowSealed(game,w.id)&&approach(game,p,w,yaw));
+  if(sealed)return {kind:"locked",id:sealed.id,verb:"ปิดช่อง",text:"ช่อง "+sealed.code+" ถูกผนึกอีก "+Math.ceil(game.windowSeals[sealed.id].remaining)+" วิ"};
+ }
+ return null;
 }
 export function beginVault(game,p,wallId,yaw=p?.yaw){
  const v=nearestVault(game,p,yaw,wallId);if(!v)return false;
- const {to}=v.route,duration=p.job?R.humanVault:R.hunterVault;
+ const {to}=v.route,duration=minorVaultTime(p,v.wall,p.job?R.humanVault:R.hunterVault);
  const q=wallProjection(v.wall,p.x,p.z),start=Math.abs(q.side);
  const crest=start/(start+(v.wall.landing??R.landing));
  const facing=p.job?Math.atan2(p.x-to.x,p.z-to.z):Math.atan2(to.x-p.x,to.z-p.z);
@@ -308,7 +315,7 @@ export function tickVault(game,p,dt){
   return true;
  }
  Object.assign(p,{x,z,floor:v.floor,yaw:v.yaw,motion:0,motionX:0,motionZ:0,running:false,crouch:false});
- v.remaining=next;if(next<=EPS){if(!p.job){const wall=(game.romanWalls||[]).find(w=>w.id===v.wallId),owner=wall&&wallOwners.get(wall);if(owner)scoreSkillEpisode(game,owner,"wall:"+v.wallId+":"+Number(!!p.secondary));}delete p.vault;}return true;
+ v.remaining=next;if(next<=EPS){if(!p.job){const wall=(game.romanWalls||[]).find(w=>w.id===v.wallId),owner=wall&&wallOwners.get(wall);if(owner)scoreSkillEpisode(game,owner,"wall:"+v.wallId+":"+Number(!!p.secondary));sealCompletedWindow(game,p,v.wallId);}delete p.vault;}return true;
 }
 export function botVault(game,p,input){
  if(!input||Math.hypot(input.forward||0,input.right||0)<.15)return false;
@@ -351,7 +358,8 @@ export function beginRomanBreak(game,g,id){
  const w=nearestBreak(game,g);if(!w||w.id!==id||atTime(game,w)>EPS)return false;
  if(hunters(game).some(h=>h!==g&&samePhotoDimension(g,h)&&h.breakWall?.id===id))return false;
  const q=wallProjection(w,g.x,g.z);
- g.breakWall={id,remaining:R.breakTime,duration:R.breakTime,yaw:g.yaw,
+ const duration=minorBreakTime(g,R.breakTime);
+ g.breakWall={id,remaining:duration,duration,yaw:g.yaw,
   bearing:Math.atan2(q.x-g.x,q.z-g.z),reach:q.distance};
  g.motion=0;return true;
 }
@@ -372,6 +380,7 @@ export function settlePallets(game,due){
  if(due)for(const id of due)landPallet(game,id,clearPath);
 }
 export function tickRomanWalls(game,dt,defer=false){
+ tickWindowSeals(game,dt);
  const due=tickPallets(game,dt);
  if(!defer)settlePallets(game,due);
  if(game.romanWalls?.length)game.romanClock=(game.romanClock||0)+dt;

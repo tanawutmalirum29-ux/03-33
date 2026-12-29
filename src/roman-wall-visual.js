@@ -13,6 +13,7 @@ import {boxBatch} from "./box-batch.js";
 const previewMat=new T.MeshBasicMaterial({color:0x64eab5,transparent:true,opacity:.25,depthWrite:false});
 const previewLine=new T.LineBasicMaterial({color:0xaaffd3,transparent:true,opacity:.9});
 const unit=new T.BoxGeometry(1,1,1);
+const sealMat=new T.MeshBasicMaterial({color:0xc78aff,transparent:true,opacity:.55,depthWrite:false});
 const edge=new T.EdgesGeometry(unit);
 function solid(length,materials){
  const root=new T.Group(),{box,finish}=boxBatch(root,materials);
@@ -64,16 +65,29 @@ function pose(root,game,w){
  root.rotation.y=-Math.atan2(w.bz-w.az,w.bx-w.ax);
 }
 export function createRomanWallVisual(scene,materials){
- const walls=new Map(),preview=new T.Group();
+ const walls=new Map(),seals=new Map(),preview=new T.Group();
  const mesh=new T.Mesh(unit,previewMat);mesh.position.y=R.height/2;mesh.scale.set(1,R.height,R.thickness);preview.add(mesh);
  const line=new T.LineSegments(edge,previewLine);line.position.y=R.height/2;line.scale.set(1,R.height,R.thickness);preview.add(line);
  // The upper wire guide identifies the complete lateral span even when
  // the player is looking straight ahead and the belt covers the low slab.
  const guide=new T.LineSegments(edge,previewLine);guide.name="placement-span-guide";guide.position.y=.84;guide.scale.set(1,1.68,.035);preview.add(guide);preview.visible=false;scene.add(preview);
- function hide(){preview.visible=false;for(const g of walls.values())g.visible=false;}
+ function hide(){preview.visible=false;for(const g of walls.values())g.visible=false;for(const g of seals.values())g.visible=false;}
  function update(game,viewer,prediction,allowPreview=true,dt=0){
   hide();if(!game||!viewer)return;
-  const {pallets}=chaseAt(game,viewer.floor);
+  const {pallets,windows}=chaseAt(game,viewer.floor);
+  for(const [id,group] of seals)if(!(game.windowSeals?.[id]?.remaining>0)){group.removeFromParent();seals.delete(id);}
+  for(const w of windows){
+   if(!(game.windowSeals?.[w.id]?.remaining>0))continue;
+   let g=seals.get(w.id);
+   if(!g){
+    g=new T.Group();g.name="windowSeal:"+w.id;
+    // Purple translucent bars across the usable opening. Depth-tested, no
+    // wallhack, and no extra physical collision beyond the existing sill.
+    for(let i=0;i<4;i++){const bar=new T.Mesh(unit,sealMat);bar.position.set(0,w.sill+.16+i*.34,0);bar.scale.set(w.width,.07,.055);g.add(bar);}
+    seals.set(w.id,g);scene.add(g);
+   }
+   pose(g,game,w);g.visible=true;
+  }
   const striking=[game.ghost,game.partner].filter(a=>a?.breakWall&&!a.obscured&&a.floor===viewer.floor&&samePhotoDimension(viewer,a));
   const ids=new Set((game.romanWalls||[]).filter(w=>!w.pallet).map(w=>w.id));
   for(const w of pallets)ids.add(w.id);
