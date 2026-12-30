@@ -71,7 +71,7 @@ export function fearSoundRange(kind,fear,perk){
 const fearSound=kind=>kind==="heartbeat"||kind==="fear";
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
-  if(g.hearts===0||!profile||!point||!samePhotoDimension(g,point)||point.eliminated||point.escaped||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
+  if(!g||g.hearts===0||!profile||!point||!samePhotoDimension(g,point)||point.eliminated||point.escaped||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
   if(therapySilent(point,kind))return 0;
   // A station fault is broadcast over the PA on every floor.
   if(kind==="questFail")return .9;
@@ -117,7 +117,7 @@ export function emitNoise(game,point,kind,options={}){
  // regardless of network packet rate. Opening an idle panel is silent.
 const lastWorkSound=new WeakMap();
 export function pulseQuestWorkSound(game,p,slot){
-  if(!game||!p||p.downed||p.eliminated||p.escaped||p.hidden||p.hospitalHide||p.transit||game.result||therapySilent(p,"questWork"))return false;
+  if(!game?.ghost||!p||p.downed||p.eliminated||p.escaped||p.hidden||p.hospitalHide||p.transit||game.result||therapySilent(p,"questWork"))return false;
   const now=Number.isFinite(game.team?.time)?game.team.time:Number.isFinite(game.elapsedPlay)?game.elapsedPlay:game.questWork?.clock??0;
   const last=lastWorkSound.get(p);
   if(last?.game===game&&now-last.time<.8-1e-8)return false;
@@ -127,7 +127,7 @@ export function pulseQuestWorkSound(game,p,slot){
 function listenForNoise(game,point,kind,{slot=null,sourceSlot=slot,level=null,remember=null,bpm=null}){
   const g=game.ghost,profile=HEARING[kind];
   const source=game.players?.[sourceSlot]??point;
-  if(!profile||!g.active||g.delay||g.stun||!point||!samePhotoDimension(g,source)||!samePhotoDimension(g,point)||point.eliminated||point.escaped||game.result||game.players?.[slot]?.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
+  if(!g||!profile||!g.active||g.delay||g.stun||!point||!samePhotoDimension(g,source)||!samePhotoDimension(g,point)||point.eliminated||point.escaped||game.result||game.players?.[slot]?.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
   const volume=level==null?noiseLevel(game,point,kind):Math.max(0,Math.min(1,level));
   if(!(volume>0))return false;
   // Hidden people suppress ordinary activity, but voice and real fear sounds

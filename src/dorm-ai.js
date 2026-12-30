@@ -149,6 +149,12 @@ export function observeDormOscillation(mind,p,now,key){
  if(now-old.at<.65||!(p.motion>1))return false;
  mind.oscillation={...point(p),key,at:now};return true;
 }
+// Own route progress, bounded to one unstarted work reservation.
+export function observeDormWorkApproach(mind,key,distance,now){
+ const prior=mind.workApproach;
+ if(!prior||prior.key!==key||distance<prior.best-1.5){mind.workApproach={key,best:distance,at:now};return false;}
+ return now-prior.at>18;
+}
 const usable=(game,p,q)=>dormClear(game,q.x,q.z,q.floor);
 const walkLength=path=>path.slice(1).reduce((sum,q,i)=>sum+Math.hypot(q.x-path[i].x,q.z-path[i].z,(q.floor-path[i].floor)*3.8),0);
 function measuredRoute(game,p,q){
@@ -384,6 +390,17 @@ function compactGateFocus(game,p,b,now){
  if(pick)sharedCompactGate.set(game,pick.id);
  return pick?.id??null;
 }
+// Coordinate only a public, sole unstarted critical objective with
+// teammates' own communicated work intents and traversable routes.
+export function dormSoleCaseHandoff(game,p,id,owners){
+ if(survivorLevel(game).rank!==3||game.dorm.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||done(game,"report")||tasks[id]?.optional)return false;
+ const required=visibleObjectives(game).filter(k=>!tasks[k]?.optional);
+ if(required.length!==1||required[0]!==id)return false;
+ const at=target(game,id)?.stand;if(!at||p.floor!==at.floor)return false;
+ if(!owners.length||owners.some(a=>a.floor===at.floor||a.work||a.exitPose))return false;
+ const own=measuredRoute(game,p,at).length;
+ return Number.isFinite(own)&&owners.every(a=>measuredRoute(game,a,at).length>own+12);
+}
 function choose(game,p,b){
   const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
   const reservations=new Set(others.flatMap(a=>[
@@ -403,8 +420,12 @@ function choose(game,p,b){
     const own=measuredRoute(game,p,at).length;
     return Number.isFinite(own)&&owners.every(a=>measuredRoute(game,a,at).length>own+8);
   };
+  // A sole unstarted public case station can be handed off to an
+  // Expert teammate already on its floor. Reservation is an intent,
+  // not active work; use only the team's own communicated locations.
+  const nearerCase=id=>dormSoleCaseHandoff(game,p,id,others.filter(a=>brains.get(a)?.job?.key===id));
   const selectable=id=>available(game,id)&&!workOwner(game,id)&&
-    (routes.includes(id)&&done(game,id)||!reservations.has(id)||nearerBreaker(id))&&!(b.avoid.get(id)>now);
+    (routes.includes(id)&&done(game,id)||!reservations.has(id)||nearerBreaker(id)||nearerCase(id))&&!(b.avoid.get(id)>now);
   // Against two hunters, optional audits are a costly distraction: they
   // expose public completion markers without advancing the escape case.
   // Expert survivors retain supply, route preparation and required work.
@@ -599,7 +620,7 @@ export function dormSurvivor(game,p,dt){
     if(p.work)return {...idle,work:{session:p.work.session,step:p.work.step,button:-1}};
     if(p.exitPose)return {...idle,use:"exit:cancel"};
   }else b.flee=null;
-  if(p.work){b.job={kind:"work",key:p.work.id,at:point(p)};return {...idle,work:solveDormView(game,p,dt)};}
+  if(p.work){delete b.workApproach;b.job={kind:"work",key:p.work.id,at:point(p)};return {...idle,work:solveDormView(game,p,dt)};}
   if(p.exitPose){b.job={kind:"work",key:p.exitPose.id,at:point(p)};markDormBotIntent(p,p.exitPose.id,now);return idle;}
   if(p.rescuing&&rescueAction(game,p))return idle;
   const supply=localSupply(game,p,b,now);
@@ -612,6 +633,22 @@ export function dormSurvivor(game,p,dt){
     b.job=choose(game,p,b);b.nextChoice=now+1;
   }
   const job=b.job;if(!job)return idle;
+  // A sole unfinished public objective must not be reserved forever
+  // by a teammate repeatedly taking a long detour. Track only our
+  // own progress toward it, release an unstarted reservation on a
+  // sustained lack of improvement, and let the team reassign normally.
+  if(level.rank===3&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&!done(game,"report")&&job.kind==="work"&&!tasks[job.key]?.optional){
+    if(now>=(b.nextWorkAudit??0)){
+      b.nextWorkAudit=now+1;
+      const remaining=visibleObjectives(game).filter(id=>!tasks[id]?.optional);
+      if(remaining.length===1&&remaining[0]===job.key){
+        const distance=measuredRoute(game,p,job.at).length;
+        if(observeDormWorkApproach(b,job.key,distance,now)){
+          b.avoid.set(job.key,now+12);b.job=null;b.nextChoice=now;delete b.workApproach;return idle;
+        }
+      }else delete b.workApproach;
+    }
+  }else delete b.workApproach;
   if(job.kind==="work"&&atWork(game,p,job.key)){
     const targetAt=target(game,job.key),yaw=yawTo(p,targetAt);
     // Use the interaction the user would see (room lights, doors and a
