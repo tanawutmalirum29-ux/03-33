@@ -9,6 +9,7 @@ function hospitalChoice(side,role,context){
  if(side!=="hunters"||context?.map!=="hospital"||context.scope!=="standard"||context.survivors!==4||context.hunters!==1)return null;
  if(role==="blackout"&&(context.level==="normal"||context.level==="hard"))return "fear";
  if(role==="warden"&&context.level==="hard")return "hearing";
+ if(role==="shadow"&&context.level==="expert")return "fear";
  return null;
 }
 export const recommendedBotPerk=(side,role,context={})=>hospitalChoice(side,role,context)??(side==="hunters"?hunter:survivor)[role]??(side==="hunters"?"hearing":"adrenaline");
