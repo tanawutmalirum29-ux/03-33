@@ -94,30 +94,43 @@ function stale(game,c){
  }
  return clock(game)>=c.contactAt-EPS;
 }
-// Small DOM presenter used unchanged by real guests and deterministic
-// local transport tests. It never mutates the authoritative game or input.
-export function createMalphasCuePresenter(element){
- let round=null,active=null;const seen=new Map();
- const hide=()=>{active=null;element.hidden=true;};
+// Pure render-only bridge. A recipient can briefly animate the existing
+// visible hunter model before its next complete snapshot. No HUD prompt,
+// position/yaw prediction, combat state mutation, or new actor is created.
+export function createMalphasCuePresenter(){
+ let round=null;const active=new Map(),seen=new Map();
+ const hide=()=>active.clear();
  const reset=(r=null)=>{round=r;seen.clear();hide();};
- function accept(message,game,viewer,currentRound,now,camera=null){
+ function accept(message,game,viewer,currentRound,now,camera){
    const c=message?.cue;
    if(message?.type!=="malphas-release"||message.round!==currentRound||!valid(c)||!Number.isFinite(now)||!validViewer(game,viewer,c))return false;
    if(round!==currentRound)reset(currentRound);
    if((seen.get(c.source)||0)>=c.seq)return false;
    seen.set(c.source,c.seq);
-   if(stale(game,c))return false;
-   if(camera&&!malphasReleaseCouldSee(game,c.source===1?game.partner:game.ghost,viewer,camera))return false;
-   // A short release flash, not a promise about how much perfect-dodge
-   // time remains after transport. A later authoritative frame can end it
-   // sooner; it never extends any gameplay window.
-   active={cue:c,until:now+Math.min(140,1000*Math.max(0,Math.min(MALPHAS.chargeContact,c.contactAt-c.releaseAt)))};
-   element.textContent="มัลเฟสฟาด";element.hidden=false;return true;
- }
- function sync(game,viewer,currentRound,now){
-   if(round!==currentRound){reset(currentRound);return false;}
-   if(!active||!Number.isFinite(now)||now>=active.until||!validViewer(game,viewer,active.cue)||stale(game,active.cue)){hide();return false;}
+   const h=c.source===1?game.partner:game.ghost;
+   if(stale(game,c)||!malphasReleaseCouldSee(game,h,viewer,camera))return false;
+   active.set(c.source,{cue:c,at:now,until:now+1000*Math.max(0,c.contactAt-c.releaseAt)});
    return true;
  }
- return {accept,sync,reset,suspend:hide};
+ function sync(game,viewer,currentRound,now,camera){
+   if(round!==currentRound){reset(currentRound);return false;}
+   for(const [id,e] of active){
+     const h=id===1?game?.partner:game?.ghost;
+     if(!Number.isFinite(now)||now>=e.until||!validViewer(game,viewer,e.cue)||stale(game,e.cue)||
+       !malphasReleaseCouldSee(game,h,viewer,camera))active.delete(id);
+   }
+   return active.size>0;
+ }
+ function modelState(game,viewer,currentRound,now,camera,id,h){
+   sync(game,viewer,currentRound,now,camera);
+   const e=active.get(id);
+   if(!e||h?.type!=="malphas"||h.stun||h.frozen||h.delay||h.obscured||h.hidden||
+     h.floor!==e.cue.floor||photoDimension(h)!==e.cue.world)return h;
+   // A complete frame wins immediately. Do not override real attack
+   // progress/recovery or change aim, position, movement, or mechanics.
+   if(h.attackSeq>=e.cue.seq)return h;
+   const elapsed=MALPHAS.chargeContact-(e.cue.contactAt-e.cue.releaseAt)+Math.max(0,now-e.at)/1000;
+   return {...h,malphasCharge:null,attack:{phase:"strike",charged:true,remaining:Math.max(0,MALPHAS.chargeStrike-elapsed)}};
+ }
+ return {accept,sync,modelState,reset,suspend:hide};
 }

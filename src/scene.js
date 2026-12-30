@@ -857,7 +857,7 @@ export function createScene(canvas) {
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim,game) ?
         Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? titlePortrait.lookYaw : 0;
-      poseGhost(model,{...g,hopeEyesVisible:!!g&&ghost.visible&&!masked&&!hunterRespawning(g)&&!isCloaked(g),portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
+      poseGhost(model,{...(ghost.visible&&!masked&&!hunting&&!spectating&&!feed?view.malphasModelPose?.(0,g)||g:g),hopeEyesVisible:!!g&&ghost.visible&&!masked&&!hunterRespawning(g)&&!isCloaked(g),portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
       if(ownObstacle)obstacleArms.show(model.userData.rig);
       if(ownFork)forkView.show(model.userData.rig);
       if(ownDetach)taskLinkDetachArms.show(model.userData.rig);
@@ -879,7 +879,7 @@ export function createScene(canvas) {
       if(other.visible){
         other.position.set(partner.x,height(partner)+vaultLift(partner),partner.z);other.rotation.set(0,obstacleYaw(partner,partner.yaw),0);
         detailLevel(other,actorDistance(game,self,partner));
-        poseGhost(other,{...partner,hopeEyesVisible:!hopeMasked&&!hunterRespawning(partner),modelYaw:other.rotation.y,moving:partner.motion,lookPitch:partner.pitch},dt,t);
+        poseGhost(other,{...(!hopeMasked&&!hunting&&!spectating&&!feed?view.malphasModelPose?.(1,partner)||partner:partner),hopeEyesVisible:!hopeMasked&&!hunterRespawning(partner),modelYaw:other.rotation.y,moving:partner.motion,lookPitch:partner.pitch},dt,t);
         traceVisual.body(1,partner,other,false,t);
         const partnerScale=partner.type==="cursedDoll"?.55:1;
         partnerWard.visible=!!partner.stun;partnerWard.position.set(partner.x,height(partner)+1.1*partnerScale,partner.z);partnerWard.scale.set(1.86*partnerScale,2.78*partnerScale,1);

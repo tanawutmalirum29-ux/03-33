@@ -1,4 +1,4 @@
-import {createMalphasCuePresenter,localMalphasReleaseCue} from "./malphas-release-cue.js";
+import {createMalphasCuePresenter} from "./malphas-release-cue.js";
 import {MALPHAS,malphasChargeReady} from "./malphas.js";
 import {mergeMalphasActions,sanitizeMalphasAction} from "./malphas-input.js";
 import {ravenCanPress,ravenView} from "./raven.js";
@@ -119,7 +119,7 @@ import { questView } from "./quest-work.js";
 import { createQuestUI,createQuestTracker } from "./quest-ui.js";
 
 const $ = (id) => document.getElementById(id);
-const malphasReleasePresenter=createMalphasCuePresenter($("malphasReleaseCue"));
+const malphasReleasePresenter=createMalphasCuePresenter();
 syncCharacterNameLabels(document);
 const canvas = $("world"),
   box = $("box");
@@ -2540,17 +2540,14 @@ function noteProgress(){
   if(game.hospital){const p=hospitalCaseProgress(game.hospital);return p.done+"/"+p.total;}
   return noteCount(game)+"/"+notes.length;
 }
-function syncMalphasReleaseHUD(){
-  // Use the authoritative global game for a local host's pending release,
-  // not refreshHUD's recipient-scoped localWorld (which may be a projection).
-  if(active()&&!hunting()&&!spectating()&&!playing()&&!document.hidden){
-    const cue=hosting()?localMalphasReleaseCue(game,me):null;
-    if(cue)malphasReleasePresenter.accept({type:"malphas-release",round:filmRound,cue},game,actor(),filmRound,performance.now(),{mode:view.perspective,yaw:view.yaw,pitch:view.pitch});
-    malphasReleasePresenter.sync(hosting()?game:latest||game,actor(),filmRound,performance.now());
+function syncMalphasReleasePose(){
+  // Check the newest authoritative snapshot, not delayed interpolation.
+  // The host already has the true pose, so no local priority correction is needed.
+  if(!hosting()&&active()&&!hunting()&&!spectating()&&!playing()&&!document.hidden){
+    malphasReleasePresenter.sync(hosting()?game:latest||game,actor(),filmRound,performance.now(),{mode:view.perspective,yaw:view.yaw,pitch:view.pitch});
   }else malphasReleasePresenter.suspend();
 }
 function refreshHUD() {
-  syncMalphasReleaseHUD();
   practiceUI.refresh();
   const game=localWorld();
   const life=syncHunterLife(ownHunter(),game?.partner);
@@ -3108,7 +3105,12 @@ function frame(now) {
     $("photoProgress").value=held;
     $("photoStatus").textContent=held>0?"กำลังจับภาพ "+held.toFixed(1)+" / 3.5 วิ":"เล็งผีค้างไว้ · ไม่เกิน 15 ม.";
   }
-  const rendered=scene.render(now,renderGame===game&&game&&osmanState(game)&&!game.result?localWorld():renderGame,me,photo?{...view,perspective:1}:view,film);
+  syncMalphasReleasePose();
+  // The correction is consumed exclusively by the normal visible model pose,
+  // never HUD, audio, attack guides, player controls, or world simulation.
+  const renderView=photo?{...view,perspective:1}:view;
+  const modelPose=(id,h)=>malphasReleasePresenter.modelState(renderGame,actor(),filmRound,now,{mode:renderView.perspective,yaw:renderView.yaw,pitch:renderView.pitch},id,h);
+  const rendered=scene.render(now,renderGame===game&&game&&osmanState(game)&&!game.result?localWorld():renderGame,me,{...renderView,malphasModelPose:!film&&!photo&&!hunting()&&!spectating()&&!questUI.open?modelPose:null},film);
   if(rendered)$("loading").hidden=true;
   if(profile){
     const at=performance.now(),stats=scene.profileEnd(),p=actor();

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {actorSight,clear} from "../src/floor.js";
 import {newGame,step,stateFor} from "../src/game.js";
 import {createMalphasCuePresenter,drainMalphasReleaseCues,localMalphasReleaseCue,malphasReleaseCouldSee} from "../src/malphas-release-cue.js";
 const idle={yaw:0,pitch:0,viewMode:1,viewYaw:0,viewPitch:0,forward:0,right:0};
@@ -35,20 +36,23 @@ test("ordinary attack, cancelled hold, and physically occluded/hidden recipient 
  // survivor to ensure the host cannot emit a cue for a concealed body.
  h.game.players[2].hidden=true;h.press("start");h.tick({},.25);h.press("release");assert.equal(drainMalphasReleaseCues(h.game).length,0);
 });
-test("presentation dedupes round/source/sequence, ignores stale complete snapshot, never mutates simulation",()=>{
- const {game,h,press,tick}=fixture(),old=stateFor(game,2),el={hidden:true,textContent:""},present=createMalphasCuePresenter(el);
+test("render-only strike pose dedupes and expires; no prompts or world mutation",()=>{
+ const {game,h,press,tick}=fixture(),old=stateFor(game,2),present=createMalphasCuePresenter(),camera={mode:1,yaw:0,pitch:0};
  press("start");tick({},.25);press("release");
  const [{cue}]=drainMalphasReleaseCues(game),msg={type:"malphas-release",round:42,cue};
- const before=JSON.stringify(old);assert(present.accept(msg,old,old.players[2],42,1000));assert(!el.hidden);assert.equal(JSON.stringify(old),before);
- assert(!present.accept(msg,old,old.players[2],42,1001));present.suspend();assert(el.hidden);
- assert(!present.accept(msg,old,old.players[2],42,1002));assert(!present.accept({...msg,round:41},old,old.players[2],42,1003));
- present.reset(43);assert(present.accept({...msg,round:43},old,old.players[2],43,2000));
- assert(present.sync(old,old.players[2],43,2139));assert(!present.sync(old,old.players[2],43,2140));
- tick({},.35);const final=stateFor(game,2);present.reset(44);assert(!present.accept({...msg,round:44},final,final.players[2],44,3000));
- // No hidden viewer replay and same-source old seq blocked by a newer seq.
- present.reset(45);assert(!present.accept({...msg,round:45},old,{...old.players[2],hidden:true},45,4000));
- assert(present.accept({...msg,round:45,cue:{...cue,seq:cue.seq+1}},old,old.players[2],45,4001));
- assert(!present.accept({...msg,round:45},old,old.players[2],45,4002));
+ const before=JSON.stringify(old),accept=(message=msg,time=1000,view=camera)=>present.accept(message,old,old.players[2],42,time,view);
+ const pose=(time,view=camera)=>present.modelState(old,old.players[2],42,time,view,0,old.ghost);
+ assert(accept());const release=pose(1000);assert.equal(release.attack.phase,"strike");assert.equal(release.malphasCharge,null);
+ assert(pose(1050).attack.remaining<release.attack.remaining);
+ assert.equal(JSON.stringify(old),before);assert.equal(release.yaw,old.ghost.yaw);assert.equal(release.x,old.ghost.x);
+ assert(!accept(msg,1001));present.suspend();assert.equal(pose(1002),old.ghost);
+ assert(!accept(msg,1002));assert(!accept({...msg,round:41},1003));
+ present.reset(42);assert(accept(msg,2000));assert.equal(pose(2100).attack.phase,"strike");assert.equal(pose(2200),old.ghost);
+ present.reset(42);assert(accept(msg,2300));assert.equal(pose(2310,{...camera,yaw:Math.PI}),old.ghost);assert.equal(pose(2320),old.ghost);
+ tick({},.35);const final=stateFor(game,2);present.reset(44);assert(!present.accept({...msg,round:44},final,final.players[2],44,3000,camera));
+ present.reset(45);assert(!present.accept({...msg,round:45},old,{...old.players[2],hidden:true},45,4000,camera));
+ assert(present.accept({...msg,round:45,cue:{...cue,seq:cue.seq+1}},old,old.players[2],45,4001,camera));
+ assert(!present.accept({...msg,round:45},old,old.players[2],45,4002,camera));
 });
 test("decoupled third-person camera must actually see the release, not merely face with the body",()=>{
  const {game,h,press,tick}=fixture(),p=game.players[2];
@@ -68,4 +72,15 @@ test("guest optical check refuses a stale obscured/cloaked hunter even with a fo
  for(const state of [{obscured:true},{hidden:true},{cloaked:true},{active:false}]){
    assert(!malphasReleaseCouldSee(game,{...h,...state},p,camera));
  }
+});
+
+test("structural wall blocks both host release and guest pose even when camera points at hunter",()=>{
+ const {game,h,press,tick}=fixture(),p=game.players[2],camera={mode:1,yaw:0,pitch:0};
+ Object.assign(h,{x:-20,z:-12});Object.assign(p,{x:-20,z:-9,yaw:0});
+ assert(clear(h.x,h.z,h.floor,true,true,game)&&clear(p.x,p.z,p.floor,true,true,game));
+ assert(!actorSight(game,p,h));assert(!malphasReleaseCouldSee(game,h,p,camera));
+ press("start");tick({},.25);const old=stateFor(game,2);press("release");assert(h.attack.charged);assert.equal(drainMalphasReleaseCues(game).length,0);
+ const other=fixture();other.press("start");other.tick({},.25);other.press("release");
+ const [{cue}]=drainMalphasReleaseCues(other.game),present=createMalphasCuePresenter();
+ assert(!present.accept({type:"malphas-release",round:9,cue},old,old.players[2],9,10,camera));
 });
