@@ -1,3 +1,4 @@
+import {hunterVisible} from "./hearing.js";
 import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
 import {canWard} from "./game.js";
 import {samePhotoDimension} from "./world-dimension.js";
@@ -679,6 +680,14 @@ export function holdDormDirectRoute(mind,g,direct,now){
   }
   return now<(mind.directHold??0);
 }
+// A forward silhouette is a search waypoint, never a combat sensor.
+export function dormVelcrossVisibleSearch(game,g,team){
+  if(!game.dorm||g.type!=="velcross"||hunterLevel(game,g).rank!==3||game.dorm.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||done(game,"report"))return null;
+  const f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)};
+  const visible=team.map(([,p])=>({p,d:gap(g,p)})).filter(({p,d})=>!p.echo&&!p.downed&&!p.escaped&&!p.shield&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=10&&((p.x-g.x)*f.x+(p.z-g.z)*f.z)/d>=Math.cos(Math.PI/4)&&hunterVisible(g,p,game)&&sight(g,p,game)).sort((a,b)=>a.d-b.d);
+  for(const {p} of visible){const q=point(p);if(dormRoute(game,g,q).length)return q;}
+  return null;
+}
 export function dormHunt(game,team,dt,speed,goal=null){
   const g=game.ghost,sensed=selectPursuitTarget(game,team);
   if(goal)return direction(game,g,goal,dt,speed);
@@ -765,6 +774,13 @@ export function dormHunt(game,team,dt,speed,goal=null){
       }, reachable=q=>dormRoute(game,g,q).length>0;
       const publicArea=bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);
       if(publicArea){g.roam=publicArea;g.roamClock=0;}
+      else if(g.type==="velcross"&&rank===3&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&game.team.time>=(mind.scanAt??0)){
+        // Normal rendering can show a real silhouette beyond the
+        // mechanical vision range. Go to that one visible point only.
+        mind.scanAt=game.team.time+.65;
+        const q=dormVelcrossVisibleSearch(game,g,team);
+        if(q){g.roam=q;g.roamClock=0;}
+      }
     }
     const idlePing=inactivityPatrolChoice(game,g,q=>dormRoute(game,g,q).length>0);
     if(idlePing){g.roam=idlePing;g.roamClock=0;}
