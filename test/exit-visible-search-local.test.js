@@ -75,3 +75,19 @@ test("Nox candidate preserves Easy, Hard, Expert and other team sizes",()=>{
   assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null,JSON.stringify(config));
  }
 });
+
+test("Hard Evelyn can search a rendered forward silhouette without extending combat vision or reading hidden actors",()=>{
+ for(const role of ["doll"]){
+  const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"hard",hunters:[{role}]});
+  const g=game.ghost,p=game.players[0];
+  Object.assign(g,{x:-23,z:2.1,floor:11,yaw:Math.PI/2});
+  Object.assign(p,{x:-16,z:2.1,floor:11,hidden:0,worldId:0});
+  assert(hunterVisible(g,p,game)&&sight(g,p,game));
+  assert(!ghostCanSee(g,p,game));
+  assert.deepEqual(hospitalVisibleSearch(game,g,[[0,p]]),{x:p.x,z:p.z,floor:p.floor});
+  game.team.time+=.5;p.hidden=1;
+  assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
+  p.hidden=0;game.team.time+=.5;g.yaw=-Math.PI/2;
+  assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
+ }
+});

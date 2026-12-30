@@ -841,15 +841,18 @@ export function hospitalVisibleSearch(game,g,team){
  // Nox can notice a distant rendered silhouette in the forward view
  // during patrol; unlike combat sensing, this only sets a last seen point.
  // Vesper retains the tested short exit-only policy.
- const nox=g.type==="blackout",vesper=g.type==="shadow"&&hospitalCaseComplete(game.hospital);
- if((!nox&&!vesper)||hunterLevel(game,g).rank!==1||g.worldId>0||
+ const nox=g.type==="blackout",vesper=g.type==="shadow"&&hospitalCaseComplete(game.hospital),rank=hunterLevel(game,g).rank;
+ // Hard Evelyn can plan towards a moderately distant forward silhouette genuinely
+ // drawn for a human hunter. Ordinary 5.4m combat perception is untouched.
+ const hard=rank===2&&g.type==="doll";
+ if((!hard&&(!nox&&!vesper||rank!==1))||g.worldId>0||
     game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4)return null;
  const now=game.team.time,last=visualSearch.get(g)??-Infinity;
- if(now-last<.65)return null;
+ if(now-last<(hard?.45:.65))return null;
  visualSearch.set(g,now);
  const f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)};
  const choices=team.map(([,p])=>({p,d:range(g,p)}))
-   .filter(({p,d})=>!p.echo&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=(nox?25:10)&&
+   .filter(({p,d})=>!p.echo&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=(hard?(nox?25:12):nox?25:10)&&
      ((p.x-g.x)*f.x+(p.z-g.z)*f.z)/d>=Math.cos(Math.PI/4)&&hunterVisible(g,p,game)&&sight(g,p,game))
    .sort((a,b)=>a.d-b.d);
  for(const {p} of choices){
