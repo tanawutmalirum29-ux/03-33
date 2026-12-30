@@ -81,3 +81,32 @@ node --test test/{role-metrics,expert-bots,bot-levels,arena-osman,bot-arena,roun
 - [รอบ 12 unit/integration 1,632/1,641 ผ่าน, 9 ปัญหาเดิม](role-candidates-1.1.0/iteration-12-full-unit.th.md)
 
 ลำดับแก้ต่อ: เส้นทางติดไม้พับและกำแพงโรมันจริง การกระจายทีม/ทางหนี โรงพยาบาลที่คนเสียชีวิตก่อนถึงช่วงท้าย และการเอาตัวรอดใน Compact กับทีม 6 คนเจอผู้ล่าสองตัว ต้องเก็บผลเดิมและผลหลังปรับแยกกัน ห้ามปรับความเร็ว/ระยะตี/คูลดาวน์ หรือข้อมูลที่ตัวละครไม่สามารถรู้ตามกติกาเพื่อทำให้ตัวเลขสูงขึ้น
+
+## สถานะล่าสุด · 30 ธันวาคม 2569 เวลา 07:15 น.
+
+PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเจ้าของ. **ห้ามสรุปว่าผ่านครบ** หรือปนข้อมูลจากคนละรุ่น/คนละชุดเปิร์ก. ผลข้างล่างเป็นเกมเต็มแบบจับคู่จริง (เสมอไม่ใช่ชนะ); ตัวเลขเป็นอัตราชนะ ไม่ใช่ความคืบหน้าโครงการ.
+
+| รุ่น / เงื่อนไข | ผู้รอดชีวิตชนะ | ผู้ล่าชนะ |
+|---|---:|---:|
+| source68 Expert vs Hard Standard 4v1 fixed | 10/12 (83.3%) | 7/12 (58.3%) |
+| source68 Expert vs Hard Standard 4v1 major แนะนำเท่านั้น | 6/12 (50%) | 4/12 (33.3%) |
+| source68 Normal vs Easy Standard fixed | 12/12 (100%) | 3/12 (25%) |
+| source68 Hard vs Normal Standard fixed | 12/12 (100%) | 4/12 (33.3%) |
+| source81 Normal vs Easy Standard auto major + minor แนะนำ | 11/12 (91.7%) | 4/12 (33.3%) |
+| source81 Hard vs Normal Standard auto major + minor แนะนำ | 9/12 (75%) | 4/12 (33.3%) |
+| source77 Expert vs Hard Compact/Large หลายทีม | 3/8 (37.5%) | 7/8 (87.5%) |
+| source65 Expert vs Hard Full 8v2 | 5/6 (83.3%) | 6/6 (100%) |
+
+ล่าสุด source86 เพิ่มกลยุทธ์ออสมัน Hard Standard 4v1 เท่านั้น (7 คู่ ชนะ0→3, คนหนี24→16; ยืนยันซ้ำพร้อมเปิร์กแนะนำจริง seed31016 จากแพ้เป็นเสมอ คนหนี4→2, ตี2→14). Unit 1,746/1,747, build ผ่าน, ไม่ข้ามเทสต์; fail เดิม test/game.test.js:32 route legacy ผู้เล่นแพ้จริง mask2 water. ยังคงเกณฑ์เดิม.
+
+- [source68 fixed: 36 เกม 1,728 ปะทะ 288 ด่านสกิล](role-candidates-1.1.0/iteration-68-fixed-full-report.th.md)
+- [source68 major แนะนำ](role-candidates-1.1.0/iteration-68-recommended-full-report.th.md)
+- [source68 ladder fixed 72 เกม](role-candidates-1.1.0/iteration-68-adjacent-full.th.md)
+- [source81 ladder auto+minor 72 เกม พร้อมคะแนนรายอาชีพและเปิร์กจริง](role-candidates-1.1.0/iteration-81-auto-loadout.th.md)
+- [source77 Compact/Large 24 เกม](role-candidates-1.1.0/iteration-77-varied-team.th.md) · [ประสานทางหนีทีมคู่](role-candidates-1.1.0/iteration-77-compact-pair.th.md)
+- [source65 Full 8v2 18 เกม](role-candidates-1.1.0/iteration-65-full8v2-complete.th.md)
+- [source81 ลิลิธ Normal](role-candidates-1.1.0/iteration-81-lilith-holdout.th.md) · [source86 ออสมัน Hard](role-candidates-1.1.0/iteration-86-osman-hard-photo.th.md) · [ยืนยัน auto loadout](role-candidates-1.1.0/iteration-86-auto-osman-replay.th.md)
+- [source86 full unit](role-candidates-1.1.0/iteration-86-combined-unit.th.md)
+- [การทดลองที่ปฏิเสธ: หนีหลังชุบ 6v2](role-candidates-1.1.0/iteration-88-rescue-relocation.th.md) · [Quiet ของลูเซียนเมื่อมี minor แนะนำ](role-candidates-1.1.0/iteration-89-magician-minor-holdout.th.md)
+
+ลำดับถัดไป: ทำให้ผู้ล่า Standard โดยเฉพาะโรงพยาบาลถึงเป้า, คน Compact เดี่ยว/6v2 และด่านสกิลนารา/เวสเปอร์ที่ยังไม่ถึงเกณฑ์. เก็บ baseline ทุกครั้งและตรวจ seed ใหม่ก่อนนำกลยุทธ์เข้าเกม. ทดสอบ auto Expert+Hard แยก 36 เกมด้วย `node scripts/run-expert-auto-loadout.mjs --resume <ผลลัพธ์ของ source เดียวกัน> 3 1` และรายงานด้วย `python scripts/report-auto-loadout.py <ผล> <ปลายทาง> <label> --suite expert`. สำหรับ Normal/Easy+Hard/Normal ใช้ `scripts/run-adjacent-auto-loadout.mjs` และ `--suite lower`. ห้ามนำ JSON จากคนละ source มารวมแล้วเรียกว่าเป็นการทดสอบ source เดียวกัน.
