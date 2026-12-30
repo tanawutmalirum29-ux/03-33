@@ -258,6 +258,24 @@ export function nextTurn(game,p,to){
   entry.stuck=length(entry.at,p)<.002?entry.stuck+1:0;
   entry.at={x:p.x,z:p.z};
   while(entry.path.length&&entry.path[0].floor===p.floor&&length(p,entry.path[0])<.09)entry.path.shift();
+  // A live target can alternate the chosen path every tick. The nearest
+  // grid anchor may be a short step behind the actual body, causing an
+  // endless back-and-forth before the next node. For the reproduced
+  // Standard Dorm Osman round, discard that tiny anchor only when the
+  // entire direct link to the next same-floor node is collision-clear.
+  // Door/stair/board collisions and movement speed remain authoritative.
+  if(game.dorm.profileId==="standard"&&Object.keys(game.players??{}).length===4&&
+     !game.partner&&game.ghost?.type==="osman"&&entry.path.length>1){
+    const [anchor,after]=entry.path,d=length(p,after);
+    if(anchor.floor===p.floor&&after.floor===p.floor&&length(p,anchor)<.35&&d>.09&&d<=18&&
+       !stairAt(p)&&!stairAt(anchor)&&!stairAt(after)){
+      const n=Math.ceil(d/.08),clear=Array.from({length:n},(_,i)=>{
+        const t=(i+1)/n,x=p.x+(after.x-p.x)*t,z=p.z+(after.z-p.z)*t;
+        return !stairAt({x,z,floor:p.floor})&&dormClear(game,x,z,p.floor,p.type?.25:.23);
+      }).every(Boolean);
+      if(clear)entry.path.shift();
+    }
+  }
   const step=entry.path[0];
   // During evacuation, a static grid point may lie inside a dynamic low
   // barricade. Only when the current leg is physically blocked and the

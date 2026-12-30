@@ -1,0 +1,1738 @@
+[
+  {
+    "case": "trigger-1",
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31026,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "won",
+      "winner": "hunter",
+      "escaped": 1,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 3,
+            "delaySeconds": 4.75,
+            "skill": 1
+          },
+          "score": 1624
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 416.667,
+            "quests": 4.167,
+            "stop": 2,
+            "rescue": 1
+          },
+          "score": 2145
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 650,
+            "quests": 6.5,
+            "skill": 21,
+            "stop": 1
+          },
+          "score": 4665
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 533.333,
+            "quests": 5.333,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2960,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 2,
+          "performance": {
+            "heartsHit": 3,
+            "skill": 1,
+            "downs": 1,
+            "chaseSeconds": 4.75
+          },
+          "score": 540
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31026,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 495.85,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 2,
+            "delaySeconds": 5.75,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 3287,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 3,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 2,
+            "delaySeconds": 12,
+            "escaped": 1
+          },
+          "score": 2256,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "skill": 8,
+            "stop": 1,
+            "delaySeconds": 2.5,
+            "escaped": 1
+          },
+          "score": 3708,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 4,
+            "rescue": 1,
+            "delaySeconds": 5.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2257,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "heartsHit": 12,
+            "skill": 1,
+            "chaseSeconds": 25.75,
+            "downs": 6
+          },
+          "score": 2232
+        }
+      ],
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 6.8,
+            "z": -8.4,
+            "floor": 3
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": null
+        }
+      ]
+    }
+  },
+  {
+    "case": "expert-hunter-1",
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31026,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 391.225,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 3,
+            "delaySeconds": 2.75,
+            "escaped": 1
+          },
+          "score": 1838,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 416.667,
+            "quests": 4.167,
+            "stop": 1,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2585,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 650,
+            "quests": 6.5,
+            "skill": 2,
+            "stop": 1,
+            "escaped": 1
+          },
+          "score": 3445,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 533.333,
+            "quests": 5.333,
+            "stop": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3020,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 2,
+          "performance": {
+            "heartsHit": 4,
+            "skill": 2,
+            "downs": 1,
+            "chaseSeconds": 2.75
+          },
+          "score": 716
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31026,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 401.65,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 1,
+            "delaySeconds": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 3213,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 2,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 1,
+            "delaySeconds": 5.5,
+            "escaped": 1
+          },
+          "score": 2177,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "skill": 5,
+            "stop": 1,
+            "delaySeconds": 2.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3668,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 2,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2120,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "heartsHit": 9,
+            "skill": 1,
+            "chaseSeconds": 9,
+            "downs": 4
+          },
+          "score": 1598
+        }
+      ],
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 6.8,
+            "z": -8.4,
+            "floor": 3
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": null
+        }
+      ]
+    }
+  },
+  {
+    "case": "expert-hunter-5",
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 5,
+      "map": "dorm",
+      "seed": 31106,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -8,
+          -9.8,
+          2,
+          "composure"
+        ],
+        [
+          9,
+          4,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          1,
+          "composure"
+        ],
+        [
+          -16.75,
+          9.05,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 733.333,
+            "quests": 7.333,
+            "stop": 1,
+            "skill": 1,
+            "delaySeconds": 5.25,
+            "escaped": 1
+          },
+          "score": 3756,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 508.333,
+            "quests": 5.083,
+            "stop": 2,
+            "skill": 11,
+            "rescue": 1
+          },
+          "score": 3437
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 383.333,
+            "quests": 3.833,
+            "stop": 3,
+            "delaySeconds": 4,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2367,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 275,
+            "quests": 2.75,
+            "skill": 1,
+            "stop": 2,
+            "delaySeconds": 5.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 1955,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "heartsHit": 10,
+            "interrupt": 1,
+            "skill": 2,
+            "chaseSeconds": 14.75,
+            "downs": 6
+          },
+          "score": 2140
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 5,
+      "map": "dorm",
+      "seed": 31106,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -8,
+          -9.8,
+          2,
+          "composure"
+        ],
+        [
+          9,
+          4,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          1,
+          "composure"
+        ],
+        [
+          -16.75,
+          9.05,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 363.325,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 700,
+            "quests": 7,
+            "stop": 1,
+            "delaySeconds": 1,
+            "escaped": 1
+          },
+          "score": 3513,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 1910,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 450,
+            "quests": 4.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2525,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 450,
+            "quests": 4.5,
+            "skill": 1,
+            "stop": 1,
+            "delaySeconds": 6,
+            "escaped": 1
+          },
+          "score": 2483,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 3,
+          "performance": {
+            "heartsHit": 5,
+            "skill": 1,
+            "chaseSeconds": 7,
+            "downs": 2
+          },
+          "score": 894
+        }
+      ],
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": -16.75,
+            "z": 9.05,
+            "floor": 3
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": 39.91
+        },
+        {
+          "at": 270.0000000000283,
+          "mode": "idle",
+          "pos": {
+            "x": -19.98,
+            "z": -9.97,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 273.25000000002535,
+          "near": 37.64
+        },
+        {
+          "at": 270.0000000000283,
+          "mode": "idle",
+          "pos": {
+            "x": -19.98,
+            "z": -9.97,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 273.25000000002535,
+          "until": 278.5000000000206,
+          "near": 37.92
+        }
+      ]
+    }
+  },
+  {
+    "case": "expert-control-1",
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31026,
+      "i": 5,
+      "expert": "control",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 331.1,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "escaped": 1
+          },
+          "score": 1650,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 525,
+            "quests": 5.25,
+            "stop": 2,
+            "delaySeconds": 9.75,
+            "escapeChase": 1,
+            "escaped": 1
+          },
+          "score": 2912,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "skill": 2,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3420,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 475,
+            "quests": 4.75,
+            "skill": 2,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2858,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 2,
+          "performance": {
+            "heartsHit": 3,
+            "skill": 1,
+            "chaseSeconds": 9.75,
+            "downs": 1
+          },
+          "score": 550
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31026,
+      "i": 5,
+      "expert": "control",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 351.725,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2420,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 900,
+            "quests": 9,
+            "stop": 1,
+            "delaySeconds": 3,
+            "escaped": 1
+          },
+          "score": 4419,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "skill": 5,
+            "stop": 3,
+            "delaySeconds": 10.5,
+            "escapeChase": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2562,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 1,
+            "escaped": 1
+          },
+          "score": 1710,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 3,
+          "performance": {
+            "heartsHit": 4,
+            "skill": 1,
+            "chaseSeconds": 13.5,
+            "downs": 1
+          },
+          "score": 657
+        }
+      ],
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 6.8,
+            "z": -8.4,
+            "floor": 3
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": null
+        },
+        {
+          "at": 327.24999999997624,
+          "mode": "patrol",
+          "pos": {
+            "x": 11.55,
+            "z": -1.5,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 330.4999999999733,
+          "near": 22.98
+        },
+        {
+          "at": 327.24999999997624,
+          "mode": "patrol",
+          "pos": {
+            "x": 11.55,
+            "z": -1.5,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 330.4999999999733,
+          "until": 335.7499999999685,
+          "near": 8.5
+        },
+        {
+          "at": 327.24999999997624,
+          "mode": "patrol",
+          "pos": {
+            "x": 11.55,
+            "z": -1.5,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 335.7499999999685,
+          "until": 340.99999999996373,
+          "near": 8.4
+        }
+      ]
+    }
+  },
+  {
+    "case": "normal-hunter-0",
+    "before": {
+      "higher": "normal",
+      "lower": "easy",
+      "block": 0,
+      "map": "dorm",
+      "seed": 31006,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -18,
+          10,
+          1,
+          "composure"
+        ],
+        [
+          -8,
+          9.8,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          2,
+          "composure"
+        ],
+        [
+          11.55,
+          -1.5,
+          1,
+          "silent"
+        ]
+      ],
+      "seconds": 474.125,
+      "result": "won",
+      "winner": "draw",
+      "escaped": 2,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 575,
+            "quests": 5.75,
+            "stop": 2,
+            "delaySeconds": 1
+          },
+          "score": 2711
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 200,
+            "quests": 2,
+            "stop": 2,
+            "delaySeconds": 1.5,
+            "skill": 1
+          },
+          "score": 1105
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 450,
+            "quests": 4.5,
+            "delaySeconds": 0.5,
+            "skill": 1,
+            "stop": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2727,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 675,
+            "quests": 6.75,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3538,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "heartsHit": 10,
+            "skill": 1,
+            "chaseSeconds": 3,
+            "downs": 5,
+            "deaths": 2
+          },
+          "score": 2436
+        }
+      ]
+    },
+    "after": {
+      "higher": "normal",
+      "lower": "easy",
+      "block": 0,
+      "map": "dorm",
+      "seed": 31006,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -18,
+          10,
+          1,
+          "composure"
+        ],
+        [
+          -8,
+          9.8,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          2,
+          "composure"
+        ],
+        [
+          11.55,
+          -1.5,
+          1,
+          "silent"
+        ]
+      ],
+      "seconds": 402.725,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 1,
+            "delaySeconds": 1.75,
+            "skill": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2825,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 633.333,
+            "quests": 6.333,
+            "stop": 1,
+            "rescue": 2,
+            "escaped": 1
+          },
+          "score": 3510,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 266.667,
+            "delaySeconds": 1,
+            "quests": 2.667,
+            "stop": 2,
+            "skill": 1,
+            "escaped": 1
+          },
+          "score": 1703,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 533.333,
+            "quests": 5.333,
+            "skill": 1,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3040,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 5,
+          "performance": {
+            "chaseSeconds": 2.75,
+            "heartsHit": 5,
+            "downs": 3
+          },
+          "score": 956
+        }
+      ],
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 11.55,
+            "z": -1.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": 9.31
+        },
+        {
+          "at": 65.99999999999787,
+          "mode": "idle",
+          "pos": {
+            "x": -15.63,
+            "z": -6.37,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": null,
+          "until": 68.99999999999855,
+          "near": 8.32
+        }
+      ]
+    }
+  }
+]
