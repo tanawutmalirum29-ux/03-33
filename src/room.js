@@ -382,7 +382,7 @@ export function roundHunters(room,random=Math.random,minorBots=false){
       const other=Object.keys(ghosts).filter(k=>k!=="osman");type=other[Math.min(other.length-1,Math.max(0,Math.floor(random()*other.length)))];
     }
     if(type==="osman")osmanUsed=true;
-    const perk=resolvePerk(card.ghostSlot===null?botRandomPerk("hunters",type,room.difficulty,{map:room.map,scope:room.map==="hospital"?resolveScope(room.mapScope??"auto",humanCount(room)):null,survivors:humanCount(room),hunters:cards.length}):card.ghostPerk,type,humanCount(room)>=2,random);
+    const perk=resolvePerk(card.ghostSlot===null?botRandomPerk("hunters",type,room.difficulty,{map:room.map,scope:room.map==="hospital"||room.map==="dorm"?resolveScope(room.mapScope??"auto",humanCount(room)):null,survivors:humanCount(room),hunters:cards.length}):card.ghostPerk,type,humanCount(room)>=2,random);
     const minorPerks=card.ghostSlot===null&&minorBots?recommendedMinorPerks("hunters",type,{map:room.map,scope:room.map==="hospital"?resolveScope(room.mapScope??"auto",humanCount(room)):null,survivors:humanCount(room),hunters:cards.length,level:room.difficulty}):normalizeMinorPerks("hunters",card.ghostMinorPerks);
     return {slot:card.ghostSlot,type,perk,...(minorPerks.length?{minorPerks}:{})};
   });

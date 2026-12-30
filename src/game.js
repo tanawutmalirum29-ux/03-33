@@ -156,7 +156,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   };
   if(difficulty==="expert"||survivorsLevel!==difficulty)setBotLevels(game,{survivorsLevel,huntersLevel:difficulty});
   if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
-  const perkContext={map,scope:map==="hospital"?resolveScope(mapScope,Object.keys(players).length):null,survivors:Object.keys(players).length,hunters:secondGhost?2:1};
+  const perkContext={map:dormV2||map==="hospital"?map:null,scope:dormV2||map==="hospital"?resolveScope(mapScope,Object.keys(players).length):null,survivors:Object.keys(players).length,hunters:secondGhost?2:1};
   if(ghostPerk)game.ghost.perk=resolvePerk(ghostSlot==null&&ghostPerk==="random"?botRandomPerk("hunters",game.ghost.type,difficulty,perkContext):ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   applyMinorPerks(game.ghost,ghostMinorPerks);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};

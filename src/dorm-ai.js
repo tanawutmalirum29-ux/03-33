@@ -719,8 +719,19 @@ export function holdDormDirectRoute(mind,g,direct,now){
 }
 // A forward silhouette is a search waypoint, never a combat sensor.
 export function dormVelcrossVisibleSearch(game,g,team){
+  if(g.type!=="velcross")return null;
+  return dormForwardVisibleSearch(game,g,team);
+}
+// Expert Evelyn is a passive hunter and can use the same actually drawn
+// forward silhouette to plan a walk. Mechanical sight and attacks stay
+// unchanged. Lower tiers retain their established attention.
+export function dormDollVisibleSearch(game,g,team){
+  if(g.type!=="doll"||hunterLevel(game,g).rank!==3)return null;
+  return dormForwardVisibleSearch(game,g,team);
+}
+function dormForwardVisibleSearch(game,g,team){
   const rank=hunterLevel(game,g).rank;
-  if(!game.dorm||g.type!=="velcross"||rank<2||game.dorm.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||done(game,"report"))return null;
+  if(!game.dorm||rank<2||game.dorm.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||done(game,"report"))return null;
   const f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)};
   const visible=team.map(([,p])=>({p,d:gap(g,p)})).filter(({p,d})=>!p.echo&&!p.downed&&!p.escaped&&!p.shield&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=[0,0,9,10][rank]&&((p.x-g.x)*f.x+(p.z-g.z)*f.z)/d>=Math.cos(Math.PI/4)&&hunterVisible(g,p,game)&&sight(g,p,game)).sort((a,b)=>a.d-b.d);
   for(const {p} of visible){const q=point(p);if(dormRoute(game,g,q).length)return q;}
@@ -812,11 +823,11 @@ export function dormHunt(game,team,dt,speed,goal=null){
       }, reachable=q=>dormRoute(game,g,q).length>0;
       const publicArea=bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);
       if(publicArea){g.roam=publicArea;g.roamClock=0;}
-      else if(g.type==="velcross"&&rank>=2&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&game.team.time>=(mind.scanAt??0)){
+      else if((g.type==="velcross"&&rank>=2||g.type==="doll"&&rank===3)&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&game.team.time>=(mind.scanAt??0)){
         // Normal rendering can show a real silhouette beyond the
         // mechanical vision range. Go to that one visible point only.
         mind.scanAt=game.team.time+[0,0,.9,.65][rank];
-        const q=dormVelcrossVisibleSearch(game,g,team);
+        const q=g.type==="doll"?dormDollVisibleSearch(game,g,team):dormVelcrossVisibleSearch(game,g,team);
         if(q){g.roam=q;g.roamClock=0;}
       }
     }

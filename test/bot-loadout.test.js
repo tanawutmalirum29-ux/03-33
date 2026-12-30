@@ -104,3 +104,21 @@ test("Master bots recommend their own transferable two-slot synergies",async()=>
  assert.deepEqual(normalizeMinorPerks("hunters",velcross),velcross);
  assert.deepEqual(recommendedMinorPerks("survivors","medic"),["steadyHands","softStep"]);
 });
+
+
+test("Expert Dorm Evelyn recommends ordinary Hearing only in the verified 4v1 scope",async()=>{
+ const ctx={map:"dorm",scope:"standard",survivors:4,hunters:1};
+ assert.equal(botRandomPerk("hunters","doll","expert",ctx),"hearing");
+ assert.equal(botRandomPerk("hunters","doll","hard",ctx),"hopeExtinguished");
+ for(const changed of [{...ctx,map:"hospital"},{...ctx,scope:"full"},{...ctx,survivors:3},{...ctx,hunters:2}])assert.equal(botRandomPerk("hunters","doll","expert",changed),"hopeExtinguished");
+ const opts={map:"dorm",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role:"doll"}]};
+ assert.equal(arenaOptions(opts).hunters[0].perk,"hearing");
+ assert.equal(arenaOptions({...opts,hunters:[{role:"doll",perk:"hopeExtinguished"}]}).hunters[0].perk,"hopeExtinguished");
+ const game=newGame([0,1,2,3],{map:"dorm",mapScope:"auto",dormV2:true,difficulty:"expert",ghostType:"doll",ghostPerk:"random"});
+ assert.equal(game.ghost.perk,"hearing");
+ const explicit=newGame([0,1,2,3],{map:"dorm",mapScope:"auto",dormV2:true,difficulty:"expert",ghostType:"doll",ghostPerk:"hopeExtinguished"});
+ assert.equal(explicit.ghost.perk,"hopeExtinguished");
+ const {createRoom,syncMembers,addGhostBot,roundHunters,chooseAbilities}=await import("../src/room.js");
+ const room=createRoom("expert","host","dorm");syncMembers(room,[1,2,3]);assert(addGhostBot(room));chooseAbilities(room,0,null,"doll",8);
+ assert.equal(roundHunters(room).ghostPerk,"hearing");room.difficulty="hard";assert.equal(roundHunters(room).ghostPerk,"hopeExtinguished");
+});

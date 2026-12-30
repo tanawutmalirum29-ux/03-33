@@ -17,6 +17,10 @@ function hospitalChoice(side,role,context){
 }
 function dormChoice(side,role,context){
  if(side==="survivors"&&role==="electrician"&&context?.map==="dorm"&&context.scope==="standard"&&context.survivors===4&&context.hunters===1&&context.level==="expert")return "hope";
+ // Verified on paired Expert Evelyn 4v1 runs with the ordinary
+ // rendered-silhouette search. This only recommends a real major perk;
+ // every explicit selection and every other tier/scope is preserved.
+ if(side==="hunters"&&role==="doll"&&context?.map==="dorm"&&context.scope==="standard"&&context.survivors===4&&context.hunters===1&&context.level==="expert")return "hearing";
  return null;
 }
 export const recommendedBotPerk=(side,role,context={})=>dormChoice(side,role,context)??hospitalChoice(side,role,context)??(side==="hunters"?hunter:survivor)[role]??(side==="hunters"?"hearing":"adrenaline");

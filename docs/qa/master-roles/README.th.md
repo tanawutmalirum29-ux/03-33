@@ -15,3 +15,7 @@
 
 [รายงาน Velcross](velcross-search-202.th.md) · [รายงาน Malphas](malphas-soft-counter.th.md) · [ระดับและ Full](tier-full-205.th.md)
 ผลและเกณฑ์ตัวละครเดิม 18 ตัวแยกจาก Master 3 ตัวใน PR175 และเอกสาร QA เดิม. ยังไม่อนุมัติรวม PR176/177 เข้า main. ต้องทดสอบข้อจำกัดเพิ่มเติมอย่างตรงไปตรงมา ไม่เพิ่มสเตตัสพื้นฐานหรืออ่านข้อมูลที่ผู้เล่นมองไม่เห็น.
+
+- [Evelyn Expert Dorm (233)](evelyn-visible-233.th.md): 9 matched games, 3/9→7/9 (77.8%), full 1,879/1,880; ยังต่ำกว่า >80% และไม่รวม.
+
+- [Evelyn Expert Dorm + Hearing (235)](evelyn-hearing-235.th.md): ชนะ 10/12 (83.3%) เทียบเดิม 4/12, default replays 4/4 ตรง; เฉพาะ Standard 4v1, ยังไม่รวม.
