@@ -25,6 +25,10 @@ export function malphasBotIntent(game,g,team){
      // Deterministic but variable per use; harder bots vary timing rather
      // than gain reach, speed or knowledge of an opponent's cooldown.
      m.hold=[.34,.46,.61,.54][level.rank]+((g.malphasChargeSeq*7+level.rank*3)%5)*[.035,.055,.080,.12][level.rank];
+     // Hospital has narrow bends and frequent line-of-sight breaks.
+     // Expert uses the shortest plausible wind-up when an opening is
+     // visible; a witnessed dodge still delays the release.
+     if(game.hospital&&level.rank===3)m.hold=.27+((g.malphasChargeSeq*7)%5)*.035;
      m.dodgeAt=-Infinity;
    }
    // A visible evasive motion is evidence, not the Raven's private
@@ -46,11 +50,16 @@ export function malphasBotIntent(game,g,team){
    // visible radial motion before paying that movement cost, rather than
    // raising the weapon at the edge of range and expiring the charge.
    // Nothing reads the opponent's cooldown or changes human controls.
-   if(!game.dorm||level.rank!==3)return {start:true,yaw};
+   if(level.rank!==3||!game.dorm&&!game.hospital)return {start:true,yaw};
+   if(game.hospital){
+     const radial=((p.motionX||0)*(p.x-g.x)+(p.motionZ||0)*(p.z-g.z))/Math.max(.01,d);
+     if(d<=1.9||radial<=.8||d<=r.reach+.2&&radial<2.5)return {start:true,yaw};
+   }else{
    const dx=p.x-g.x,dz=p.z-g.z;
    const radial=((p.motionX||0)*dx+(p.motionZ||0)*dz)/Math.max(.01,d);
    const forecast=d+Math.max(0,radial-MALPHAS.chargeSpeed)*.8;
    if(radial<=MALPHAS.chargeSpeed-.45||d<=1.8||forecast<=r.reach+.1)return {start:true,yaw};
+   }
  }
  if(malphasBindReady(g)&&d>=2.4&&d<=5.4&&now+eps>=(m.probeAt??0)){
    m.probeAt=now+.25;
