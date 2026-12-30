@@ -836,7 +836,7 @@ export function hospitalDirectTarget(game,g,target){
 // point. This is navigation only: ghostCanSee, attacks, skills, hearing
 // and all mechanical ranges remain unchanged. No camera peek, hidden
 // player position or through-wall projection is read.
-const visualSearch=new WeakMap();
+const visualSearch=new WeakMap(),patrolGaze=new WeakMap();
 export function hospitalVisibleSearch(game,g,team){
  // Nox can notice a distant rendered silhouette in the forward view
  // during patrol; unlike combat sensing, this only sets a last seen point.
@@ -847,14 +847,21 @@ export function hospitalVisibleSearch(game,g,team){
  const hard=rank===2&&g.type==="doll";
  // Only Warden and Lilith improved on both paired Expert blocks.
  const expert=rank===3&&["warden","cursedDoll"].includes(g.type);
- if((!hard&&!expert&&(!nox&&!vesper||rank!==1))||g.worldId>0||
+ // Expert Nox, Vesper and Osman scan one camera heading at a time while
+ // moving. This reflects the ordinary independent third-person view.
+ const sweep=rank===3&&["blackout","shadow","osman"].includes(g.type);
+ if((!hard&&!expert&&!sweep&&(!nox&&!vesper||rank!==1))||g.worldId>0||
     game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4)return null;
  const now=game.team.time,last=visualSearch.get(g)??-Infinity;
- if(now-last<(expert?.35:hard?.45:.65))return null;
+ if(now-last<(sweep?.50:expert?.35:hard?.45:.65))return null;
  visualSearch.set(g,now);
- const f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)};
+ // Never scan all sectors on a single frame. The current gaze sweeps
+ // left and right at a bounded cadence without modifying body or aim.
+ const index=patrolGaze.get(g)??0,offset=sweep?[0,-Math.PI/3,0,Math.PI/3][index%4]:0;
+ if(sweep)patrolGaze.set(g,index+1);
+ const f={x:Math.sin(g.yaw+offset),z:Math.cos(g.yaw+offset)};
  const choices=team.map(([,p])=>({p,d:range(g,p)}))
-   .filter(({p,d})=>!p.echo&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=(expert?15:hard?12:nox?25:10)&&
+   .filter(({p,d})=>!p.echo&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=(sweep?28:expert?15:hard?12:nox?25:10)&&
      ((p.x-g.x)*f.x+(p.z-g.z)*f.z)/d>=Math.cos(Math.PI/4)&&hunterVisible(g,p,game)&&sight(g,p,game))
    .sort((a,b)=>a.d-b.d);
  for(const {p} of choices){
@@ -880,7 +887,12 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   const idlePing=!goal&&!sensed&&!g.trail?inactivityPatrolChoice(game,g,q=>!!leg(game,g,q).at):null;
   if(idlePing){g.roam=idlePing;g.roamClock=24;}
   const scan=!idlePing&&!goal&&!sensed&&!g.trail?hospitalVisibleSearch(game,g,team):null;
-  if(scan){g.roam=scan;g.roamClock=4;}
+  if(scan){g.roam=scan;
+    // A genuinely visible distant route needs sufficient time to walk
+    // towards its last observed point. No extra speed or active tracking.
+    const long=rank===3&&["blackout","shadow","osman"].includes(g.type);
+    g.roamClock=long?Math.min(8,Math.max(4,range(g,scan)/4.5+1)):4;
+  }
   if(!scan&&!idlePing&&!isEnd&&!goal&&!sensed&&!g.trail){
     const points=floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)
       .filter(q=>hospitalClear(q.x,q.z,q.floor,game)),reachable=q=>!!leg(game,g,q).at;
