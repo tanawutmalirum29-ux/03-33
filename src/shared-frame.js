@@ -7,7 +7,7 @@ const enc=new TextEncoder();
 const MAX_PATCH=1400, MAX_QUEUE=6;
 const space=peer=>peer.channel?.readyState==="open"&&peer.channel.bufferedAmount<32768;
 const personal=["questView","teamHitReveal","taskLinkView","firstAid","cursedDolls","magicianDecoys",
-  "bloodMarks","questExposure","fearCue","fearWitness","team","haunt","rescueCallCooldown","kairos","inactivityWarning"];
+  "bloodMarks","questExposure","fearCue","fearWitness","team","haunt","rescueCallCooldown","kairos","inactivityWarning","raven"];
 const clues=["stepCue","cloakSound","goldHint","shadowHint"];
 function take(obj,keys){
   const picked={};

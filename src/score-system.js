@@ -50,11 +50,17 @@ export function tickScoreChase(g,dt,visible){
  const delayed=new Set(),lostCandidates=new Set();
  for(const h of [g.ghost,g.partner].filter(Boolean)){
   const hk=keyFor(g,h);let chase=s.chase.get(hk);if(!chase){chase={target:null,confirmed:0,paid:0,lost:0};s.chase.set(hk,chase)}
+  const prev=chase.position,current={x:h.x,z:h.z,floor:h.floor,world:h.worldId||0};chase.position=current;
+  // Measure the host's displacement over the whole scoring interval.
+  // An alternating collision/route correction can have a nonzero last-frame
+  // velocity even when the hunter remains in one spot for minutes.
+  const continuous=prev&&prev.floor===current.floor&&prev.world===current.world&&close(prev,current)<=20*elapsed;
+  const vx=continuous?(current.x-prev.x)/elapsed:0,vz=continuous?(current.z-prev.z)/elapsed:0;
   const enabled=h.active&&h.hearts!==0&&!h.delay&&!h.stun&&!h.frozen&&!h.transit;
   const candidates=enabled?Object.entries(g.players).filter(([id,p])=>{
    if(!living(p)||p.hidden||p.hospitalHide||p.transit||p.floor!==h.floor)return false;
    const d=close(h,p),range=h.slot==null?5.4:14;if(d>range||d<.05)return false;
-   const dx=p.x-h.x,dz=p.z-h.z,pursuit=((h.motionX||0)*dx+(h.motionZ||0)*dz)/d;
+   const dx=p.x-h.x,dz=p.z-h.z,pursuit=(vx*dx+vz*dz)/d;
    const fleeing=((p.motionX||0)*dx+(p.motionZ||0)*dz)/d;
    const tracked=String(h.victim)===id||String(h.trail?.slot)===id;
    const front=Math.sin(h.yaw||0)*dx+Math.cos(h.yaw||0)*dz;

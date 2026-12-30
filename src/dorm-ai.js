@@ -1,3 +1,4 @@
+import {hunterVisible} from "./hearing.js";
 import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
 import {canWard} from "./game.js";
 import {samePhotoDimension} from "./world-dimension.js";
@@ -148,6 +149,12 @@ export function observeDormOscillation(mind,p,now,key){
  }
  if(now-old.at<.65||!(p.motion>1))return false;
  mind.oscillation={...point(p),key,at:now};return true;
+}
+// Own route progress, bounded to one unstarted work reservation.
+export function observeDormWorkApproach(mind,key,distance,now){
+ const prior=mind.workApproach;
+ if(!prior||prior.key!==key||distance<prior.best-1.5){mind.workApproach={key,best:distance,at:now};return false;}
+ return now-prior.at>18;
 }
 const usable=(game,p,q)=>dormClear(game,q.x,q.z,q.floor);
 const walkLength=path=>path.slice(1).reduce((sum,q,i)=>sum+Math.hypot(q.x-path[i].x,q.z-path[i].z,(q.floor-path[i].floor)*3.8),0);
@@ -384,6 +391,17 @@ function compactGateFocus(game,p,b,now){
  if(pick)sharedCompactGate.set(game,pick.id);
  return pick?.id??null;
 }
+// Coordinate only a public, sole unstarted critical objective with
+// teammates' own communicated work intents and traversable routes.
+export function dormSoleCaseHandoff(game,p,id,owners){
+ if(survivorLevel(game).rank!==3||game.dorm.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||done(game,"report")||tasks[id]?.optional)return false;
+ const required=visibleObjectives(game).filter(k=>!tasks[k]?.optional);
+ if(required.length!==1||required[0]!==id)return false;
+ const at=target(game,id)?.stand;if(!at||p.floor!==at.floor)return false;
+ if(!owners.length||owners.some(a=>a.floor===at.floor||a.work||a.exitPose))return false;
+ const own=measuredRoute(game,p,at).length;
+ return Number.isFinite(own)&&owners.every(a=>measuredRoute(game,a,at).length>own+12);
+}
 function choose(game,p,b){
   const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
   const reservations=new Set(others.flatMap(a=>[
@@ -403,8 +421,12 @@ function choose(game,p,b){
     const own=measuredRoute(game,p,at).length;
     return Number.isFinite(own)&&owners.every(a=>measuredRoute(game,a,at).length>own+8);
   };
+  // A sole unstarted public case station can be handed off to an
+  // Expert teammate already on its floor. Reservation is an intent,
+  // not active work; use only the team's own communicated locations.
+  const nearerCase=id=>dormSoleCaseHandoff(game,p,id,others.filter(a=>brains.get(a)?.job?.key===id));
   const selectable=id=>available(game,id)&&!workOwner(game,id)&&
-    (routes.includes(id)&&done(game,id)||!reservations.has(id)||nearerBreaker(id))&&!(b.avoid.get(id)>now);
+    (routes.includes(id)&&done(game,id)||!reservations.has(id)||nearerBreaker(id)||nearerCase(id))&&!(b.avoid.get(id)>now);
   // Against two hunters, optional audits are a costly distraction: they
   // expose public completion markers without advancing the escape case.
   // Expert survivors retain supply, route preparation and required work.
@@ -599,7 +621,7 @@ export function dormSurvivor(game,p,dt){
     if(p.work)return {...idle,work:{session:p.work.session,step:p.work.step,button:-1}};
     if(p.exitPose)return {...idle,use:"exit:cancel"};
   }else b.flee=null;
-  if(p.work){b.job={kind:"work",key:p.work.id,at:point(p)};return {...idle,work:solveDormView(game,p,dt)};}
+  if(p.work){delete b.workApproach;b.job={kind:"work",key:p.work.id,at:point(p)};return {...idle,work:solveDormView(game,p,dt)};}
   if(p.exitPose){b.job={kind:"work",key:p.exitPose.id,at:point(p)};markDormBotIntent(p,p.exitPose.id,now);return idle;}
   if(p.rescuing&&rescueAction(game,p))return idle;
   const supply=localSupply(game,p,b,now);
@@ -612,6 +634,22 @@ export function dormSurvivor(game,p,dt){
     b.job=choose(game,p,b);b.nextChoice=now+1;
   }
   const job=b.job;if(!job)return idle;
+  // A sole unfinished public objective must not be reserved forever
+  // by a teammate repeatedly taking a long detour. Track only our
+  // own progress toward it, release an unstarted reservation on a
+  // sustained lack of improvement, and let the team reassign normally.
+  if(level.rank===3&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&!done(game,"report")&&job.kind==="work"&&!tasks[job.key]?.optional){
+    if(now>=(b.nextWorkAudit??0)){
+      b.nextWorkAudit=now+1;
+      const remaining=visibleObjectives(game).filter(id=>!tasks[id]?.optional);
+      if(remaining.length===1&&remaining[0]===job.key){
+        const distance=measuredRoute(game,p,job.at).length;
+        if(observeDormWorkApproach(b,job.key,distance,now)){
+          b.avoid.set(job.key,now+12);b.job=null;b.nextChoice=now;delete b.workApproach;return idle;
+        }
+      }else delete b.workApproach;
+    }
+  }else delete b.workApproach;
   if(job.kind==="work"&&atWork(game,p,job.key)){
     const targetAt=target(game,job.key),yaw=yawTo(p,targetAt);
     // Use the interaction the user would see (room lights, doors and a
@@ -679,6 +717,15 @@ export function holdDormDirectRoute(mind,g,direct,now){
   }
   return now<(mind.directHold??0);
 }
+// A forward silhouette is a search waypoint, never a combat sensor.
+export function dormVelcrossVisibleSearch(game,g,team){
+  const rank=hunterLevel(game,g).rank;
+  if(!game.dorm||g.type!=="velcross"||rank<2||game.dorm.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||done(game,"report"))return null;
+  const f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)};
+  const visible=team.map(([,p])=>({p,d:gap(g,p)})).filter(({p,d})=>!p.echo&&!p.downed&&!p.escaped&&!p.shield&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=[0,0,9,10][rank]&&((p.x-g.x)*f.x+(p.z-g.z)*f.z)/d>=Math.cos(Math.PI/4)&&hunterVisible(g,p,game)&&sight(g,p,game)).sort((a,b)=>a.d-b.d);
+  for(const {p} of visible){const q=point(p);if(dormRoute(game,g,q).length)return q;}
+  return null;
+}
 export function dormHunt(game,team,dt,speed,goal=null){
   const g=game.ghost,sensed=selectPursuitTarget(game,team);
   if(goal)return direction(game,g,goal,dt,speed);
@@ -689,6 +736,36 @@ export function dormHunt(game,team,dt,speed,goal=null){
     // Intercept lateral movement. Keep only the last actual sighting as
     // memory and never chase a prediction through a wall or a floor.
     const rank=hunterLevel(game,g).rank,now=game.team.time;
+    // A legal visible target can still leave the body stuck at a grid/
+    // obstacle edge. Use own net displacement, not instantaneous speed
+    // that may oscillate, then commit to a nearby legal side-step. Scope
+    // this trial to Velcross; no opponent position beyond visible p.
+    if(g.type==="velcross"&&rank>=1&&gap(g,p)>2.6&&!stairAt(g)){
+      const memory=mind.riftWalk;
+      if(!memory||memory.slot!==String(slot)||memory.floor!==g.floor){
+        mind.riftWalk={slot:String(slot),floor:g.floor,x:g.x,z:g.z,at:now};
+      }else{
+        const detour=memory.detour;
+        if(detour&&now<memory.until&&gap(g,detour)>.15){
+          const walk=directDormHuntInput(game,g,detour,dt,speed);
+          if(walk)return walk;
+        }
+        if(gap(memory,g)>.35){Object.assign(memory,{x:g.x,z:g.z,at:now});delete memory.detour;}
+        else if(now-memory.at>1.1){
+          const choices=[];
+          const bearing=Math.atan2(p.z-g.z,p.x-g.x);
+          for(const r of [.85,1.4])for(let i=0;i<12;i++){
+            const a=bearing+i*Math.PI/6,q={...point(g),x:g.x+r*Math.cos(a),z:g.z+r*Math.sin(a)};
+            if(!directDormHuntInput(game,g,q,dt,speed))continue;
+            const route=measuredRoute(game,q,p);
+            if(Number.isFinite(route.length))choices.push({q,cost:route.length+.35*r});
+          }
+          choices.sort((a,b)=>a.cost-b.cost);
+          memory.at=now;memory.x=g.x;memory.z=g.z;
+          if(choices.length){memory.detour=choices[0].q;memory.until=now+1.2;return directDormHuntInput(game,g,memory.detour,dt,speed);}
+        }
+      }
+    }else delete mind.riftWalk;
     if(rank>=2&&gap(g,p)>2.6&&!stairAt(g)&&observeDormOscillation(mind,g,now,String(slot))){
       mind.stableChase={slot:String(slot),goal:point(p),until:now+1.8};
     }
@@ -735,6 +812,13 @@ export function dormHunt(game,team,dt,speed,goal=null){
       }, reachable=q=>dormRoute(game,g,q).length>0;
       const publicArea=bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);
       if(publicArea){g.roam=publicArea;g.roamClock=0;}
+      else if(g.type==="velcross"&&rank>=2&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&game.team.time>=(mind.scanAt??0)){
+        // Normal rendering can show a real silhouette beyond the
+        // mechanical vision range. Go to that one visible point only.
+        mind.scanAt=game.team.time+[0,0,.9,.65][rank];
+        const q=dormVelcrossVisibleSearch(game,g,team);
+        if(q){g.roam=q;g.roamClock=0;}
+      }
     }
     const idlePing=inactivityPatrolChoice(game,g,q=>dormRoute(game,g,q).length>0);
     if(idlePing){g.roam=idlePing;g.roamClock=0;}

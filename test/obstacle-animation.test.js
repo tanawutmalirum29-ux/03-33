@@ -95,13 +95,14 @@ for(const id of [...Object.keys(jobs),...Object.keys(ghosts)]){
 }
 
 const impacts={warden:[.37,.88],doll:[.26,.46,.86],blackout:[.42,.85],
- cursedDoll:[.21,.39,.57,.88],shadow:[.28,.55,.87],osman:[.34,.86]};
+ cursedDoll:[.21,.39,.57,.88],shadow:[.28,.55,.87],velcross:[.31,.84],osman:[.34,.86]};
 function impactPoint(r,index){
  const tip=new T.Vector3();
  if(r.keys)return r.keys.localToWorld(tip.set(0,-.157,0));
  if(r.syringe)return r.syringe.localToWorld(tip.set(0,-.232,0));
  if(r.weapon)return r.weapon.localToWorld(tip.set(0,-.217,0));
  if(r.slide)return r.slide.localToWorld(tip.set(0,-.302,0));
+ if(r.blade)return r.blade.localToWorld(tip.set(0,-.33,.012));
  return r.arms[index%2].wrist.localToWorld(tip.set(0,-.18,0));
 }
 for(const type of Object.keys(ghosts)){

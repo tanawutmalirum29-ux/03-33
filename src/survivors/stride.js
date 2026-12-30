@@ -6,7 +6,7 @@ const profiles={
   novice:[1.24,2.30,.40],runner:[1.43,2.52,.57],medic:[1.31,2.30,.46],
   blind:[1.20,2.15,.34],guard:[1.40,2.44,.51],electrician:[1.39,2.43,.49],
   journalist:[1.32,2.31,.46],psychologist:[1.30,2.31,.44],
-  magician:[1.36,2.37,.46],engineer:[1.35,2.37,.46],roman:[1.38,2.40,.49],kairos:[1.42,2.46,.42]
+  magician:[1.36,2.37,.46],engineer:[1.35,2.37,.46],roman:[1.38,2.40,.49],kairos:[1.42,2.46,.42],raven:[1.38,2.43,.46]
 };
 
 export const armSwing=job=>(profiles[job]||profiles.medic)[2];

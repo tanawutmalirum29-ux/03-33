@@ -17,5 +17,7 @@ export const ROLE_PORTRAITS=Object.freeze({
   "shadow": "portraits/shadow.346069db2934.webp",
   "roman": "portraits/roman.35f70583484c.webp",
   "osman": "portraits/osman.d4b4cd4a5f00.webp",
-  "kairos": "portraits/kairos.2ec0cc550720.webp"
+  "kairos": "portraits/kairos.2ec0cc550720.webp",
+  "raven": "portraits/raven.8ce7379f23de.webp",
+  "velcross": "portraits/velcross.c34df40c01fe.webp"
 });

@@ -3,6 +3,9 @@
 // with the existing major perk; no hidden actor positions are exposed.
 export const MINOR_LIMIT=2;
 export const SURVIVOR_MINOR_PERKS=Object.freeze({
+ closeCall:{name:"เฉียดความตาย",detail:"หลบการโจมตีจริงสำเร็จด้วยการเดินหรือสกิล · ฝีเท้าเงียบ 3 วิ · คูลดาวน์ 20 วิ"},
+ noHesitation:{name:"ไร้ความลังเล",detail:"ปีนหน้าต่างภายใน 2 วิหลังหลบการโจมตีสำเร็จ ใช้เวลาน้อยลง 25% · คูลดาวน์ 30 วิ"},
+ beyondInstinct:{name:"เหนือสัญชาตญาณ",detail:"หลบการโจมตีจริง 2 ครั้งใน 45 วิ ลดคูลดาวน์หรือเวลาฟื้นสกิลที่กำลังนับ 20% · คูลดาวน์ 60 วิ"},
  nightEyes:{name:"ชินความมืด",detail:"เพิ่มความสว่างของภาพคุณ 7% ไม่เพิ่มระยะมองหรือมองทะลุผนัง"},
  calmMind:{name:"ใจมั่น",detail:"ลดความเข้มขอบมืดจากความกลัวอีก 8% ไม่ปิดเสียงหัวใจ"},
  spareCharge:{name:"ถ่านคุ้มค่า",detail:"ไฟฉายกินแบตลดลง 6% ไม่เพิ่มจำนวนสิทธิ์หยุดผู้ล่า"},
@@ -12,6 +15,9 @@ export const SURVIVOR_MINOR_PERKS=Object.freeze({
  sharpEar:{name:"หูละเอียด",detail:"เพิ่มระยะได้ยินฝีเท้าผู้ล่า 6% ไม่บอกพิกัด"},
 });
 export const HUNTER_MINOR_PERKS=Object.freeze({
+ predatorInstinct:{name:"อ่านเกมขาด",detail:"เมื่อคนที่กำลังไล่หลุดจากสายตา แสดงทิศที่เคลื่อนล่าสุด 1.2 วิ · คูลดาวน์ 25 วิ"},
+ killingRhythm:{name:"จังหวะสังหาร",detail:"โจมตีโดนจริงภายใน 1 วิหลังจบสกิลเคลื่อนที่ ลดคูลดาวน์สกิลนั้น 25% ครั้งเดียวต่อการใช้"},
+ noEscape:{name:"ทางหนีที่คาดไว้",detail:"เมื่อคนที่กำลังไล่ปีนหน้าต่างหรือพับไม้ต่อหน้า แสดงตำแหน่งสิ่งกีดขวาง 3 วิ · คูลดาวน์ 20 วิ"},
  nightSight:{name:"ตาในเงา",detail:"เพิ่มความสว่างของภาพคุณ 6% ไม่เพิ่มระยะมองหรือมองทะลุผนัง"},
  alertEar:{name:"ฟังละเอียด",detail:"เพิ่มระยะได้ยินกิจกรรมของผู้รอดชีวิต 5% ไม่บอกพิกัด"},
  silentStep:{name:"ฝีเท้าแผ่ว",detail:"ลดระยะที่ผู้รอดชีวิตได้ยินฝีเท้าคุณ 6%"},
@@ -52,6 +58,10 @@ export function recommendedMinorPerks(side,role,context={}){
  // real public blood trail after using its dash, rather than faster vaults.
  if(side==="hunters"&&role==="warden"&&context.map==="hospital"&&context.scope==="standard"&&
     context.survivors===4&&context.hunters===1&&["normal","hard"].includes(context.level))return ["alertEar","bloodhound"];
+ // Master roles start with their intended skill-ceiling synergies.
+ // Keep the pair advisory and transferable; explicit selections remain.
+ if(side==="hunters"&&role==="velcross")return ["predatorInstinct","killingRhythm"];
+ if(side==="survivors"&&role==="raven")return ["closeCall","beyondInstinct"];
  if(side==="hunters")return role==="doll"?["swiftBreak","windowSeal"]:role==="warden"?["alertEar","hunterVault"]:["alertEar","resilient"];
  if(role==="medic"||role==="psychologist")return ["steadyHands","softStep"];
  if(role==="blind")return ["sharpEar","softStep"];

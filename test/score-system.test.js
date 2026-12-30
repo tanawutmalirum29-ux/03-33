@@ -51,9 +51,9 @@ test("chase requires pursuit and sight, and two hunters never multiply survivor 
  const p={x:0,z:4,floor:3,motionZ:1,running:true},q={x:9,z:9,floor:2,motionZ:1,running:true};
  const hunt={x:0,z:0,floor:3,yaw:0,motionZ:2,active:true,hearts:4,slot:4};
  const g={players:{0:p,1:q},ghost:hunt,partner:{...hunt,secondary:true,slot:5}};initScore(g);
- for(let i=0;i<12;i++)tickScoreChase(g,.25,()=>false);
+ for(let i=0;i<12;i++){hunt.z+=.5;g.partner.z+=.5;p.z+=.5;tickScoreChase(g,.25,()=>false);}
  assert.deepEqual(scoreSnapshot(g,p),{});
- for(let i=0;i<12;i++)tickScoreChase(g,.25,()=>true);
+ for(let i=0;i<12;i++){hunt.z+=.5;g.partner.z+=.5;p.z+=.5;tickScoreChase(g,.25,()=>true);}
  const a=scoreSnapshot(g,hunt),b=scoreSnapshot(g,g.partner),c=scoreSnapshot(g,p);
  assert(a.chaseSeconds>0);near(a.chaseSeconds,b.chaseSeconds);near(a.chaseSeconds,c.delaySeconds);
  assert.deepEqual(scoreSnapshot(g,q),{});
@@ -69,4 +69,14 @@ test("score totals equal category points and zero-performance awards are omitted
  const f={questPercent:33.333,quests:.333,delaySeconds:7.111};
  assert.equal(scoreTotal(f),Object.values(scoreBreakdown(f)).reduce((a,b)=>a+b,0));
  assert.deepEqual(scoreAwards({survivors:[{performance:{}}],hunters:[{performance:{}}]}),[]);
+});
+
+test("chase scores reject stationary oscillation with a falsely forward last-frame velocity",()=>{
+ const p={x:0,z:4,floor:3,motionZ:1,running:true};
+ const h={x:0,z:0,floor:3,yaw:0,motionZ:4.5,active:true,hearts:4,slot:4};
+ const g={players:{0:p},ghost:h};initScore(g);
+ for(let i=0;i<80;i++){h.z=i%2?.005:0;tickScoreChase(g,.25,()=>true);}
+ assert.deepEqual(scoreSnapshot(g,p),{});assert.deepEqual(scoreSnapshot(g,h),{});
+ for(let i=0;i<12;i++){h.z+=.5;p.z+=.5;tickScoreChase(g,.25,()=>true);}
+ assert(scoreSnapshot(g,p).delaySeconds>0);near(scoreSnapshot(g,p).delaySeconds,scoreSnapshot(g,h).chaseSeconds);
 });

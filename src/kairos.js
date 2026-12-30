@@ -12,7 +12,8 @@ import {HUNTER_VISUAL_RANGE} from "./hunter-vision-range.js";
 import {survivorLevel} from "./bot-level.js";
 import {attackRules} from "./ghost-combat.js";
 
-export const KAIROS=Object.freeze({duration:10,cooldown:120,fallback:.9});
+import {KAIROS} from "./kairos-rules.js";
+export {KAIROS} from "./kairos-rules.js";
 const records=new WeakMap(),EPS=1e-8;
 const clock=g=>g?.team?.time||0;
 const personal=(g,p)=>records.get(g)?.get(p);
@@ -134,4 +135,9 @@ export function kairosBotReady(g,p,input){
  }
  if(p.lives<a.lives)return true;
  return ttl<1.2&&near.some(h=>distance(h,p)<3)&&Math.hypot(p.x-a.x,p.z-a.z)>5;
+}
+
+export function reduceKairosCooldown(g,p,fraction){
+ const r=personal(g,p),t=cooldown(g,r);if(!r||r.anchor||t<=EPS)return false;
+ r.cooldownUntil=clock(g)+t*(1-fraction);return true;
 }

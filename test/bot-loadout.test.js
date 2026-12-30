@@ -4,7 +4,7 @@ import {recommendedBotPerk,botRandomPerk} from "../src/bot-loadout.js";
 import {arenaPerks,arenaOptions} from "../src/arena-config.js";
 import {jobs,ghosts} from "../src/abilities.js";
 import {newGame} from "../src/game.js";
-test("all 18 role perks are ordinary eligible choices",()=>{
+test("all 20 role perks are ordinary eligible choices",()=>{
  for(const [team,roles] of [["survivors",jobs],["hunters",ghosts]])for(const role of Object.keys(roles)){
   const perk=recommendedBotPerk(team,role);
   assert(arenaPerks(team,role).includes(perk),role);
@@ -92,4 +92,14 @@ test("Expert hospital Nara chooses Quiet only for Standard 4v1, never override m
  const room=createRoom("expert","host","hospital");syncMembers(room,[1,2]);assert(addBot(room));assert(addGhostBot(room));const slot=room.botSlots[0];
  assert(chooseBotCareer(room,0,slot,"journalist"));assert.equal(resolveHumanPerks(room)[slot],"quiet");
  room.mapScope="full";assert.equal(resolveHumanPerks(room)[slot],"mastery");
+});
+
+test("Master bots recommend their own transferable two-slot synergies",async()=>{
+ const {recommendedMinorPerks,normalizeMinorPerks}=await import("../src/minor-perks.js");
+ const raven=recommendedMinorPerks("survivors","raven"),velcross=recommendedMinorPerks("hunters","velcross");
+ assert.deepEqual(raven,["closeCall","beyondInstinct"]);
+ assert.deepEqual(velcross,["predatorInstinct","killingRhythm"]);
+ assert.deepEqual(normalizeMinorPerks("survivors",raven),raven);
+ assert.deepEqual(normalizeMinorPerks("hunters",velcross),velcross);
+ assert.deepEqual(recommendedMinorPerks("survivors","medic"),["steadyHands","softStep"]);
 });

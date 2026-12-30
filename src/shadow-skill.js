@@ -1,3 +1,4 @@
+import {movementSkillEnded} from "./hunter-minor-tactics.js";
 import {hunterLevel} from "./bot-level.js";
 import {BASE_SPEED,HUNTER_SCALE} from "./movement-speeds.js";
 import {beginScoreSkill} from "./score-system.js";
@@ -143,7 +144,7 @@ export function shadowWalk(game,g,input,seconds,pace,onStep){
 export function tickShadowReform(g,dt){
  if(!shadowReforming(g))return false;
  g.shadowReform=Math.max(0,g.shadowReform-dt);
- if(g.shadowReform<=1e-8){g.shadowReform=0;const attack=g.shadowPendingAttack;delete g.shadowPendingAttack;return attack?"attack":"done";}
+ if(g.shadowReform<=1e-8){g.shadowReform=0;if(!["stun","interrupted","no-near-wall"].includes(g.shadowReason))movementSkillEnded(g);const attack=g.shadowPendingAttack;delete g.shadowPendingAttack;return attack?"attack":"done";}
  return "waiting";
 }
 export function shadowGapTick(g,dt){if(!g.shadowRush&&g.shadowGap>0)g.shadowGap=Math.max(0,g.shadowGap-dt);}

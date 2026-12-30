@@ -1,6 +1,6 @@
 // Only choose from ordinary player perks. Never change a manually selected
 // loadout, and never let a bot inspect the opposing team's private choices.
-const survivor=Object.freeze({runner:"adrenaline",medic:"solidarity",blind:"keen",guard:"mastery",novice:"mastery",electrician:"quiet",journalist:"mastery",psychologist:"solidarity",engineer:"quiet",magician:"mastery",roman:"mastery",kairos:"mastery"});
+const survivor=Object.freeze({runner:"adrenaline",medic:"solidarity",blind:"keen",guard:"mastery",novice:"mastery",electrician:"quiet",journalist:"mastery",psychologist:"solidarity",engineer:"quiet",magician:"mastery",roman:"mastery",kairos:"mastery",raven:"mastery"});
 const hunter=Object.freeze({warden:"bloodlust",doll:"hopeExtinguished",cursedDoll:"hearing",blackout:"silent",shadow:"restless",osman:"hearing"});
 // Paired games across independent seeds support these few ordinary
 // perks only for Standard hospital 4v1. Keep other levels, maps, team

@@ -1,3 +1,6 @@
+import {createRavenVisual} from "./raven-visual.js";
+import {hunterMinorView} from "./hunter-minor-tactics.js";
+import {createVelcrossVisual} from "./velcross-visual.js";
 import {minorExposure} from "./minor-perks.js";
 import {watchAction} from "./survivors/kairos-motion.js";
 import {createKairosVisual} from "./kairos-visual.js";
@@ -349,7 +352,7 @@ export function createScene(canvas) {
   const obstacleArms=createObstacleArms(scene);
   const taskLinkVisual=createTaskLinkVisual(scene),taskLinkDetachArms=createTaskLinkDetachView(camera);
   const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene),traceVisual=createTraceVisual(scene);
-  const questCompletionMarkers=createQuestCompletionMarkers(scene),inactivityClock=createInactivityClock(scene),hospitalQuestMarkers=createHospitalQuestMarkers(scene),romanWallVisual=createRomanWallVisual(scene,materials),kairosVisual=createKairosVisual(scene,materials);
+  const questCompletionMarkers=createQuestCompletionMarkers(scene),inactivityClock=createInactivityClock(scene),hospitalQuestMarkers=createHospitalQuestMarkers(scene),romanWallVisual=createRomanWallVisual(scene,materials),kairosVisual=createKairosVisual(scene,materials),ravenVisual=createRavenVisual(scene,materials);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
   let aimWasOffset=false;
@@ -444,6 +447,11 @@ export function createScene(canvas) {
     return obj;
   }
   const osmanVisual=createOsmanVisual(scene,materials,releaseModel,colors,u);
+  const velcrossVisual=createVelcrossVisual(scene);
+  const minorObstacle=new T.Group();minorObstacle.visible=false;scene.add(minorObstacle);
+  const minorObstacleMat=new T.MeshBasicMaterial({color:0xffb743,transparent:true,opacity:.8,depthWrite:false,depthTest:false,side:T.DoubleSide});
+  const minorRing=new T.Mesh(new T.RingGeometry(.45,.60,32),minorObstacleMat);minorRing.rotation.x=-Math.PI/2;minorRing.position.y=.025;minorObstacle.add(minorRing);
+  const minorDiamond=new T.Mesh(new T.OctahedronGeometry(.16),minorObstacleMat);minorDiamond.position.y=1.5;minorObstacle.add(minorDiamond);
   const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
   for(const obj of memory){scene.add(obj);obj.visible=false;}
   const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex, materials });
@@ -477,7 +485,7 @@ export function createScene(canvas) {
   function render(time, game, me, view, shot) {
     u.lampRange.value=LIGHT_NORMAL_RANGE;
     if(game&&osmanState(game)&&!game.result)game=stateFor(game,me);
-    const bloodGame=game;osmanVisual.hide();if(!game||game.result||shot)osmanVisual.clear();
+    const bloodGame=game;osmanVisual.hide();velcrossVisual.hide();minorObstacle.visible=false;if(!game||game.result||shot)osmanVisual.clear();
     if(dot)dot.style.visibility="";
     traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(!game||!!game.result||!!shot);taskLinkDetachArms.hide();obstacleArms.hide();
     // A host may control either hunter; render that hunter as self without
@@ -507,7 +515,7 @@ export function createScene(canvas) {
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     for(const model of magicianModels.values())model.visible=false;
-    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();inactivityClock.hide();hospitalQuestMarkers.hide();romanWallVisual.hide();kairosVisual.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();inactivityClock.hide();hospitalQuestMarkers.hide();romanWallVisual.hide();kairosVisual.hide();ravenVisual.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(hospitalLiftCabins)hospitalLiftCabins.root.visible=false;
@@ -686,7 +694,7 @@ export function createScene(canvas) {
     showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,...aim}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
     if(!hunting&&!spectating&&!feed)hospitalQuestMarkers.update(game,self,t,view.questMarkerTask);
     romanWallVisual.update(game,self,view.romanPreview,!hunting&&!feed&&!spectating&&self?.job==="roman",dt);
-    const timeView=kairosVisual.update(game,self,t,{enabled:!feed&&!spectating});
+    const timeView=kairosVisual.update(game,self,t,{enabled:!feed&&!spectating});ravenVisual.update(game,self,!feed&&!spectating);
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
@@ -784,6 +792,11 @@ export function createScene(canvas) {
     if(dot)dot.style.visibility=third&&(freeOrbit||!shoulderAimVisible)?"hidden":"";
     traceVisual.update(game,self,view,camera,!feed&&!spectating&&!self?.hidden,t);
     if(normalHunterView&&!feed&&!spectating)shadowVisual.update(game,g,view,me);
+    if(!feed&&!spectating){
+      velcrossVisual.update(game,self,aim,t);
+      const cue=hunterMinorView(game,self)?.escape;
+      if(cue&&cue.floor===self?.floor){minorObstacle.visible=true;minorObstacle.position.set(cue.x,height({...self,...cue}),cue.z);minorDiamond.rotation.y=t*2;minorObstacleMat.opacity=.65+.25*Math.sin(t*8);}
+    }
     const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {
@@ -1017,7 +1030,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    romanWallVisual.hide();kairosVisual.hide();hospitalQuestMarkers.hide();inactivityClock.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
+    romanWallVisual.hide();kairosVisual.hide();ravenVisual.hide();velcrossVisual.hide();minorObstacle.visible=false;hospitalQuestMarkers.hide();inactivityClock.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -1041,7 +1054,7 @@ export function createScene(canvas) {
       lens.position.set(0,center,z);
       lens.lookAt(0,center,-2.55);
       obj.position.set(0,0,-2.55);
-      obj.rotation.y=type==="osman"?.52:type==="kairos"?-.27:.15;
+      obj.rotation.y=type==="osman"?.52:type==="velcross"?-.31:type==="kairos"?-.27:.15;
       // A portrait is a single frame. Settle the pose before taking it.
       if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",
         kairosPortrait:type==="kairos",therapy:type==="psychologist",action:type==="novice"?"skill":type==="engineer"?"taskLink":"",actionProgress:.5},0,.1);
