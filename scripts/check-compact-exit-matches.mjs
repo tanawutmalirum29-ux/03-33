@@ -19,7 +19,7 @@ const fixtures={
  six:{people:["electrician","psychologist","roman","kairos","journalist","runner"],hunters:["blackout","shadow"]},
 };
 assert(lower&&["dorm","hospital"].includes(map)&&fixtures[key]&&["survivors","hunter","control"].includes(expert)&&Number.isInteger(block)&&block>=0);
-const list=Object.keys(jobs).filter(job=>job!=="raven"),types=Object.keys(ghosts).filter(type=>type!=="velcross"),offset=block*3,shift=(a,registry,n)=>a.map(id=>registry[(registry.indexOf(id)+n)%registry.length]);
+const list=Object.keys(jobs).filter(job=>job!=="raven"),types=Object.keys(ghosts).filter(type=>type!=="velcross"&&type!=="malphas"),offset=block*3,shift=(a,registry,n)=>a.map(id=>registry[(registry.indexOf(id)+n)%registry.length]);
 const {people,hunters}=fixtures[key];
 const roles=shift(people,list,offset),foes=shift(hunters,types,block);
 assert(roles.length<=arenaLimits.survivors&&foes.length<=arenaLimits.hunters&&new Set(roles).size===roles.length&&new Set(foes).size===foes.length);

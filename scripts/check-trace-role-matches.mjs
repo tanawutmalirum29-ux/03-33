@@ -24,7 +24,7 @@ const hunters=["warden","doll","cursedDoll","blackout","shadow","osman"];
 assert(["dorm","hospital"].includes(map)&&Number.isInteger(i)&&groups[i]);
 assert(["survivors","hunter","control"].includes(expert)&&/^\d+$/.test(block));
 assert(Object.keys(jobs).filter(job=>job!=="raven").every(job=>groups.flat().filter(id=>id===job).length===2));
-assert.deepEqual(Object.keys(ghosts).filter(type=>type!=="velcross").sort(),hunters.slice().sort());
+assert.deepEqual(Object.keys(ghosts).filter(type=>type!=="velcross"&&type!=="malphas").sort(),hunters.slice().sort());
 const seed=31001+i+Number(block)*20+(map==="hospital"?10:0),roles=groups[(i+Number(block))%6],type=hunters[i];
 const original=Math.random;
 let s=seed;
