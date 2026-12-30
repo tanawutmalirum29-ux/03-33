@@ -830,8 +830,14 @@ export function hospitalDirectTarget(game,g,target){
 // player position or through-wall projection is read.
 const visualSearch=new WeakMap();
 export function hospitalVisibleSearch(game,g,team){
- if(g.type!=="shadow"||hunterLevel(game,g).rank!==1||g.worldId>0||
-    game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||!hospitalCaseComplete(game.hospital))return null;
+ // Compare a Hard Warden in the work phase who can visually inspect
+ // the same forward silhouette that a real hunter camera can see.
+ // This remains a one-time last observed search point, not an enlarged
+ // combat/sensing envelope or target location from private task data.
+ const rank=hunterLevel(game,g).rank,complete=hospitalCaseComplete(game.hospital);
+ const established=g.type==="shadow"&&rank===1&&complete;
+ const trial=g.type==="warden"&&rank===2&&!complete&&g.perk==="hearing"&&hasMinor(g,"alertEar")&&hasMinor(g,"bloodhound");
+ if(!(established||trial)||g.worldId>0||game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4)return null;
  const now=game.team.time,last=visualSearch.get(g)??-Infinity;
  if(now-last<.65)return null;
  visualSearch.set(g,now);

@@ -41,3 +41,23 @@ test("no automatic visual search during ordinary objective phase",()=>{
  Object.assign(p,{x:-16,z:2.1,floor:11,hidden:0,worldId:0});
  assert(hunterVisible(g,p,game));assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
 });
+
+function wardenSetup(level="hard",perk="hearing",minorPerks=["alertEar","bloodhound"]){
+ const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:level,hunters:[{role:"warden",perk,minorPerks}]});
+ const g=game.ghost,p=game.players[0];Object.assign(g,{x:-23,z:2.1,floor:11,yaw:Math.PI/2});
+ Object.assign(p,{x:-16,z:2.1,floor:11,hidden:0,worldId:0});return {game,g,p};
+}
+test("Hard Warden trial searches a static visible silhouette during work, never extends combat range",()=>{
+ const {game,g,p}=wardenSetup();assert(sight(g,p,game)&&hunterVisible(g,p,game));assert(!ghostCanSee(g,p,game));
+ const target=hospitalVisibleSearch(game,g,[[0,p]]);assert.deepEqual(target,{x:-16,z:2.1,floor:11});
+ p.x=-15;assert.equal(target.x,-16);assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
+ assert(!ghostCanSee(g,p,game));
+});
+test("Hard Warden trial is scoped and rejects unavailable silhouettes",()=>{
+ for(const kind of ["hidden","behind","floor","far","wrong-tier","wrong-perk","wrong-minor","complete"]){
+  const {game,g,p}=wardenSetup(kind==="wrong-tier"?"normal":"hard",kind==="wrong-perk"?"silent":"hearing",kind==="wrong-minor"?["hunterVault","alertEar"]:["alertEar","bloodhound"]);
+  if(kind==="hidden")p.hidden=1;if(kind==="behind")g.yaw=-Math.PI/2;if(kind==="floor")p.floor=10;if(kind==="far")p.x=-11;
+  if(kind==="complete")completeCaseFixture(game.hospital);
+  assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null,kind);
+ }
+});
