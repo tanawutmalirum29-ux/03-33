@@ -4951,6 +4951,67 @@
    "map": "hospital",
    "higher": "expert",
    "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31054,
+   "roles": [
+    "journalist",
+    "roman",
+    "runner",
+    "novice"
+   ],
+   "type": "blackout",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 1233,
+   "remainingSeconds": 0,
+   "clockExpired": true,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterPerk": "fear",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "3-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
    "expert": "hunter",
    "block": 2,
    "seed": 31055,
