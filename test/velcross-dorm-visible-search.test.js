@@ -25,7 +25,15 @@ test("hidden, behind, other floor, different world, downed and far targets do no
   assert.equal(dormVelcrossVisibleSearch(game,g,[[0,p]]),null,kind);
  }
 });
-test("work-phase improvement excludes lower tiers and endgame",()=>{
- const a=setup("hard");assert.equal(dormVelcrossVisibleSearch(a.game,a.g,[[0,a.p]]),null);
+test("work-phase search has tiered attention but does not alter combat sight",()=>{
+ const a=setup("easy");assert.equal(dormVelcrossVisibleSearch(a.game,a.g,[[0,a.p]]),null);
+ const normal=setup("normal");assert.equal(dormVelcrossVisibleSearch(normal.game,normal.g,[[0,normal.p]]),null);
+ for(const level of ["hard","expert"]){
+  const b=setup(level);assert(dormVelcrossVisibleSearch(b.game,b.g,[[0,b.p]]));assert(!ghostCanSee(b.g,b.p,b.game));
+ }
+ const n=setup("normal"),h=setup("hard");
+ for(const v of [n,h]){Object.assign(v.g,{x:-22,z:-15.5,yaw:0});Object.assign(v.p,{x:-22,z:-7});}
+ assert(sight(n.g,n.p,n.game)&&hunterVisible(n.g,n.p,n.game));assert.equal(dormVelcrossVisibleSearch(n.game,n.g,[[0,n.p]]),null);
+ assert(dormVelcrossVisibleSearch(h.game,h.g,[[0,h.p]]));assert(!ghostCanSee(h.g,h.p,h.game));
  const {game,g,p}=setup();game.dorm.done.push("report");assert.equal(dormVelcrossVisibleSearch(game,g,[[0,p]]),null);
 });
