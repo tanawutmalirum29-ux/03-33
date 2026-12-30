@@ -118,3 +118,5 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 07:43 ICT: source98 เปลี่ยน auto major เวสเปอร์ Expert เฉพาะ Hospital Standard 4v1 เป็น Fear. 6 คู่ ชนะ0→1 เสมอ2→4 แพ้4→1 ตี59→76; actual auto replay 2/2 ตรงผล. [รายงาน](role-candidates-1.1.0/iteration-98-vesper-major-holdout.th.md). Source94 unit1748/1749 build ผ่าน, fail legacy เดิม. 108 เกม source94 อยู่ระหว่างรันเพื่อวัดทั้งสามระดับแยกกัน; ยังไม่รวม main.
 
 07:51 ICT: source94 auto Expert 36/36 เกม 6/12 คน (50%) ผี 2/12 (16.7%) ไม่ถึงเป้า; [รายงานรายอาชีพ](role-candidates-1.1.0/iteration-94-auto-loadout.th.md). การปรับ Nox Hard ทำให้เกม Expert คนโรงพยาบาลหนึ่งชุดจากชนะเป็นเสมอ; ไม่ลดความสามารถกลับเพื่อให้เปอร์เซ็นต์ผ่าน. Vesper source98 ยังอยู่คนละชุด. [แก้ fixture สติ](role-candidates-1.1.0/iteration-100-sanity-fixture.th.md) โดยไม่แก้ runtime หรือเกณฑ์; full source100 กำลังรัน.
+
+07:56 ICT: แยกรูปร่าง pin ตำแหน่งนาฬิกาอาถรรพ์จากเควสพลาดโดยไม่เปลี่ยนเกม [รายงานและภาพ geometry ก่อน/หลัง](role-candidates-1.1.0/iteration-103-pin-silhouette.th.md); focused9/9. Browser/iPad จริงยังไม่ได้ตรวจ.
