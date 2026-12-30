@@ -31,3 +31,5 @@ Normal1/2=50% ไม่ถึง60%, Hard2/2 ในตัวอย่างเ�
 | Raven+ทีม 8 คน | Hospital | ชนะ | 7 | 18 | 1/1 |
 ฝ่าย Expert ชนะ6/6 รอบในกลุ่มนี้ แต่เป็นคนละทีม/คนละฝั่งและ seed เดียวต่อแมพ ไม่ใช่ผลยืนยัน >80% ทุกตัว ทุกขนาด หรือ 1v4; ไม่ปน Standard หรือชุดเดิม. ข้อมูลรายคนและสกิลอยู่ใน raw-tier-full-205.tar.gz.
 Full exact source195 และ200 1867/1868 ผ่านทั้งสอง (legacy water-route mask2 เทสต์เดียวไม่ผ่าน, ไม่แก้เกณฑ์); source205 focused74/74, full suite รอตรวจผล. 
+
+Full exact source205 1,870/1,871 ผ่าน; fail เดิม test/game.test.js legacy water route mask2, build ผ่าน. ไม่ข้ามการทดสอบหรือปรับเป้า.
