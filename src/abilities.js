@@ -1,3 +1,5 @@
+import {cancelMalphasCharge} from "./malphas.js";
+import {MALPHAS} from "./malphas-rules.js";
 import {RAVEN} from "./raven-rules.js";
 import {VELCROSS} from "./velcross-rift-rules.js";
 import {interruptVelcrossDash} from "./velcross-rift.js";
@@ -70,6 +72,7 @@ export const ghosts = {
     detail: "วางตุ๊กตาไว้แล้วกดปุ่มเดิมเพื่อสลับที่กับตุ๊กตา ปุ่มจะสว่างเมื่อมีคนเข้าใกล้" },
   blackout: { name:characterName("blackout"), skill: "หายในความมืด", cooldown: 25, duration: 6,
     detail: "พรางตัวอัตโนมัติหลังอยู่นอกระยะหัวใจชั่วครู่ ค่อยเผยร่างเมื่อเข้าใกล้ · กดสกิลเพื่อฝ่าไฟฉายและล่องหน" },
+  malphas:{name:characterName("malphas"),skill:"พันธนาการวิญญาณ",cooldown:MALPHAS.bindCooldown,duration:0,custom:true,detail:"วางตราบนพื้นที่มองเห็นเพื่อชะลอผู้รอดชีวิต · มีท่าชาร์จฟาดที่กำหนดจังหวะปล่อยได้เอง"},
   velcross: {name:characterName("velcross"),skill:"รอยแยกมรณะ",cooldown:VELCROSS.cooldown,duration:0,custom:true,detail:"วางรอยแยกสองจุด · กลับจุดแรกเพื่อพุ่งไปจุดถัดไป · เล็งและโจมตีเองระหว่างพุ่ง"},
   shadow: {name:characterName("shadow"),skill:"เลื้อยตามเงา",cooldown:20,duration:0,
     detail: "กดสกิลใกล้กำแพงเพื่อเลื้อยตามผนังหรือพุ่งไปยังเงาถัดไป กดซ้ำเพื่อคืนร่าง" },
@@ -79,7 +82,7 @@ ghosts.osman=OSMAN_ABILITY;
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : actor.type==="osman"?OSMAN_ABILITY:ghosts[actor.type];
 export function boost(actor) {
   const slow=actor.beamResisting||1;
-  return slow*(!actor.downed&&actor.injuryTime>0?HIT_ESCAPE.multiplier:1)*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor);
+  return slow*(!actor.downed&&actor.injuryTime>0?HIT_ESCAPE.multiplier:1)*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor)*(actor.malphasSlow>0?MALPHAS.bindSlow:1);
 }
 // Integrate known speed changes over a route. A short post-hit burst
 // cannot be spent twice or assumed to last until a distant objective.
@@ -173,7 +176,7 @@ export function stunGhost(game, seconds) {
   g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game));
   endShadow(g,"stun");
   clearBeamCharge(game);
-  cancelDash(g);interruptVelcrossDash(g);
+  cancelDash(g);interruptVelcrossDash(g);cancelMalphasCharge(g);
   cancelListen(g);cancelTrace(g,"stunned",true);
   cancelAttack(g);
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest, beamResisting:false});
@@ -184,7 +187,7 @@ export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
-  if(actor===g&&(actor.type==="osman"||actor.type==="velcross"))return;
+  if(actor===g&&(actor.type==="osman"||actor.type==="velcross"||actor.type==="malphas"))return;
   if(actor===g&&actor.type==="shadow"){useShadow(game,actor);return;}
   if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
   if(actor.job==="magician"&&!castMagician(game,actor))return;

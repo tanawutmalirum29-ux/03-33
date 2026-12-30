@@ -1,3 +1,4 @@
+import {MALPHAS} from "./malphas-rules.js";
 import {RAVEN,ravenCanPress,ravenDodgeLane} from "./raven.js";
 import {hunters} from "./hunters.js";
 import {survivorLevel} from "./bot-level.js";
@@ -21,8 +22,11 @@ const clock=g=>g.team?.time||0;
 function visible(game,p,h){
  return !!h&&h.active&&h.hearts!==0&&!h.practiceAbsent&&!h.obscured&&!h.hidden&&!h.delay&&!h.stun&&!h.frozen&&!h.transit&&!h.shadowActive&&!h.shadowReform&&!isCloaked(h)&&samePhotoDimension(p,h)&&p.floor===h.floor&&distance(p,h)<5.4&&sight(p,h,game);
 }
-function contactTime(h){
+function contactTime(h,rank){
  const a=h.attack,r=attackRules(h);
+ // The visible held pose is a guess, not a known future release.
+ if(h.type==="malphas"&&h.malphasCharge)return rank===3?Infinity:Math.max(0,[.33,.60,.86][rank]-h.malphasCharge.elapsed);
+ if(a?.charged&&a.phase==="strike")return Math.max(0,MALPHAS.chargeContact-(MALPHAS.chargeStrike-a.remaining));
  // A moving dash's windup timer reaches zero before the actual contact;
  // use only a visible loaded strike, never predict the hidden destination.
  if(a?.fromDash){return a.phase==="strike"?Math.max(0,DASH_STRIKE_CONTACT-(r.strike-a.remaining)):Infinity;}
@@ -30,8 +34,9 @@ function contactTime(h){
 }
 function inArc(game,p,h){
  const a=h.attack,r=attackRules(h),dx=p.x-h.x,dz=p.z-h.z,d=Math.hypot(dx,dz);
- if(d>r.reach+EPS||!Number.isFinite(a?.yaw)||meleeBarrierBlocked(game,h,p))return false;
- return d<.05||(dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))/d>=Math.cos(r.angle*Math.PI/360)-EPS;
+ const aim=a?.yaw??(h.malphasCharge?h.yaw:NaN);
+ if(d>r.reach+EPS||!Number.isFinite(aim)||meleeBarrierBlocked(game,h,p))return false;
+ return d<.05||(dx*Math.sin(aim)+dz*Math.cos(aim))/d>=Math.cos(r.angle*Math.PI/360)-EPS;
 }
 function evadeLane(game,p,h,visibleHunters,input){
  const away=Math.atan2(p.x-h.x,p.z-h.z),cam=Number.isFinite(input.yaw)?input.yaw:p.yaw;
@@ -61,15 +66,16 @@ export function ravenBotInput(game,p,input,dt){
  if(!input||p.shield||!ravenCanPress(game,p)||input.use||input.ward||input.drop||input.work||input.photoProtect){observations.delete(p);return input;}
  const visibleHunters=hunters(game).filter(h=>visible(game,p,h));
  const seen=observations.get(p)||new Map();observations.set(p,seen);
- const now=clock(game),timing=RAVEN_BOT_TIMING[survivorLevel(game).rank];
+ const now=clock(game),rank=survivorLevel(game).rank,timing=RAVEN_BOT_TIMING[rank];
  for(const h of seen.keys())if(!visibleHunters.includes(h))seen.delete(h);
  const candidates=[];
  for(const h of visibleHunters){
-   const remaining=contactTime(h);
+   const remaining=contactTime(h,rank);
    if(!Number.isFinite(remaining)){seen.delete(h);continue;}
    let o=seen.get(h);
-   if(o?.attack!==h.attack||now-o.last>Math.max(.10,dt*1.5)){
-     o={attack:h.attack,since:now,last:now,used:false};seen.set(h,o);
+   const attack=h.attack||h.malphasCharge;
+   if(o?.attack!==attack||now-o.last>Math.max(.10,dt*1.5)){
+     o={attack,since:now,last:now,used:false};seen.set(h,o);
    }else o.last=now;
    if(!o.used&&now-o.since+EPS>=timing.observe&&remaining<=timing.lead+EPS&&inArc(game,p,h))candidates.push({h,o,remaining});
  }

@@ -1,3 +1,5 @@
+import {deceptionMissMultiplier} from "./malphas-minor-tactics.js";
+import {MALPHAS} from "./malphas-rules.js";
 import {nearMissPoints,confirmNearMiss} from "./near-miss.js";
 import {ravenPerfectCandidate,perfectRaven} from "./raven.js";
 import {scoreEvent} from "./score-system.js";
@@ -15,6 +17,7 @@ import { distance, sight, together } from "./floor.js";
 // Authored reach (2.2/2/2.1 m), with a shared 130-degree total arc.
 // Literal metre/degree values avoid rounding artifacts in the HUD.
 export const GHOST_ATTACKS=Object.freeze({
+ malphas:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  velcross:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  osman:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  shadow:Object.freeze({reach:2.1,angle:130,windup:.30,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
@@ -33,7 +36,7 @@ export const hitRecovery=g=>recoveringAttack(g)&&g.attack.outcome==="hit";
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
 // A shadow hunter may request a melee attack while still in shadow. The
 // host reforms first; actual beginAttack still refuses a shadow body.
-export const attackIntentReady=g=>!!g&&g.hearts!==0&&!g.vault&&!g.breakWall&&!g.cursedSwapRemaining&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.osmanExitRecovery&&!g.osmanPhoto&&!g.velcrossRecovery&&!g.velcrossDash?.attackUsed&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
+export const attackIntentReady=g=>!!g&&g.hearts!==0&&!g.vault&&!g.breakWall&&!g.cursedSwapRemaining&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.osmanExitRecovery&&!g.osmanPhoto&&!g.velcrossRecovery&&!g.velcrossDash?.attackUsed&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!g.malphasCharge&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
 export const attackReady=g=>attackIntentReady(g)&&!g.shadowActive;
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
 // Movement permitted during a committed swing. The AI also uses this
@@ -107,6 +110,13 @@ export function beginAttack(g){
  g.windup=.001;g.victim=null;
  return true;
 }
+// Charge was already visibly held and measured by the host. The release
+// starts the same ordinary strike phase, with no auto hit or extra reach.
+export function beginChargedAttack(g){
+ if(g.type!=="malphas"||!attackReady(g)||!Number.isFinite(g.yaw))return false;
+ g.attack={phase:"strike",remaining:MALPHAS.chargeStrike,yaw:g.yaw,charged:true};
+ g.attackSeq=(g.attackSeq||0)+1;g.windup=0;g.victim=null;return true;
+}
 // Dash windup is a single committed attack, not a second tap. The
 // dash controller owns the preparation clock and physical travel.
 export function beginDashAttack(g){
@@ -128,11 +138,11 @@ function recover(g,outcome="interrupted"){
  const r=attackRules(g);
  // Hit and miss cooldowns are 10% shorter; stun interruptions retain
  // their existing independent recovery, and Bloodlust still stacks on misses.
- const duration=outcome==="hit"?HIT_RECOVERY_SECONDS:(outcome==="interrupted"?r.interruptedRecovery:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1)*(outcome==="miss"&&hasMinor(g,"steadyStrike")?.95:1);
+ const duration=outcome==="hit"?HIT_RECOVERY_SECONDS:(outcome==="interrupted"?r.interruptedRecovery:g.attack?.charged?MALPHAS.chargeMiss:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1)*(outcome==="miss"&&hasMinor(g,"steadyStrike")?.95:1)*deceptionMissMultiplier(g,outcome);
  // The authored ghost visual follow-through resumes at the exact contact point,
  // even if a survivor enters the arc late. No change to hit timing/rules.
- const strikeElapsed=outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;
- g.attack={phase:"recovery",outcome,remaining:duration,duration,...(g.attack.fromDash?{fromDash:true}:{}),...(g.attack.rift?{rift:true}:{}),...(strikeElapsed===undefined?{}:{strikeElapsed})};
+ const strikeElapsed=outcome==="hit"?Math.max(0,Math.min(g.attack.charged?MALPHAS.chargeStrike:r.strike,(g.attack.charged?MALPHAS.chargeStrike:r.strike)-g.attack.remaining)):undefined;
+ g.attack={phase:"recovery",outcome,remaining:duration,duration,...(g.attack.fromDash?{fromDash:true}:{}),...(g.attack.rift?{rift:true}:{}),...(g.attack.charged?{charged:true}:{}),...(strikeElapsed===undefined?{}:{strikeElapsed})};
  g.windup=0;g.victim=null;
 }
 export function cancelAttack(g){
@@ -162,9 +172,9 @@ export function tickAttack(game,dt){
  // Unlike an ordinary windup (which reaches its contact pose when
  // strike starts), a prepared dash begins the short visible swing at
  // strike start. No health loss before its authored contact instant.
- if(g.attack.fromDash){
+ if(g.attack.fromDash||g.attack.charged){
    g.attack.remaining=Math.max(0,g.attack.remaining-time);
-   if(r.strike-g.attack.remaining+1e-9>=DASH_STRIKE_CONTACT){
+   if((g.attack.charged?MALPHAS.chargeStrike:r.strike)-g.attack.remaining+1e-9>=(g.attack.charged?MALPHAS.chargeContact:DASH_STRIKE_CONTACT)){
      const target=attackTarget(game,g.attack.yaw,false,true);
      if(target){if(!target[1].shield&&perfectRaven(game,target[1])){confirmNearMiss(game,target[1]);scoreEvent(game,target[1],"skill");recover(g,"miss");return null;}if(hitMagicianDecoy(game,target[1])){recover(g,"miss");return null;}recover(g,"hit");return target;}
      rememberNearMiss(game,g);

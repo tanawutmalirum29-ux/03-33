@@ -1,3 +1,4 @@
+import {malphasMinorView} from "./malphas-minor-tactics.js";
 // Host-private chase observations; no target ID, trajectory or current hidden
 // position is ever serialized. Only a direction or a static map obstacle.
 import {hasMinor} from "./minor-perks.js";
@@ -89,8 +90,9 @@ export function hunterMinorView(game,viewer){
  if(!game||game.result||!viewer?.type||viewer.hearts===0||viewer.practiceAbsent)return null;
  if(game.hunterMinor!==undefined)return game.ghost===viewer||game.partner===viewer?game.hunterMinor:null;
  const s=state.get(viewer);
- if(!s||s.world!==photo(viewer)||s.floor!==viewer.floor)return null;
- const data={};if(s.predator&&hasMinor(viewer,"predatorInstinct"))data.predator={...s.predator};
+ const data=malphasMinorView(game,viewer)||{};
+ if(!s||s.world!==photo(viewer)||s.floor!==viewer.floor)return Object.keys(data).length?data:null;
+ if(s.predator&&hasMinor(viewer,"predatorInstinct"))data.predator={...s.predator};
  if(s.escape&&hasMinor(viewer,"noEscape"))data.escape={...s.escape};
  return Object.keys(data).length?data:null;
 }

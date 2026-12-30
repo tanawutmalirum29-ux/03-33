@@ -1,3 +1,4 @@
+import {runMalphasNetwork} from "./malphas-network-check.mjs";
 import {runRavenNetwork} from "./raven-network-check.mjs";
 // --compact forces the offline prototype only for the local frame smoke test.
 // Neither the real lobby nor its signaling service selects a different map.
@@ -209,13 +210,14 @@ try{
  await until(()=>host.signalReady);
  assert.ok(host.setEconomy(economy));assert.equal(host.snapshot().economy,economy);
  for(let i=1;i<=guestCount;i++){
-  const client={slot:null,room:null,frames:[],results:[],begins:[],expected:[],next:0,received:0};
+  const client={slot:null,room:null,frames:[],results:[],begins:[],malphasCues:[],expected:[],next:0,received:0};
   client.lobby=new Lobby(false,code,{voiceSession:()=>{},join:()=>{},error:text=>failure.push(text),
    message(_from,msg){
     if(msg.type==="room"){client.slot=msg.slot;client.room=msg.room;}
     if(msg.type==="begin"){client.begins.push(msg);client.lobby.start();}
     if(msg.type==="frame"){if(fullRound){const key=digest(msg),i=client.expected.indexOf(key,client.next);if(i<0){failure.push("wrong snapshot "+client.slot);return;}client.next=i+1;client.received++;client.frames[0]=msg;}else client.frames.push(msg);}
     if(msg.type==="result")client.results.push(msg);
+    if(msg.type==="malphas-release")client.malphasCues.push(msg);
    }});
   lobbies.push(client.lobby);guests.push(client);
   await until(()=>client.slot!=null&&client.room?.slots.length===i+1&&host.canStart());
@@ -256,7 +258,9 @@ try{
   assert.equal(hospitalCaseProgress(h).total,10);
   assert.equal(hospitalEscapePlans(h).length,2);
  }
- if(process.argv.includes("--raven")){
+ if(process.argv.includes("--malphas")){
+  await runMalphasNetwork({game,host,guests,inputs,until});
+ }else if(process.argv.includes("--raven")){
   await runRavenNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
  }else if(process.argv.includes("--shadow")){
   await runShadowNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});

@@ -99,6 +99,7 @@ test("Master bots recommend their own transferable two-slot synergies",async()=>
  const raven=recommendedMinorPerks("survivors","raven"),velcross=recommendedMinorPerks("hunters","velcross");
  assert.deepEqual(raven,["closeCall","beyondInstinct"]);
  assert.deepEqual(velcross,["predatorInstinct","killingRhythm"]);
+ assert.deepEqual(recommendedMinorPerks("hunters","malphas"),["perfectDeception","devilsPatience"]);
  assert.deepEqual(normalizeMinorPerks("survivors",raven),raven);
  assert.deepEqual(normalizeMinorPerks("hunters",velcross),velcross);
  assert.deepEqual(recommendedMinorPerks("survivors","medic"),["steadyHands","softStep"]);

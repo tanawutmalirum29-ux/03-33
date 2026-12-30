@@ -1,3 +1,10 @@
+import {recordMalphasReleaseCue,rememberMalphasViewer} from "./malphas-release-cue.js";
+import {tickMalphasMinor,observeDeception,beforePriceMovement,afterPriceMovement,trackDevilPatience,resetDevilPatience} from "./malphas-minor-tactics.js";
+import {reduceCursedDollCooldown} from "./cursed-doll.js";
+import {reduceOsmanCooldown} from "./osman-world.js";
+import {malphasBotIntent} from "./malphas-bot.js";
+import {MALPHAS,malphasChargeReady,startMalphasCharge,advanceMalphasCharge,releaseMalphasCharge,cancelMalphasCharge,tickMalphasCooldown,placeMalphasBind,tickMalphasMarks,applyMalphasMarks,malphasMarksFor} from "./malphas.js";
+import {takeMalphasAction,discardMalphasActions,validMalphasAction} from "./malphas-input.js";
 import {ravenBotInput} from "./raven-bot.js";
 import {recordNearMissWalk,nearMissTracking} from "./near-miss.js";
 import {pressRaven,cancelRaven,tickRavenMovement,finishRavenSlice,ravenBoundary,ravenView} from "./raven.js";
@@ -24,7 +31,7 @@ import {palletBoundary} from "./pallet.js";
 import {hunterLens,rememberHunterView} from "./player-camera.js";
 import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
-import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
+import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,botBreakVisiblePallet,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent,shadowBotEnter} from "./shadow-skill.js";
 import {shadowStrike,selectPursuitTarget,swingBearing,botWantsVisibleGolden,counterStep,rememberSwing} from "./bot-pursuit.js";
@@ -216,7 +223,7 @@ export function removePlayer(game, slot) {
   noteRoundDeparture(game,slot);
   const hunter=hunters(game).find(g=>g.slot===slot);
   if (hunter) {
-    removeTaskLinkActor(game,hunter);cancelTrace(hunter);clearVelcross(hunter);hunter.slot = null;
+    removeTaskLinkActor(game,hunter);cancelTrace(hunter);clearVelcross(hunter);cancelMalphasCharge(hunter);hunter.slot = null;
     return;
   }
   const leaving = game.players[slot];
@@ -246,7 +253,7 @@ export function survivorRoster(game){
 export function snapshotBatch(game){
   const batch={};
   const project=slot=>stateFor(game,slot,batch);
-  if(osmanState(game)||hunters(game).some(h=>h.type==="velcross"))return project;
+  if(osmanState(game)||hunters(game).some(h=>["velcross","malphas"].includes(h.type)))return project;
   project.shared=slot=>{
     if(!game.players[slot]||game.result||hunters(game).some(g=>g.slot===slot))throw Error("Invalid survivor seat");
     batch.split=true;
@@ -278,6 +285,7 @@ function recipientFrame(game,slot,viewer,batch){
   return asHunter(game,g,()=>{
     const make=()=>{const view=projectState(game,slot,osmanState(game)?{}:batch,viewer);
       if(hunters(game).some(h=>h.type==="velcross"))view.velcrossRifts=velcrossMarkers(game,viewer);
+      if(hunters(game).some(h=>h.type==="malphas"))view.malphasMarks=malphasMarksFor(game,viewer);
       if(hunters(game).includes(viewer))view.hunterMinor=hunterMinorView(game,viewer);
       return view;
     };
@@ -443,7 +451,7 @@ function projectState(game,slot,batch,viewer){
 
 function move(game, player, input, dt, crawl=false, paceScale=1) {
   if(player.type||crawl)recordBot(player,input);
-  if(!crawl&&!player.osmanPhoto&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
+  if(!crawl&&!player.malphasCharge&&!player.osmanPhoto&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
   // Bound individual collision probes even if a slow host delivers a
   // coarse tick. Do not replay one-shot interactions or cooldowns.
   const slices=Math.max(1,Math.ceil(dt/.025));
@@ -466,14 +474,14 @@ function moveSlice(game,player,input,dt,crawl,paceScale){
   // Only host-owned skills and effects can accelerate a walk. Ignore
   // legacy run flags even on direct (offline) input.
   const pace=crawl?RESCUE_RULES.crawl:
-    input.crouch===true?(player.type?GHOST_SNEAK:HUMAN_SNEAK):
+    input.crouch===true?(player.type?GHOST_SNEAK:HUMAN_SNEAK)*(player.malphasSlow>0?MALPHAS.bindSlow:1):
     (player.type?RULES.ghostSpeed:RULES.walk)*boost(player);
   const amount = (pace * paceScale * (player.type?noviceSlow(game,player):1) * dt) / Math.max(1, Math.hypot(forward, right));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   const x = player.x + (cos * right - sin * forward) * amount;
   const z = player.z - (cos * forward + sin * right) * amount;
   // A human-controlled ghost holds movement against the door to force it.
-  if(player===game.ghost&&!swinging(player)&&Math.hypot(forward,right)>.05){
+  if(player===game.ghost&&!player.malphasCharge&&!swinging(player)&&Math.hypot(forward,right)>.05){
     const dx=x-player.x,dz=z-player.z,len=Math.hypot(dx,dz);
     // Check the intended direction, not only the sub-step touching the
     // leaf. This keeps pressure steady at the collision boundary.
@@ -507,7 +515,7 @@ function clearOsmanInteractions(game,p){
   cancelKairos(game,p,"dimension");
   cancelExitOpening(game,p);cancelQuestWork(game,p);interruptFirstAid(game,p);cancelPhotoAim(p,true);
   delete p.work;delete p.repair;delete p.questPose;delete p.rescuing;if(p.downed)delete p.downed.self;delete p.echo;delete p.camera;p.camera=null;
-  if(p.type){clearVelcross(p);cancelTrace(p,"dimension");cancelGhostInteraction(p);p.noises=[];p.heard=p.trail=p.search=p.routeTo=p.destination=p.roam=null;}
+  if(p.type){cancelMalphasCharge(p);clearVelcross(p);cancelTrace(p,"dimension");cancelGhostInteraction(p);p.noises=[];p.heard=p.trail=p.search=p.routeTo=p.destination=p.roam=null;}
 }
 // Physical beam aiming remains separate from the ghost-sight stun limit.
 export function beamHits(game, p) {
@@ -579,10 +587,12 @@ function haunt(game, inputs, dt) {
   if(controlled)rememberHunterView(g,input);
   const riftAction=g.type==="velcross"?takeRiftAction(input):null;
   const validRift=riftActionMatches(g,riftAction);
+  const malphasAction=g.type==="malphas"?takeMalphasAction(input):null;
+  const validMalphas=validMalphasAction(g,malphasAction);
   const trace=input?.trace,dollAction=input?.dollAction;if(input){delete input.trace;delete input.dollAction;}
   if(dollAction&&!g.vault&&!g.breakWall&&cursedDollAction(game,g,dollAction)){if(input)input.use=input.ward=input.skill=input.drop=input.attack=input.perk=false;return;}
   if(waitingToHunt(g)){
-    discardRiftActions(input);
+    discardRiftActions(input);discardMalphasActions(input);
     // The countdown consumes all action taps; AI and locomotion
     // cannot execute even on the exact release tick. Looking is allowed.
     if(input)input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=false;
@@ -592,11 +602,11 @@ function haunt(game, inputs, dt) {
     return;
   }
   tickPower(g, dt);
-  tickVelcrossTimers(g,dt);
+  tickVelcrossTimers(g,dt);tickMalphasCooldown(g,dt);
   if(g.warpWait>0)g.warpWait=Math.max(0,g.warpWait-dt);
   tickPerks(g,dt);
   ageNoise(g,dt);
-  if(tickTravel(g,input,dt,game)){discardRiftActions(input);interruptVelcrossDash(g);clearShadow(g);cancelTrace(g,"travel");return;}
+  if(tickTravel(g,input,dt,game)){discardRiftActions(input);discardMalphasActions(input);cancelMalphasCharge(g);interruptVelcrossDash(g);clearShadow(g);cancelTrace(g,"travel");return;}
   const use=game.hospital?input?.use:input?.use===true;
   const shadowIntent=input?.use;
   // Remote Velcross stage/aim envelopes are the only accepted remote
@@ -653,8 +663,8 @@ function haunt(game, inputs, dt) {
     else if(advanceCursedSwap(game,g,dt))return;
   }
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if(g.vault){discardRiftActions(input);tickVault(game,g,dt);return;}
-  if(g.breakWall&&tickRomanBreak(game,g,dt,input?{...input,skill,attack,perk,use:shadowIntent}:null)){discardRiftActions(input);return;}
+  if(g.vault){discardRiftActions(input);discardMalphasActions(input);cancelMalphasCharge(g);tickVault(game,g,dt);return;}
+  if(g.breakWall&&tickRomanBreak(game,g,dt,input?{...input,skill,attack,perk,use:shadowIntent}:null)){discardRiftActions(input);discardMalphasActions(input);cancelMalphasCharge(g);return;}
   // While stunned an expert can still remember what is visibly in front of
   // them. This is a snapshot, never a live hidden position; its TTL ages.
   if(stopped&&!controlled&&levelRank===3&&(g.stun||g.frozen)){
@@ -662,12 +672,12 @@ function haunt(game, inputs, dt) {
     if(visible){const [slot,p]=visible;g.trail=dimensionPoint(p,{x:p.x,z:p.z,floor:p.floor,slot,score:1,ttl:ghostProfile(g).memory,...(game.dorm?{v2:true}:{})});g.roam=null;}
     else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   }
-  if (stopped) {discardRiftActions(input);interruptVelcrossDash(g);if(g.type==="osman")cancelOsmanCapture(game);cancelTaskLinkDetach(game,g);if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {discardRiftActions(input);discardMalphasActions(input);cancelMalphasCharge(g);interruptVelcrossDash(g);if(g.type==="osman")cancelOsmanCapture(game);cancelTaskLinkDetach(game,g);if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
   // player's input intact so they can walk again without releasing it.
   if(recoveringAttack(g)){
-    discardRiftActions(input);
+    discardRiftActions(input);discardMalphasActions(input);
     if(g.dash?.phase==="impact")tickDash(game,dt);
     if(!hitRecovery(g)){
       if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
@@ -675,6 +685,38 @@ function haunt(game, inputs, dt) {
     }
     tickAttack(game,dt);
     return;
+  }
+  if(g.type==="malphas"){
+    const bot=!controlled?malphasBotIntent(game,g,team):null;
+    if(g.malphasCharge){
+      const q=g.malphasCharge;
+      // A lost controller cancels without releasing a buffered attack.
+      if(controlled&&!input){cancelMalphasCharge(g);return;}
+      if(validMalphas&&malphasAction.kind==="cancel"||bot?.cancel){cancelMalphasCharge(g);return;}
+      if(validMalphas&&malphasAction.kind==="release"||bot?.release){
+        g.yaw=bot?.yaw??malphasAction.yaw+Math.PI;g.pitch=bot?0:malphasAction.pitch;
+        if(releaseMalphasCharge(g)){recordMalphasReleaseCue(game,g,dt);const victim=tickAttack(game,dt);if(victim)applyHunterImpact(game,g,victim,dt);}
+        return;
+      }
+      // The held charge is a visible, capped walking stance. Nothing
+      // strikes on its own; holding past the maximum cancels next slice.
+      if(q.elapsed>=MALPHAS.chargeMax-1e-8){cancelMalphasCharge(g);return;}
+      if(input&&Number.isFinite(input.yaw)){g.yaw=input.yaw+Math.PI;g.pitch=input.pitch;}
+      if(!advanceMalphasCharge(g,dt))return;
+      const walking=input?{...input,crouch:false}:bot?.walk;
+      if(bot?.yaw!=null)g.yaw=bot.yaw;
+      if(walking){g.crouch=false;move(game,g,walking,dt,false,MALPHAS.chargeSpeed/(RULES.ghostSpeed*Math.max(1,boost(g))));}
+      return;
+    }
+    if(validMalphas&&malphasAction.kind==="start"||bot?.start){
+      g.yaw=bot?.yaw??malphasAction.yaw+Math.PI;g.pitch=bot?0:malphasAction.pitch;
+      if(startMalphasCharge(game,g)){cancelGhostInteraction(g);return;}
+    }
+    if(bot?.bind&&placeMalphasBind(game,g,bot.yaw,bot.pitch)){cancelGhostInteraction(g);return;}
+    if(validMalphas&&malphasAction.kind==="bind"||g.slot===0&&skill){
+      const aim=validMalphas?malphasAction:input;
+      if(aim&&Number.isFinite(aim.yaw)&&Number.isFinite(aim.pitch)&&placeMalphasBind(game,g,aim.yaw+Math.PI,aim.pitch)){cancelGhostInteraction(g);return;}
+    }
   }
   if(g.type==="velcross"){
     if(velcrossRecovering(g)){discardRiftActions(input);return;}
@@ -819,7 +861,7 @@ function haunt(game, inputs, dt) {
   if (input) {
     if(!swinging(g)&&!dashing(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(Number.isFinite(input.pitch))g.pitch=input.pitch;
-    if (skill&&g.type!=="shadow"&&g.type!=="osman"&&g.type!=="velcross"&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
+    if (skill&&g.type!=="shadow"&&g.type!=="osman"&&g.type!=="velcross"&&g.type!=="malphas"&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
   }
   if (!g.active) return;
   if(dashing(g)){
@@ -932,6 +974,16 @@ function haunt(game, inputs, dt) {
   if(victim){applyHunterImpact(game,g,victim,dt);return;}
   if(heldSwing)return;
   if(!controlled&&g.type==="cursedDoll"&&botCursedDoll(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
+  // Evelyn must not run against a visible dropped pallet indefinitely.
+  // Existing interaction range and destruction duration still govern.
+  if(!controlled&&g.type==="doll"&&hunterLevel(game,g).rank>=2&&game.romanWalls?.length){
+    const decision=botBreakVisiblePallet(game,g,team.filter(([,p])=>ghostCanSee(g,p,game)).map(([,p])=>p));
+    if(decision?.breaking)return;
+    if(decision?.approach){
+      const at=decision.approach,d=distance(g,at),yaw=Math.atan2(g.x-at.x,g.z-at.z),speed=RULES.ghostSpeed*boost(g)*noviceSlow(game,g);
+      g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*speed)),right:0},dt);return;
+    }
+  }
   if(!controlled&&game.romanWalls?.length&&!team.some(([,p])=>ghostCanSee(g,p,game))){
     const wall=nearestBreak(game,g);if(wall&&romanBreakRemaining(game,wall)<=1e-8&&beginRomanBreak(game,g,wall.id))return;
   }
@@ -1029,7 +1081,7 @@ function applyHunterImpact(game,g,victim,dt){
     const [slot, target] = victim;
     // The cane pulse also uses .echo, but contains a point, not an Osman copy.
     if(target.echo===true){
-      hitOsmanEcho(game,g,slot,{notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}});
+      resetDevilPatience(g);hitOsmanEcho(game,g,slot,{notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}});
       g.delay=HIT_RECOVERY_SECONDS;return;
     }
     if(target.shield>0){blockHitRecovery(g);return;}
@@ -1048,7 +1100,7 @@ function applyHunterImpact(game,g,victim,dt){
     const recordImpact=()=>{
       scoreImpact(game,g,target,target.vault||empowered||shock?Math.max(1,target.lives??RULES.lives):1);
       if(interrupted)scoreEvent(game,g,"interrupt");
-      if(g.attack?.fromDash||g.attack?.rift||g.type==="blackout"&&cloakAttack(g)||g.type==="shadow"&&g.shadowReason==="attack")scoreActiveSkill(game,g);
+      if(g.attack?.fromDash||g.attack?.rift||g.attack?.charged||g.type==="blackout"&&cloakAttack(g)||g.type==="shadow"&&g.shadowReason==="attack")scoreActiveSkill(game,g);
     };
     // A genuine follow-up strike accelerates the already charged collapse;
     // do not add another catch, heart loss, or rearm the perk.
@@ -1086,6 +1138,7 @@ function applyHunterImpact(game,g,victim,dt){
     // Signal the actual contact even when a vault or adrenaline defers
     // losing the last heart. Blocked and duplicate strikes return above.
     target.hitSeq=(target.hitSeq||0)+1;
+    resetDevilPatience(g);
     if(!g.attack?.rift)rewardMovementHit(g);
     // Each physical contact has exactly the ordinary 2.8s wipe. Once it
     // completes, a bot resumes its normal sensory/route decision; no second
@@ -1109,7 +1162,7 @@ function osmanFinishHooks(game){return {onExit:p=>clearOsmanInteractions(game,p)
   scoreSkillEpisode(game,owner,"osman:"+world.id);
 },notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}};}
 export function step(game, inputs, dt) {
-  if(game.result){for(const h of hunters(game))clearVelcross(h,{interrupted:false});clearTaskLinks(game);advanceOsmanWorld(game,Math.max(dt||0,.0001),osmanFinishHooks(game));return;}
+  if(game.result){for(const h of hunters(game)){clearVelcross(h,{interrupted:false});cancelMalphasCharge(h);}tickMalphasMarks(game,0);clearTaskLinks(game);advanceOsmanWorld(game,Math.max(dt||0,.0001),osmanFinishHooks(game));return;}
   if(!Number.isFinite(dt)||dt<=0)return;
   const waiting=hunters(game).filter(g=>!practiceHunterPaused(game,g)&&waitingToHunt(g));
   const dead=hunters(game).filter(g=>!practiceHunterPaused(game,g)&&hunterDead(g));
@@ -1119,13 +1172,13 @@ export function step(game, inputs, dt) {
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
   const photoWorld=osmanState(game)?.world;
-  const boundary=Math.min(Object.values(game.players).some(p=>p.job==="raven"&&!p.eliminated)? .025:Infinity,ravenBoundary(game),windowSealBoundary(game),windowSealBoundary(photoWorld?.snapshot),...hunters(game).map(h=>h.windowSealCooldown).filter(t=>t>1e-8),palletBoundary(game),palletBoundary(photoWorld?.snapshot),osmanBoundary(game),...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining,g.velcrossRecovery,g.velcrossRift?.remaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.injuryTime,p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
+  const boundary=Math.min(Object.values(game.players).some(p=>p.job==="raven"&&!p.eliminated)||hunters(game).some(h=>h.type==="malphas")? .025:Infinity,ravenBoundary(game),windowSealBoundary(game),windowSealBoundary(photoWorld?.snapshot),...hunters(game).map(h=>h.windowSealCooldown).filter(t=>t>1e-8),palletBoundary(game),palletBoundary(photoWorld?.snapshot),osmanBoundary(game),...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining,g.velcrossRecovery,g.velcrossRift?.remaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.injuryTime,p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
     return step(game,inputs,dt-first);
   }
-  for(const h of hunters(game))tickWindowSealCooldown(h,dt);
+  for(const h of hunters(game)){tickWindowSealCooldown(h,dt);tickMalphasMinor(h,dt);}
   tickTaskLinks(game,dt,{phase:"start"});
   tickTherapy(game,dt);tickMagicianDecoys(game,dt);
   tickCursedDolls(game,dt);
@@ -1140,11 +1193,17 @@ export function step(game, inputs, dt) {
     if(game.hospital)tickHospitalLifts(game,dt);
     tickRoomDoor(game,dt);return tickRomanWalls(game,dt,true);
   });
-  tickTeam(game,dt);tickKairos(game);
+  tickTeam(game,dt);tickKairos(game);tickMalphasMarks(game,dt);
   const due=tickRomanWalls(game,dt,true);
   tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
   for(const [slot,player] of Object.entries(game.players)){
-    const outcome=withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player));
+    const outcome=withOsmanMap(game,player,()=>{
+      applyMalphasMarks(game,player);
+      const visible=(h,p)=>h.slot==null?ghostCanSee(h,p,game):hunterVisible(h,p,game,hunterLens(game,h));
+      const seen=beforePriceMovement(game,player,hunters(game),visible);
+      const outcome=stepSurvivor(game,inputs,dt,slot,player);
+      afterPriceMovement(game,player,seen,visible);applyMalphasMarks(game,player);return outcome;
+    });
     // Use the whole last slice of the post-hit boost before expiring it. Hunters
     // and photo damage resolve later, so fresh hits keep all three seconds.
     if(player.injuryTime>0){
@@ -1179,7 +1238,15 @@ export function step(game, inputs, dt) {
     });
     drainLight(p, litSeconds*batteryMultiplier(p)*factor);
   }
-  for(const g of hunters(game))if(!game.result)asHunter(game,g,()=>withOsmanMap(game,g,()=>{tickHunterMinor(g,elapsed);tickHunter(game,inputs,dt);}));
+  for(const g of hunters(game))if(!game.result)asHunter(game,g,()=>withOsmanMap(game,g,()=>{tickHunterMinor(g,elapsed);
+    const visible=(h,p)=>h.slot==null?ghostCanSee(h,p,game):hunterVisible(h,p,game,hunterLens(game,h));
+    observeDeception(game,g,visible);tickHunter(game,inputs,dt);
+    trackDevilPatience(game,g,elapsed,visible,h=>{
+      if(h.type==="cursedDoll")return reduceCursedDollCooldown(game,h,.25);
+      if(h.type==="osman")return reduceOsmanCooldown(game,h,.25);
+      const field=h.type==="malphas"&&(h.malphasChargeCooldown||0)>(h.recharge||0)?"malphasChargeCooldown":"recharge";
+      if(!(h[field]>1e-9))return false;h[field]*=.75;return true;
+    });}));
   for(const p of Object.values(game.players))finishRavenSlice(game,p);
   settlePallets(game,due);
   if(photoDue)withOsmanMap(game,photoWorld.id,()=>settlePallets(game,photoDue));
@@ -1224,9 +1291,10 @@ export function step(game, inputs, dt) {
   updateInstinct(game);
   advanceOsmanWorld(game,dt,osmanFinishHooks(game));
   tickKairos(game);
-  if(game.result)for(const h of hunters(game))clearVelcross(h,{interrupted:false});
+  if(game.result){for(const h of hunters(game)){clearVelcross(h,{interrupted:false});cancelMalphasCharge(h);}tickMalphasMarks(game,0);}
 }
 function stepSurvivor(game,inputs,dt,slot,player){
+    if(hunters(game).some(h=>h.type==="malphas"))rememberMalphasViewer(player,inputs[slot]);
     const ravenWasBusy=player.job==="raven"&&(player.rescuing!=null||player.firstAidPose||player.vault||player.transit||player.work||player.questPose||player.repair||player.exitPose);
     const inside=photoDimension(player)>0;
     const intent=inputs[slot]?.taskLink;if(intent){delete inputs[slot].taskLink;if(!player.bot&&!inside)handleTaskLinkInput(game,player,intent);}
@@ -1494,7 +1562,7 @@ function tickHunter(game,inputs,dt){
   const trainingGhost=game.ghost;
   const intent=trainingGhost.slot!=null&&inputs[trainingGhost.slot]?.taskLink;if(intent){delete inputs[trainingGhost.slot].taskLink;handleTaskLinkInput(game,trainingGhost,intent);}
   if(practiceHunterPaused(game,trainingGhost)){
-    discardRiftActions(trainingGhost.slot!=null&&inputs[trainingGhost.slot]);
+    discardRiftActions(trainingGhost.slot!=null&&inputs[trainingGhost.slot]);discardMalphasActions(trainingGhost.slot!=null&&inputs[trainingGhost.slot]);cancelMalphasCharge(trainingGhost);
     if(trainingGhost.cursedSwapRemaining)cancelCursedSwap(game,trainingGhost);
     // A stationary dummy still reacts to the player's real attacks, ward,
     // holy circle and uninterrupted flashlight. It never makes an AI
@@ -1502,7 +1570,7 @@ function tickHunter(game,inputs,dt){
     if(trainingGhost.practiceAbsent)return;
     applyNoviceField(game,trainingGhost);
     if(hunterDead(trainingGhost))return;
-    tickPower(trainingGhost,dt);interruptVelcrossDash(trainingGhost);tickVelcrossTimers(trainingGhost,dt);tickPerks(trainingGhost,dt);ageNoise(trainingGhost,dt);
+    tickPower(trainingGhost,dt);tickMalphasCooldown(trainingGhost,dt);interruptVelcrossDash(trainingGhost);tickVelcrossTimers(trainingGhost,dt);tickPerks(trainingGhost,dt);ageNoise(trainingGhost,dt);
     trainingGhost.delay=Math.max(0,(trainingGhost.delay||0)-dt);
     const previous=trainingGhost.stun||0;trainingGhost.stun=Math.max(0,previous-dt);
     trainingGhost.stunRest=previous>0&&!trainingGhost.stun?1:Math.max(0,(trainingGhost.stunRest||0)-dt);
@@ -1511,7 +1579,7 @@ function tickHunter(game,inputs,dt){
   }
   applyNoviceField(game,game.ghost);
   if(hunterDead(game.ghost)){
-    discardRiftActions(game.ghost.slot!=null&&inputs[game.ghost.slot]);
+    discardRiftActions(game.ghost.slot!=null&&inputs[game.ghost.slot]);discardMalphasActions(game.ghost.slot!=null&&inputs[game.ghost.slot]);cancelMalphasCharge(game.ghost);
     clearVelcross(game.ghost,{interrupted:false});
     if(photoDimension(game.ghost))returnOsmanActor(game,game.ghost,{onExit:p=>clearOsmanInteractions(game,p)});
     if(game.ghost.cursedSwapRemaining)cancelCursedSwap(game,game.ghost);

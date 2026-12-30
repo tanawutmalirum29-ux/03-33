@@ -22,6 +22,7 @@ export const CHARACTER_NAMES=Object.freeze({
  cursedDoll:row("ลิลิธ","Lilith"),
  shadow:row("เวสเปอร์","Vesper"),
  osman:row("ออสมัน","Osman"),
+ malphas:row("มัลเฟส","Malphas"),
  velcross:row("เวลครอส","Velcross"),
 });
 export function characterName(id){return Object.hasOwn(CHARACTER_NAMES,id)?CHARACTER_NAMES[id].th:"";}

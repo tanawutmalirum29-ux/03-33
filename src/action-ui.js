@@ -8,7 +8,7 @@ export function setActionIcon(root,id){
   if(icon.getAttribute("href")!==href)icon.setAttribute("href",href);
 }
 const skillNames={
-  warden:"พุ่ง",blackout:"ล่องหน",shadow:"ร่างเงา",osman:"ถ่ายภาพ",
+  malphas:"วางตรา",warden:"พุ่ง",blackout:"ล่องหน",shadow:"ร่างเงา",osman:"ถ่ายภาพ",
   runner:"ย่องไว",medic:"รักษา",guard:"พุ่งชน",blind:"เคาะ",
   novice:"กางวง",journalist:"กดค้าง",psychologist:"บำบัด",engineer:"เชื่อม",roman:"กำแพง",kairos:"บันทึกเวลา",raven:"หลบ"
 };

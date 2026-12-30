@@ -10,6 +10,7 @@ const strikes={
  blackout:  {hits:[.42,.85],wind:.26,drive:.125,recover:.145},
  cursedDoll:{hits:[.21,.39,.57,.88],wind:.097,drive:.059,recover:.072},
  shadow:    {hits:[.28,.55,.87],wind:.17,drive:.096,recover:.109},
+ malphas:   {hits:[.32,.81],wind:.24,drive:.105,recover:.13},
  velcross:  {hits:[.31,.84],wind:.23,drive:.100,recover:.12},
  osman:     {hits:[.34,.86],wind:.215,drive:.083,recover:.135}
 };
@@ -123,6 +124,16 @@ export function poseWallBreak(r,state){
     a.fingers.rotation.x=mix(a.fingers.rotation.x,-.46+.43*h,w);
    }
    break;
+  case "malphas": {
+   const a=r.arms[index%2],b=r.arms[1-index%2],pitch=-1.25,yaw=a.side*.14,roll=a.side*.09;
+   plant(r,beat,d,.42+.42*h+.12*k,side*(.52*h-.47*c),.16*side*h,.12);
+   swing(a,w,-.74-1.43*c-.40*k,-.71-.68*c,.36+.72*c,side*.4);
+   swing(b,w,-.74+.42*h,-.85,.31+.32*h,-side*.24);
+   tip.set(0,-.18,0).applyEuler(aim.set(pitch,yaw,roll,"YXZ"));
+   reach(r,a,h,a.side*.07-tip.x,.972-tip.y,d-tip.z,pitch,yaw,roll);
+   for(const robe of r.robes)robe.rotation.y+=.24*side*(c-k);
+   break;
+  }
   case "velcross":
    // The fractured blade remains mounted on the left wrist. Both
    // diagonal cuts solve toward its authored point, not the hand.

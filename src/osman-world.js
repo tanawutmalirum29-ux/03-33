@@ -478,3 +478,5 @@ export function osmanPublicStatus(game,viewer){
     ...(isOwner?{readyCamera,opening:s.initialReadyAt>0&&s.clock+1e-9<s.initialReadyAt,cooldown:Math.max(0,s.cooldownUntil-s.clock-1e-9),approaching:!!s.channel?.route,capture:s.channel?.remaining??0,echoCount:w?[...w.echoes.values()].filter(e=>!e.downed).length:0,pendingEchoes:w?[...w.echoes.values()].filter(e=>e.downed&&!e.damageCharged).length:0,returnReady:inside&&viewer.active&&!viewer.attack&&!viewer.delay&&!viewer.stun&&!viewer.frozen&&!viewer.transit&&!viewer.vault&&!viewer.breakWall}:{}),
     ...(inside?{protectReady,protectProgress:protectedTime/OSMAN.protect,echoes:echoEntries(game,viewer).map(([,p])=>p),...(w.expires-s.clock<=OSMAN.collapse?{collapseCenter:{x:w.lastCenter.x,z:w.lastCenter.z}}:{})}:{})};
 }
+
+export function reduceOsmanCooldown(game,g,fraction){const s=states.get(game);if(!s||s.owner!==g||s.world||s.channel||s.clock<s.initialReadyAt||s.cooldownUntil<=s.clock+1e-9)return false;s.cooldownUntil=s.clock+(s.cooldownUntil-s.clock)*(1-fraction);g.recharge=s.cooldownUntil-s.clock;return true;}
