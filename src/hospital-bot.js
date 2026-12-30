@@ -55,7 +55,9 @@ export function bakeHospitalGrid(floor,h){
   return cells;
 }
 function grid(floor,h){
-  const id=h?.profileId?h.profileId+":"+floor:floor;
+  // Raw architectural queries and a live legacy Full round use different
+  // grids even though Full keeps its legacy wire format.
+  const id=h?(h.profileId??"full")+":"+floor:floor;
   if(grids.has(id))return grids.get(id);
   const {left,top,width,height}=gridBounds(floor),nodes=new Map();
   const cells=typeof HOSPITAL_GRIDS==="undefined"?bakeHospitalGrid(floor,h):readGrid(HOSPITAL_GRIDS[id],width*height);
@@ -83,7 +85,7 @@ export function hospitalWaypoint(p,target,game){
   // closed devices remain real path obstacles.
   const devices=[...closedDoors(game,p.floor).filter(d=>d.kind!=="room"),...(game?.photoCameras||[]).filter(c=>c.floor===p.floor).map(c=>({...c,w:.84,d:.84,kind:"tripod"}))];
   const h=game?.hospital;
-  if(h?.profileId&&(!insideHospital(p,h)||!insideHospital({...target,floor:target.floor??p.floor},h)))return null;
+  if(h&&(!insideHospital(p,h)||!insideHospital({...target,floor:target.floor??p.floor},h)))return null;
   const treads=isCompact(h)?null:flightTreads.get(p.floor);
   const avoidSteps=treads&&!hospitalStairAt(target)&&!hospitalStairAt(p)&&!blockedByDevice(p,p,treads);
   const legClear=q=>hospitalPassable(p,q,devices,h)&&(!avoidSteps||!blockedByDevice(p,q,treads));

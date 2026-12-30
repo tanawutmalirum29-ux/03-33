@@ -302,3 +302,18 @@ test("hospital zone sizes shrink monotonically by survivor count using the host'
  assert.equal(hospitalPlans[F2].rooms.length,60);
  assert(hospitalPlan(full.hospital,F2).walls.some(w=>w.zoneBoundary&&w.shutter&&w.z===29));
 });
+
+test("raw blueprint navigation and live Full navigation have isolated grids and refuse closed ward paths",()=>{
+ const g=newGame([0],{map:"hospital",mapScope:"full",questEnabled:true});
+ const active=hospitalPlan(g.hospital,F2);
+ const closed=hospitalPlans[F2].rooms.find(r=>!active.rooms.some(q=>q.code===r.code));
+ assert(closed);
+ const from={x:0,z:0,floor:F2},to={...closed.spawn,floor:F2};
+ assert(hospitalWaypoint({...from},to));
+ assert.equal(hospitalWaypoint({...from},to,g),null);
+ assert.equal(hospitalPassable(to,to,[],g.hospital),false);
+ assert.equal(hospitalPassable(to,to,[]),true);
+ const open=active.rooms[0].spawn;
+ assert(hospitalWaypoint({...from},open,g));
+ assert(hospitalWaypoint({...from},to));
+});

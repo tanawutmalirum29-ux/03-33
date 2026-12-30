@@ -14,8 +14,8 @@ await writeFile("dist/dorm-map.html",dormGuide());
 await copyFile("node_modules/three/LICENSE", "dist/three-license.txt");
 // Embed the static grids in the hashed game asset (also works from file://).
 const packGrid=grid=>Buffer.from(deflateSync(grid)).toString("base64");
-const hospitalGrids=Object.fromEntries(levels.map(f=>[f,packGrid(bakeHospitalGrid(f,hospitalProfiles.full))]));
-for(const p of Object.values(hospitalProfiles))if(p.profileId!=="full")
+const hospitalGrids=Object.fromEntries(levels.map(f=>[f,packGrid(bakeHospitalGrid(f))]));
+for(const p of Object.values(hospitalProfiles))
   for(const f of p.floors)hospitalGrids[p.profileId+":"+f]=packGrid(bakeHospitalGrid(f,p));
 const encoder=await build({entryPoints:["src/frame-worker.js"],bundle:true,minify:true,format:"iife",write:false});
 const bytes=encoder.outputFiles[0].contents;
