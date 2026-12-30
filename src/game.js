@@ -982,9 +982,12 @@ function haunt(game, inputs, dt) {
   if(victim){applyHunterImpact(game,g,victim,dt);return;}
   if(heldSwing)return;
   if(!controlled&&g.type==="cursedDoll"&&botCursedDoll(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
-  // Evelyn must not run against a visible dropped pallet indefinitely.
-  // Existing interaction range and destruction duration still govern.
-  if(!controlled&&g.type==="doll"&&hunterLevel(game,g).rank>=2&&game.romanWalls?.length){
+  // The actual P02 stall reproduces on Normal Warden in Standard Dorm:
+  // a visible target across the board prevents ordinary break logic.
+  // Use the same already legal approach/break as Evelyn, not extra reach.
+  const wardenPallet=g.type==="warden"&&levelRank>=1&&game.dorm?.profileId==="standard"&&
+    !game.partner&&Object.keys(game.players).length===4;
+  if(!controlled&&(g.type==="doll"&&levelRank>=2||wardenPallet)&&game.romanWalls?.length){
     const decision=botBreakVisiblePallet(game,g,team.filter(([,p])=>ghostCanSee(g,p,game)).map(([,p])=>p));
     if(decision?.breaking)return;
     if(decision?.approach){

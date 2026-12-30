@@ -1,0 +1,1297 @@
+[
+  {
+    "case": "expert-dorm-0-hunter-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 368.7,
+      "work": 14,
+      "visible_stationary": 0,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 368.7,
+      "work": 14,
+      "visible_stationary": 0,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-0-survivors-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 434.7,
+      "work": 14,
+      "visible_stationary": 0.75,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 434.7,
+      "work": 14,
+      "visible_stationary": 0.75,
+      "stalls": []
+    }
+  },
+  {
+    "case": "hard-dorm-0-hunter-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 340.6,
+      "work": 14,
+      "visible_stationary": 0,
+      "stalls": [
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "until": 244.00000000003834,
+          "near": null
+        },
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "last": 244.00000000003834,
+          "until": 249.00000000003948,
+          "near": 35.83
+        },
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "last": 249.00000000003948,
+          "until": 254.00000000004061,
+          "near": 35.34
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 260.2500000000372,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 260.2500000000372,
+          "until": 265.5000000000324,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 265.5000000000324,
+          "until": 270.7500000000276,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 270.7500000000276,
+          "until": 276.00000000002285,
+          "near": 39.67
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 276.00000000002285,
+          "until": 281.2500000000181,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 281.2500000000181,
+          "until": 286.5000000000133,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 286.5000000000133,
+          "until": 291.7500000000085,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 291.7500000000085,
+          "until": 297.00000000000375,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 297.00000000000375,
+          "until": 302.249999999999,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 302.249999999999,
+          "until": 307.4999999999942,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 307.4999999999942,
+          "until": 312.7499999999894,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 312.7499999999894,
+          "until": 317.99999999998465,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 317.99999999998465,
+          "until": 323.2499999999799,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 323.2499999999799,
+          "until": 328.4999999999751,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 328.4999999999751,
+          "until": 333.7499999999703,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 333.7499999999703,
+          "until": 338.99999999996555,
+          "near": null
+        }
+      ]
+    },
+    "new": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 340.6,
+      "work": 14,
+      "visible_stationary": 0,
+      "stalls": [
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "until": 244.00000000003834,
+          "near": null
+        },
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "last": 244.00000000003834,
+          "until": 249.00000000003948,
+          "near": 35.83
+        },
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "last": 249.00000000003948,
+          "until": 254.00000000004061,
+          "near": 35.34
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 260.2500000000372,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 260.2500000000372,
+          "until": 265.5000000000324,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 265.5000000000324,
+          "until": 270.7500000000276,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 270.7500000000276,
+          "until": 276.00000000002285,
+          "near": 39.67
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 276.00000000002285,
+          "until": 281.2500000000181,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 281.2500000000181,
+          "until": 286.5000000000133,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 286.5000000000133,
+          "until": 291.7500000000085,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 291.7500000000085,
+          "until": 297.00000000000375,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 297.00000000000375,
+          "until": 302.249999999999,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 302.249999999999,
+          "until": 307.4999999999942,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 307.4999999999942,
+          "until": 312.7499999999894,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 312.7499999999894,
+          "until": 317.99999999998465,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 317.99999999998465,
+          "until": 323.2499999999799,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 323.2499999999799,
+          "until": 328.4999999999751,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 328.4999999999751,
+          "until": 333.7499999999703,
+          "near": null
+        },
+        {
+          "at": 257.00000000004013,
+          "mode": "idle",
+          "pos": {
+            "x": 19.98,
+            "z": -9.4,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 333.7499999999703,
+          "until": 338.99999999996555,
+          "near": null
+        }
+      ]
+    }
+  },
+  {
+    "case": "hard-dorm-0-survivors-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 457.3,
+      "work": 14,
+      "visible_stationary": 0,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 457.3,
+      "work": 14,
+      "visible_stationary": 0,
+      "stalls": []
+    }
+  },
+  {
+    "case": "normal-dorm-0-hunter-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 405.375,
+      "work": 14,
+      "visible_stationary": 131.25,
+      "stalls": [
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "until": 158.25000000001884,
+          "near": 4.94
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 158.25000000001884,
+          "until": 163.25000000001998,
+          "near": 4.92
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 163.25000000001998,
+          "until": 168.25000000002112,
+          "near": 5.07
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 168.25000000002112,
+          "until": 173.25000000002225,
+          "near": 5.05
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 173.25000000002225,
+          "until": 178.2500000000234,
+          "near": 5.03
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 178.2500000000234,
+          "until": 183.25000000002453,
+          "near": 5.02
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 183.25000000002453,
+          "until": 188.25000000002566,
+          "near": 5
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 188.25000000002566,
+          "until": 193.2500000000268,
+          "near": 4.98
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 193.2500000000268,
+          "until": 198.25000000002794,
+          "near": 4.96
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 198.25000000002794,
+          "until": 203.25000000002908,
+          "near": 4.94
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 203.25000000002908,
+          "until": 208.2500000000302,
+          "near": 4.92
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 208.2500000000302,
+          "until": 213.25000000003135,
+          "near": 5.07
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 213.25000000003135,
+          "until": 218.2500000000325,
+          "near": 5.05
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 218.2500000000325,
+          "until": 223.25000000003362,
+          "near": 5.03
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 223.25000000003362,
+          "until": 228.25000000003476,
+          "near": 5.02
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 228.25000000003476,
+          "until": 233.2500000000359,
+          "near": 5
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 233.2500000000359,
+          "until": 238.25000000003703,
+          "near": 4.98
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 238.25000000003703,
+          "until": 243.25000000003817,
+          "near": 4.96
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 243.25000000003817,
+          "until": 248.2500000000393,
+          "near": 4.94
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 248.2500000000393,
+          "until": 253.25000000004044,
+          "near": 4.92
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 253.25000000004044,
+          "until": 258.50000000003877,
+          "near": 4.98
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 258.50000000003877,
+          "until": 263.750000000034,
+          "near": 5.03
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 263.750000000034,
+          "until": 269.0000000000292,
+          "near": 4.92
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 269.0000000000292,
+          "until": 274.25000000002444,
+          "near": 4.98
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 274.25000000002444,
+          "until": 279.50000000001967,
+          "near": 5.03
+        },
+        {
+          "at": 155.25000000001816,
+          "mode": "visible",
+          "pos": {
+            "x": 9.32,
+            "z": 5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 10.72,
+            "z": 5.5,
+            "floor": 1
+          },
+          "last": 279.50000000001967,
+          "until": 284.7500000000149,
+          "near": 4.92
+        },
+        {
+          "at": 364.9999999999419,
+          "mode": "patrol",
+          "pos": {
+            "x": 9.5,
+            "z": 4.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 368.24999999993895,
+          "near": 15.02
+        },
+        {
+          "at": 364.9999999999419,
+          "mode": "patrol",
+          "pos": {
+            "x": 9.5,
+            "z": 4.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 368.24999999993895,
+          "until": 373.4999999999342,
+          "near": 14.33
+        },
+        {
+          "at": 364.9999999999419,
+          "mode": "patrol",
+          "pos": {
+            "x": 9.5,
+            "z": 4.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 373.4999999999342,
+          "until": 378.7499999999294,
+          "near": 11.03
+        },
+        {
+          "at": 364.9999999999419,
+          "mode": "patrol",
+          "pos": {
+            "x": 9.5,
+            "z": 4.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 378.7499999999294,
+          "until": 383.9999999999246,
+          "near": 8.11
+        },
+        {
+          "at": 364.9999999999419,
+          "mode": "patrol",
+          "pos": {
+            "x": 9.5,
+            "z": 4.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 383.9999999999246,
+          "until": 389.24999999991985,
+          "near": 11.75
+        },
+        {
+          "at": 364.9999999999419,
+          "mode": "patrol",
+          "pos": {
+            "x": 9.5,
+            "z": 4.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 389.24999999991985,
+          "until": 394.4999999999151,
+          "near": 16.46
+        },
+        {
+          "at": 364.9999999999419,
+          "mode": "patrol",
+          "pos": {
+            "x": 9.5,
+            "z": 4.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 394.4999999999151,
+          "until": 399.7499999999103,
+          "near": 13.13
+        },
+        {
+          "at": 364.9999999999419,
+          "mode": "patrol",
+          "pos": {
+            "x": 9.5,
+            "z": 4.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 399.7499999999103,
+          "until": 404.9999999999055,
+          "near": 26.87
+        }
+      ]
+    },
+    "new": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 426.275,
+      "work": 14,
+      "visible_stationary": 0,
+      "stalls": []
+    }
+  }
+]
