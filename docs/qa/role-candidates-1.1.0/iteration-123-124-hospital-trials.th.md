@@ -1,0 +1,4 @@
+# Hospital patrol and warp trials — ไม่รับทั้งสองชุด
+ฐาน source121 1e3ac430a54593c85e171dcd3c556243c7968ec8.
+123 Normal Vesper Standard solo hunter 4v1, tree b47808dbca4e820e0bfd0c6a78ab33336a93546d, เพิ่มจุดหน้าห้องที่อยู่ในผังจริงควบคู่จุดในห้อง. Focused 5/5. Initial Normal vs Easy block0 แพ้เหมือนเดิม หนี4→3 ตี4→15; เวลาที่เดินเห็นเป้าในช่วงทำงาน2→32.25s. Holdout block1 แพ้หนี3 เท่าเดิม ตี7→8, block2 แพ้หนี3→4 ตี8→11, block3 แพ้หนี3→4 ตี9→4. Hard survivors กับ Normal Vesper ยังชนะหนี4 เท่าเดิม ตี6→9; Hard control ยังชนะฝั่งคน หนี4→3 ตี5→8. ไม่มีชัยชนะเพิ่ม และสอง seed คนหนีได้มากขึ้น จึงไม่รับ.
+124 Hard Nox Standard Hospital 4v1, tree 05d42d7fa8c499ef52526e7e1f6f2a34dd05f866, ทดลองใช้ warp ไปห้องใกล้ประตูที่เปิดจริงซึ่งอยู่ต่างชั้น โดยยังใช้โฮสต์ตรวจสิทธิ์/คูลดาวน์เดิม. 3/3 focused. Actual block0 ทั้ง JSON diagnostic เท่าฐาน 121 ทุกค่า, ยังเสมอหนี2 และตี14. ไม่พบการเปลี่ยนผลจริง จึงไม่รับชุดนี้หรืออ้างว่าดีขึ้น.
