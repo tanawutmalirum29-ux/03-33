@@ -390,6 +390,17 @@ function compactGateFocus(game,p,b,now){
  if(pick)sharedCompactGate.set(game,pick.id);
  return pick?.id??null;
 }
+// Coordinate only a public, sole unstarted critical objective with
+// teammates' own communicated work intents and traversable routes.
+export function dormSoleCaseHandoff(game,p,id,owners){
+ if(survivorLevel(game).rank!==3||game.dorm.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||done(game,"report")||tasks[id]?.optional)return false;
+ const required=visibleObjectives(game).filter(k=>!tasks[k]?.optional);
+ if(required.length!==1||required[0]!==id)return false;
+ const at=target(game,id)?.stand;if(!at||p.floor!==at.floor)return false;
+ if(!owners.length||owners.some(a=>a.floor===at.floor||a.work||a.exitPose))return false;
+ const own=measuredRoute(game,p,at).length;
+ return Number.isFinite(own)&&owners.every(a=>measuredRoute(game,a,at).length>own+12);
+}
 function choose(game,p,b){
   const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
   const reservations=new Set(others.flatMap(a=>[
@@ -409,8 +420,12 @@ function choose(game,p,b){
     const own=measuredRoute(game,p,at).length;
     return Number.isFinite(own)&&owners.every(a=>measuredRoute(game,a,at).length>own+8);
   };
+  // A sole unstarted public case station can be handed off to an
+  // Expert teammate already on its floor. Reservation is an intent,
+  // not active work; use only the team's own communicated locations.
+  const nearerCase=id=>dormSoleCaseHandoff(game,p,id,others.filter(a=>brains.get(a)?.job?.key===id));
   const selectable=id=>available(game,id)&&!workOwner(game,id)&&
-    (routes.includes(id)&&done(game,id)||!reservations.has(id)||nearerBreaker(id))&&!(b.avoid.get(id)>now);
+    (routes.includes(id)&&done(game,id)||!reservations.has(id)||nearerBreaker(id)||nearerCase(id))&&!(b.avoid.get(id)>now);
   // Against two hunters, optional audits are a costly distraction: they
   // expose public completion markers without advancing the escape case.
   // Expert survivors retain supply, route preparation and required work.
