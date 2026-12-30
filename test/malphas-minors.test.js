@@ -25,13 +25,42 @@ test("transferable two slots; actual held miss after a visible dodge gets 30% re
  assert.equal(stateFor(game,0).hunterMinor.minorNotice.kind,"deception");
  assert.equal(stateFor(game,1).hunterMinor,undefined);
 });
-test("perfect deception requires real consecutive visible displacement during windup and actual miss, never a hit/stun",()=>{
- const {game,g,p}=setup("warden","runner",["perfectDeception"]);assert(beginAttack(g));
- observeDeception(game,g,see);p.x+=.35;observeDeception(game,g,see);
- assert.equal(deceptionMissMultiplier(g,"miss"),.7);assert.equal(deceptionMissMultiplier(g,"miss"),1);
- tickMalphasMinor(g,19);g.attack=null;assert(beginAttack(g));observeDeception(game,g,see);p.x-=.35;observeDeception(game,g,see);assert.equal(deceptionMissMultiplier(g,"miss"),1);
- tickMalphasMinor(g,1);g.attack=null;assert(beginAttack(g));observeDeception(game,g,see);p.x+=.35;observeDeception(game,g,see);assert.equal(deceptionMissMultiplier(g,"hit"),1);
- g.attack=null;assert(beginAttack(g));observeDeception(game,g,see);p.x+=1;observeDeception(game,g,dark);assert.equal(deceptionMissMultiplier(g,"miss"),1);
+test("perfect deception requires genuine visible mobility displacement during windup, miss only, no repeat before cooldown",()=>{
+ const {game,g,p}=setup("warden","raven",["perfectDeception"]);assert(beginAttack(g));
+ const dodge=(visible=see)=>{
+   const b=beforePriceMovement(game,p,[g],visible);p.animation={kind:"ravenDodge"};p.x+=.32;
+   afterPriceMovement(game,p,b,visible);
+ };
+ // Ordinary visible walking does not qualify even when a true swing misses.
+ const ordinary=beforePriceMovement(game,p,[g],see);p.x+=.35;afterPriceMovement(game,p,ordinary,see);
+ assert.equal(deceptionMissMultiplier(g,"miss"),1);
+ g.attack=null;assert(beginAttack(g));dodge();assert.equal(deceptionMissMultiplier(g,"miss"),.7);assert.equal(deceptionMissMultiplier(g,"miss"),1);
+ tickMalphasMinor(g,19);g.attack=null;assert(beginAttack(g));dodge();assert.equal(deceptionMissMultiplier(g,"miss"),1);
+ tickMalphasMinor(g,1);g.attack=null;assert(beginAttack(g));dodge();assert.equal(deceptionMissMultiplier(g,"hit"),1);
+ g.attack=null;assert(beginAttack(g));dodge(dark);assert.equal(deceptionMissMultiplier(g,"miss"),1);
+});
+test("actual ordinary walking during Malphas held windup then real miss never gives the perk",()=>{
+ const {game,g,p,tap,tick}=setup("malphas","runner",["perfectDeception"]);
+ tap("start");tick({},.5,{yaw:-Math.PI,forward:1});
+ assert(p.z-g.z>3);tap("release");tick({},.35);
+ assert.equal(p.lives,2);assert.equal(g.attack?.outcome,"miss");assert.equal(g.attack.duration,1.8);
+ assert.equal(stateFor(game,0).hunterMinor,null);
+});
+test("real boosted Runner and Guard mobility observed during hold qualify, not ordinary movement",()=>{
+ for(const role of ["runner","guard"]){
+   const {g,p,tap,tick}=setup("malphas",role,["perfectDeception"]);
+   tap("start");tick({},.05);tick({},.35,{yaw:-Math.PI,forward:1,skill:true});tick({},.1);
+   tap("release");tick({},.35);assert.equal(p.lives,2);assert.equal(g.attack?.outcome,"miss");assert(Math.abs(g.attack.duration-1.26)<1e-8,role);
+ }
+});
+test("actual witnessed Kairos rewind during held windup qualifies without exposing its anchor",()=>{
+ const {game,g,p,tap,tick}=setup("malphas","kairos",["perfectDeception"]);
+ p.z=g.z+3.6;
+ tick({},.025,{skill:true});tick({},.5,{yaw:0,forward:1});
+ assert(p.z-g.z<2.2);tap("start");tick({},.25);tick({},.025,{skill:true});assert.equal(p.rewindSeq,1);
+ tap("release");tick({},.35);
+ assert.equal(p.lives,2);assert.equal(g.attack?.outcome,"miss");assert(Math.abs(g.attack.duration-1.26)<1e-8);
+ assert.equal(stateFor(game,1).hunterMinor,undefined);
 });
 test("price of escape actual Raven dodge marks frozen last visible silhouette, not live movement or another viewer",()=>{
  const {game,g,p,tick}=setup("warden","raven",["priceOfEscape"]);
@@ -110,4 +139,15 @@ test("Price of Escape detects a boosted Runner over multiple real slices and phy
    const marker=stateFor(game,0).hunterMinor?.silhouette;assert(marker,role);
    assert(marker.remaining>2.3&&marker.remaining<=2.5);
  }
+});
+test("no qualifying displacement crosses an unobserved gap in a real mobility episode",()=>{
+ const {game,g,p}=setup("warden","raven",["perfectDeception"]);
+ assert(beginAttack(g));p.animation={kind:"ravenDodge"};
+ let b=beforePriceMovement(game,p,[g],see);p.x+=.1;afterPriceMovement(game,p,b,see);
+ // Hidden locomotion and reappearance cannot be added to the earlier
+ // visible samples even if the same skill episode is still animating.
+ b=beforePriceMovement(game,p,[g],dark);p.x+=1;afterPriceMovement(game,p,b,dark);
+ b=beforePriceMovement(game,p,[g],dark);p.x+=.05;afterPriceMovement(game,p,b,see);
+ b=beforePriceMovement(game,p,[g],see);p.x+=.05;afterPriceMovement(game,p,b,see);
+ assert.equal(deceptionMissMultiplier(g,"miss"),1);
 });

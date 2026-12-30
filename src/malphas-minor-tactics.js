@@ -20,22 +20,16 @@ export function tickMalphasMinor(g,dt){
  if(g.stun||g.frozen||g.delay){delete s.deception;delete s.patience;}
  if(s.silhouette&&!same(g,s.silhouette))delete s.silhouette;
 }
-// Real consecutive visible position samples during a genuine windup.
-// Direction changes alone or an actor wiggling within tiny collision
-// tolerance cannot create movement evidence.
+// An episode is opened only by the host's actual windup. Mobility
+// evidence is collected around the survivor's real legal movement step,
+// below; merely moving a visible ordinary walker cannot arm the perk.
 export function observeDeception(game,g,visible){
  if(!hasMinor(g,"perfectDeception")||!usable(g))return;
  const s=get(g),key=episode(g);
  if(s.deception?.key!==key)s.deception={key,seen:new Map(),qualified:false};
- if(!key||!(g.malphasCharge||g.attack?.phase==="windup")||s.deceptionCD>EPS)return;
- const d=s.deception;
- for(const p of Object.values(game.players)){
-   if(!visibleNear(g,p,visible,4)){d.seen.delete(p);continue;}
-   const q=at(p),old=d.seen.get(p);
-   if(!old||!same(old,q)){d.seen.set(p,q);continue;}
-   if(gap(old,q)>=.24){d.qualified=true;}
- }
 }
+const deceptionReady=g=>hasMinor(g,"perfectDeception")&&usable(g)&&
+ !!(g.malphasCharge||g.attack?.phase==="windup")&&get(g).deceptionCD<=EPS;
 export function deceptionMissMultiplier(g,outcome){
  const s=state.get(g),d=s?.deception;
  if(!d)return 1;
@@ -48,8 +42,19 @@ export function deceptionMissMultiplier(g,outcome){
 // the static position that was genuinely seen.
 export function beforePriceMovement(game,p,hunters,visible){
  const owners=hunters.filter(g=>hasMinor(g,"priceOfEscape"));
- if(!owners.length||!active(p)||!["raven","guard","runner","kairos"].includes(p.job))return null;
+ const deceivers=hunters.filter(deceptionReady);
+ if(!owners.length&&!deceivers.length)return null;
+ if(!active(p)||!["raven","guard","runner","kairos"].includes(p.job)){
+   for(const g of owners)get(g).priceEvidence.delete(p);
+   for(const g of deceivers)get(g).deception?.seen.delete(p);
+   return null;
+ }
+ // Capture the genuine host windup key and visibility BEFORE the
+ // survivor moves; a later attack, hidden actor or unrelated skill cannot
+ // retroactively earn evidence for a different swing.
+ for(const g of deceivers)observeDeception(game,g,visible);
  return {point:at(p),observed:new Set(owners.filter(g=>visibleNear(g,p,visible,6))),owners,
+   deceivers:deceivers.map(g=>({g,windup:episode(g),seen:visibleNear(g,p,visible,4)})),
    animation:p.animation,guard:p.guardDash,guardUses:p.guardUses||0,rewind:p.rewindSeq||0,power:p.power||0};
 }
 function movementEpisode(p,b){
@@ -70,6 +75,24 @@ function movementEpisode(p,b){
 export function afterPriceMovement(game,p,b,visible){
  if(!b)return;
  const key=movementEpisode(p,b),q=at(p);
+ for(const {g,windup,seen} of b.deceivers||[]){
+   const d=get(g).deception;
+   if(!d||d.qualified||!deceptionReady(g)||d.key!==windup||episode(g)!==windup)continue;
+   const end=visibleNear(g,p,visible,4);
+   // Runner must actually be using boosted walking, not crouch movement
+   // in the background while its activation timer happens to be active.
+   const mobility=key&&!(p.job==="runner"&&p.crouch);
+   if(!mobility||!seen&&!end){d.seen.delete(p);continue;}
+   let evidence=d.seen.get(p);
+   if(!seen||evidence?.key!==key){evidence={key,origin:seen?b.point:q};d.seen.set(p,evidence);}
+   // Require genuinely observed net displacement in the SAME movement
+   // skill episode. An observed Kairos rewind (actual host sequence change)
+   // can leave the floor at the instant of the visible departure; retain
+   // no hidden destination or actor coordinates in any recipient frame.
+   const rewind=p.job==="kairos"&&(p.rewindSeq||0)!==b.rewind&&seen;
+   if((seen&&end||rewind)&&(!same(evidence.origin,q)||gap(evidence.origin,q)>=.24))d.qualified=true;
+   if(!end)d.seen.delete(p);
+ }
  for(const g of b.owners){
    const s=get(g);
    if(!key||!usable(g)){s.priceEvidence.delete(p);continue;}
@@ -77,7 +100,7 @@ export function afterPriceMovement(game,p,b,visible){
    const end=visibleNear(g,p,visible,6),start=b.observed.has(g),last=end?q:start?b.point:null;
    if(!last){s.priceEvidence.delete(p);continue;}
    let evidence=s.priceEvidence.get(p);
-   if(evidence?.key!==key){evidence={key,origin:start?b.point:q};s.priceEvidence.set(p,evidence);}
+   if(!start||evidence?.key!==key){evidence={key,origin:start?b.point:q};s.priceEvidence.set(p,evidence);}
    // Aggregate NET displacement within the witnessed skill episode. A
    // 25ms boosted Runner step is only .114m; several steps can qualify,
    // while jitter, collision oscillation and activation in place cannot.
