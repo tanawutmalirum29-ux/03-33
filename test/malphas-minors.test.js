@@ -102,3 +102,12 @@ test("actual hospital movement sustains a real same-player chase over 20s and re
  assert(first>=20&&first<20.1,first+"");
  assert(Math.abs(g.recharge-2.75625)<1e-5);assert.equal(p.lives,2);
 });
+test("Price of Escape detects a boosted Runner over multiple real slices and physical Guard dash",()=>{
+ for(const role of ["runner","guard"]){
+   const {game,g,p,tick}=setup("warden",role,["priceOfEscape"]);
+   const before={x:p.x,z:p.z};tick({},.10,{yaw:-Math.PI,forward:1,skill:true});
+   assert(Math.hypot(p.x-before.x,p.z-before.z)>.14);
+   const marker=stateFor(game,0).hunterMinor?.silhouette;assert(marker,role);
+   assert(marker.remaining>2.3&&marker.remaining<=2.5);
+ }
+});

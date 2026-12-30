@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {newGame,step,stateFor,snapshotBatch} from "../src/game.js";
 import {MALPHAS,malphasBindPreview,placeMalphasBind,malphasMarksFor,applyMalphasMarks,tickMalphasMarks} from "../src/malphas.js";
 import {attackRules} from "../src/ghost-combat.js";
-import {RAVEN,ravenView} from "../src/raven.js";
+import {RAVEN,ravenView,ravenDodgeLane} from "../src/raven.js";
 import {stunGhost} from "../src/abilities.js";
 import {sanitizeRemoteInput} from "../src/online.js";
 import {mergeMalphasActions} from "../src/malphas-input.js";
@@ -82,4 +82,19 @@ test("distinct articulated model with finite charged and release poses",()=>{
   poseGhost(model,{type:"malphas",active:true,...state},.025,.2);model.updateMatrixWorld(true);
   model.traverse(n=>assert(n.matrixWorld.elements.every(Number.isFinite)));
  }
+});
+test("Soul Bind slows Raven's ordinary walk without removing or shortening a valid dodge",()=>{
+ const {game,g,p,tap,tick}=fixture("dorm",true);
+ const mark=malphasBindPreview(game,g,0,-.5);assert(mark);Object.assign(p,mark);
+ tap("bind",-Math.PI,-.5);tick();assert.equal(p.malphasSlow,2);
+ const z=p.z;close(ravenDodgeLane(game,p,0,1),RAVEN.distance);tick({},.25,{yaw:-Math.PI,forward:1,skill:true});
+ close(p.z-z,RAVEN.distance);assert.equal(p.lives,2);assert.equal(ravenView(game,p).own.charges,1);
+ assert(p.malphasSlow>0,"movement skill does not cancel the slow or gain extra charge");
+});
+test("a disconnected remote hold is cancelled; no delayed release or hidden damage",()=>{
+ const {game,g,p,tap,tick,command}=fixture("dorm",false,true);
+ tap("start");tick({},.25);const release=command("release");
+ step(game,{0:{...idle},2:{...idle}},.025);
+ assert(!g.malphasCharge);assert.equal(g.malphasChargeCooldown,12);
+ tick({malphasActions:[release]},.4);assert.equal(p.lives,2);assert.equal(g.attackSeq,0);
 });

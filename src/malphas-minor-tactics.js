@@ -4,7 +4,7 @@
 import {hasMinor} from "./minor-perks.js";
 import {photoDimension,samePhotoDimension} from "./world-dimension.js";
 const state=new WeakMap(),runnerEpisodes=new WeakMap(),EPS=1e-8;
-const get=g=>{if(!state.has(g))state.set(g,{deceptionCD:0,priceCD:0,patienceCD:0,priceEpisodes:new WeakMap()});return state.get(g);};
+const get=g=>{if(!state.has(g))state.set(g,{deceptionCD:0,priceCD:0,patienceCD:0,priceEpisodes:new WeakMap(),priceEvidence:new WeakMap()});return state.get(g);};
 const at=p=>({x:p.x,z:p.z,floor:p.floor,yaw:p.yaw||0,worldId:photoDimension(p),...(p.v2?{v2:true}:{})});
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const same=(a,b)=>a.floor===b.floor&&samePhotoDimension(a,b);
@@ -70,12 +70,19 @@ function movementEpisode(p,b){
 export function afterPriceMovement(game,p,b,visible){
  if(!b)return;
  const key=movementEpisode(p,b),q=at(p);
- if(!key||same(b.point,q)&&gap(b.point,q)<.14)return;
  for(const g of b.owners){
-   if(!usable(g))continue;
-   const end=visibleNear(g,p,visible,6),last=end?q:b.observed.has(g)?b.point:null;
-   if(!last)continue;
-   const s=get(g);if(s.priceEpisodes.get(p)===key)continue;s.priceEpisodes.set(p,key);
+   const s=get(g);
+   if(!key||!usable(g)){s.priceEvidence.delete(p);continue;}
+   if(s.priceEpisodes.get(p)===key)continue;
+   const end=visibleNear(g,p,visible,6),start=b.observed.has(g),last=end?q:start?b.point:null;
+   if(!last){s.priceEvidence.delete(p);continue;}
+   let evidence=s.priceEvidence.get(p);
+   if(evidence?.key!==key){evidence={key,origin:start?b.point:q};s.priceEvidence.set(p,evidence);}
+   // Aggregate NET displacement within the witnessed skill episode. A
+   // 25ms boosted Runner step is only .114m; several steps can qualify,
+   // while jitter, collision oscillation and activation in place cannot.
+   if(same(evidence.origin,q)&&gap(evidence.origin,q)<.14){if(!end)s.priceEvidence.delete(p);continue;}
+   s.priceEvidence.delete(p);s.priceEpisodes.set(p,key);
    if(s.priceCD>EPS)continue;
    // Deliberately copy authored geometry only. The silhouette has no
    // identity, velocity, current floor or follow link to the survivor.
