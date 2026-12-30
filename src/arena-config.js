@@ -28,13 +28,16 @@ export function arenaOptions(input={}){
     const key=team+"Level";
     config[key]=Object.hasOwn(botLevels,input?.[key])?input[key]:"expert";
     config[countKey(team)]=Number.isInteger(n)?Math.min(arenaLimits[team],Math.max(1,n)):foe?1:4;
+  }
+  for(const team of ["survivors","hunters"]){
+    const foe=team==="hunters";
     config[team]=defaults[team].map(([defaultRole,defaultPerk],i)=>{
       const seat=input?.[team]?.[i];
       let role=Object.hasOwn(foe?ghosts:jobs,seat?.role)?seat.role:defaultRole;
       // The photo world belongs to one Osman per round.
       if(foe&&i===1&&role==="osman"&&input.hunters[0]?.role==="osman")role=defaultRole;
       const allowed=arenaPerks(team,role);
-      const context=foe?{map:config.map,scope:resolveScope(config.mapScope,config.survivorCount),survivors:config.survivorCount,hunters:config.hunterCount,level:config.huntersLevel}:{};
+      const context={map:config.map,scope:resolveScope(config.mapScope,config.survivorCount),survivors:config.survivorCount,hunters:config.hunterCount,level:config[team+"Level"]};
       const perk=[seat?.perk,recommendedBotPerk(team,role,context),defaultPerk,allowed[0]].find(id=>allowed.includes(id));
       const minorPerks=normalizeMinorPerks(team,seat?.minorPerks);
       return {role,perk,...(Array.isArray(seat?.minorPerks)?{minorPerks}:{})};

@@ -55,3 +55,20 @@ test("lobby auto perk is the verified context choice only for the actual one-hun
  room.difficulty="hard";room.mapScope="full";assert.equal(roundHunters(room).ghostPerk,"silent");
  room.mapScope="auto";assert(addGhostBot(room,0,9));assert.equal(roundHunters(room).ghostPerk,"silent");
 });
+test("Expert electrician chooses actual Hope only in Dorm Standard 4v1, with explicit choices untouched",async()=>{
+ const ctx={map:"dorm",scope:"standard",survivors:4,hunters:1};
+ assert.equal(botRandomPerk("survivors","electrician","expert",ctx),"hope");
+ assert.equal(botRandomPerk("survivors","electrician","hard",ctx),"quiet");
+ for(const altered of [{...ctx,map:"hospital"},{...ctx,scope:"full"},{...ctx,survivors:3},{...ctx,hunters:2}])
+  assert.equal(botRandomPerk("survivors","electrician","expert",altered),"quiet");
+ const arena={map:"dorm",survivorCount:4,hunterCount:1,survivorsLevel:"expert",survivors:[{role:"electrician"}]};
+ assert.equal(arenaOptions(arena).survivors[0].perk,"hope");
+ assert.equal(arenaOptions({...arena,survivors:[{role:"electrician",perk:"quiet"}]}).survivors[0].perk,"quiet");
+ const opts={map:"dorm",dormV2:true,mapScope:"auto",difficulty:"hard",survivorsLevel:"expert",careers:{0:"electrician",1:"electrician",2:"electrician"},botSlots:[0,2],humanPerks:{0:"random",1:"quiet",2:"quiet"}};
+ const game=newGame([0,1,2,3],opts);assert.equal(game.players[0].perk,"hope");assert.equal(game.players[1].perk,"quiet");assert.equal(game.players[2].perk,"quiet");
+ const {createRoom,syncMembers,addBot,addGhostBot,chooseBotCareer,humanCount,resolveHumanPerks}=await import("../src/room.js");
+ const room=createRoom("expert","host","dorm");syncMembers(room,[1,2]);
+ assert(addBot(room));assert.equal(humanCount(room),4);assert(addGhostBot(room));const slot=room.botSlots[0];
+ assert(chooseBotCareer(room,0,slot,"electrician"));assert.equal(resolveHumanPerks(room)[slot],"hope");
+ room.mapScope="full";assert.equal(resolveHumanPerks(room)[slot],"quiet");
+});

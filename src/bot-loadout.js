@@ -12,5 +12,9 @@ function hospitalChoice(side,role,context){
  if(role==="shadow"&&context.level==="expert")return "fear";
  return null;
 }
-export const recommendedBotPerk=(side,role,context={})=>hospitalChoice(side,role,context)??(side==="hunters"?hunter:survivor)[role]??(side==="hunters"?"hearing":"adrenaline");
+function dormChoice(side,role,context){
+ if(side==="survivors"&&role==="electrician"&&context?.map==="dorm"&&context.scope==="standard"&&context.survivors===4&&context.hunters===1&&context.level==="expert")return "hope";
+ return null;
+}
+export const recommendedBotPerk=(side,role,context={})=>dormChoice(side,role,context)??hospitalChoice(side,role,context)??(side==="hunters"?hunter:survivor)[role]??(side==="hunters"?"hearing":"adrenaline");
 export const botRandomPerk=(side,role,level,context={})=>hospitalChoice(side,role,{...context,level})??(level==="expert"||level==="hard"?recommendedBotPerk(side,role,{...context,level}):"random");

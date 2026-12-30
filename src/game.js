@@ -124,11 +124,12 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
     if (slot !== ghostSlot && slot!==secondGhost?.slot)
       players[slot] = createSurvivorRecord(slot,{job:careers[slot],name:names[slot],bot:bots.has(Number(slot))});
   }
+  const survivorPerkContext={map:dormV2||map==="hospital"?map:null,scope:dormV2||map==="hospital"?resolveScope(mapScope,Object.keys(players).length):null,survivors:Object.keys(players).length,hunters:secondGhost?2:1};
   // No loadout is synthesized for legacy callers. The lobby/practice will
   // pass explicit choices for the new tactical round.
   for(const [slot,p] of Object.entries(players)){
     const requested=humanPerks?.[slot];
-    const selected=p.bot&&requested==="random"?botRandomPerk("survivors",p.job,survivorsLevel):requested;
+    const selected=p.bot&&requested==="random"?botRandomPerk("survivors",p.job,survivorsLevel,survivorPerkContext):requested;
     const id=resolveHumanPerk(selected,jobs[p.job])||(typeof selected==="string"&&selected?"composure":null);
     if(id)p.perk=id;
     applyMinorPerks(p,humanMinorPerks?.[slot]);

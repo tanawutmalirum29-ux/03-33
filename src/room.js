@@ -173,9 +173,10 @@ export function resolveHumanMinorPerks(room){
   return Object.fromEntries(humans(room).filter(id=>id!==null).map(id=>[id,isBotSeat(room,id)?recommendedMinorPerks("survivors",room.careers[id]):normalizeMinorPerks("survivors",room.humanMinorPerks?.[id])]));
 }
 export function resolveHumanPerks(room,random=Math.random){
-  const choices={};
+  const choices={},count=humanCount(room),map=room.map??(room.dormV2?"dorm":null);
+  const context={map,scope:map?resolveScope(room.mapScope??"auto",count):null,survivors:count,hunters:ghostCards(room).filter(ghostPresent).length};
   for(const slot of humans(room))if(slot!==null)
-    choices[slot]=resolveHumanPerk(isBotSeat(room,slot)?botRandomPerk("survivors",room.careers[slot],room.difficulty):room.humanPerks?.[slot]||"composure",jobs[room.careers[slot]],random)||"composure";
+    choices[slot]=resolveHumanPerk(isBotSeat(room,slot)?botRandomPerk("survivors",room.careers[slot],room.difficulty,context):room.humanPerks?.[slot]||"composure",jobs[room.careers[slot]],random)||"composure";
   return choices;
 }
 export function roomFor(room,slot){
