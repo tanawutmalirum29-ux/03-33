@@ -281,6 +281,39 @@ export function nextTurn(game,p,to){
       if(clear)entry.path.shift();
     }
   }
+  // In the measured Vesper patrol, the baked nearest grid cell was
+  // just across a still-immune diagonal Roman wall. The host kept
+  // rejecting that tiny movement until the wall became breakable.
+  // A hunter can see a nearby barrier and walk around its physical
+  // footprint instead; never ignore collision, immunity or vault time.
+  if(p===game.ghost&&p.type==="shadow"&&p.slot===null&&p.difficulty==="expert"&&
+     game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players??{}).length===4){
+    const step=entry.path[0];
+    if(step?.floor===p.floor){
+      for(const w of game.romanWalls||[]){
+        if(w.pallet||w.floor!==p.floor)continue;
+        const here=wallProjection(w,p.x,p.z),d=length(p,step);
+        if(!here||here.distance>1.35||d<.025||!dormSight(game,p,{x:here.x,z:here.z,floor:p.floor}))continue;
+        const n=Math.ceil(Math.min(d,.65)/.055);
+        const obstructs=Array.from({length:n},(_,i)=>{
+          const f=Math.min(d,.65)*(i+1)/(n*d);
+          return romanWallBlocked({romanWalls:[w]},p.x+(step.x-p.x)*f,p.z+(step.z-p.z)*f,p.floor,.24);
+        }).some(Boolean);
+        if(!obstructs)continue;
+        const detour=dormRoute(game,p,to,w);
+        while(detour.length&&detour[0].floor===p.floor&&length(p,detour[0])<.09)detour.shift();
+        const at=detour[0];
+        if(!at||at.floor!==p.floor||length(p,at)<.025)continue;
+        const travel=length(p,at),checks=Math.ceil(travel/.06);
+        if(!Array.from({length:checks},(_,i)=>{
+          const f=(i+1)/checks,x=p.x+(at.x-p.x)*f,z=p.z+(at.z-p.z)*f;
+          return dormClear(game,x,z,p.floor,.25);
+        }).every(Boolean))continue;
+        entry.path=detour;
+        break;
+      }
+    }
+  }
   const step=entry.path[0];
   // During evacuation, a static grid point may lie inside a dynamic low
   // barricade. Only when the current leg is physically blocked and the
