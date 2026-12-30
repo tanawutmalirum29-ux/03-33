@@ -31,7 +31,7 @@ import {palletBoundary} from "./pallet.js";
 import {hunterLens,rememberHunterView} from "./player-camera.js";
 import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
-import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,botBreakVisiblePallet,botBreakObstructingRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
+import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,botBreakVisiblePallet,botBreakObstructingRomanWall,botBreakObstructingPallet,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent,shadowBotEnter,shadowBotTravelEnter,shadowBotTravelAllowed,shadowBotNeedsTravelRoute} from "./shadow-skill.js";
 import {shadowStrike,selectPursuitTarget,swingBearing,botWantsVisibleGolden,counterStep,rememberSwing} from "./bot-pursuit.js";
@@ -1021,6 +1021,19 @@ function haunt(game, inputs, dt) {
       const walk=dormHunt(game,team,dt,speed,osmanGoal?.point);
       if(g.type==="shadow"&&!team.some(([,p])=>ghostCanSee(g,p,game))&&shadowBotTravelEnter(game,g,walk.routeStep,speed))return;
       g.yaw=walk.yaw+Math.PI;
+      // Expert Vesper can be blocked by the end of a lowered board
+      // without facing the board's nearest interaction point. Turn and
+      // break only when the actual local route intersects the settled
+      // rectangular deck, using the same player interaction and timing.
+      if(g.type==="shadow"&&levelRank===3&&game.dorm.profileId==="standard"&&!game.partner&&
+         Object.keys(game.players).length===4){
+        const board=botBreakObstructingPallet(game,g,walk);
+        if(board?.breaking)return;
+        if(board?.approach){
+          const at=board.approach,d=distance(g,at),yaw=Math.atan2(g.x-at.x,g.z-at.z);
+          g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*speed)),right:0},dt);return;
+        }
+      }
       if(g.type==="blackout"&&levelRank===3&&game.dorm.profileId==="standard"&&!game.partner&&
         Object.keys(game.players).length===4&&botBreakObstructingRomanWall(game,g,walk))return;
       move(game,g,walk,dt);

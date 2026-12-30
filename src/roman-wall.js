@@ -409,14 +409,16 @@ export function botBreakVisiblePallet(game,g,visible){
 // If the next actual navigation leg is obstructed by a nearby Roman wall,
 // turn to its visible face and use the unchanged break action. The route
 // probe is local, not knowledge of a hidden opponent or collision bypass.
-export function botBreakObstructingRomanWall(game,g,walk){
+export function botBreakObstructingRomanWall(game,g,walk){return !!botBreakObstructingWall(game,g,walk,false);}
+export function botBreakObstructingPallet(game,g,walk){return botBreakObstructingWall(game,g,walk,true);}
+function botBreakObstructingWall(game,g,walk,pallet){
  if(!actorFree(g)||g.job||g.slot!==null||game.result||!walk?.routeStep||walk.routeStep.floor!==g.floor||!(walk.forward>0))return false;
  const step=walk.routeStep,d=Math.hypot(step.x-g.x,step.z-g.z);
  if(d<.025)return false;
  const distance=Math.min(d,.65),n=Math.ceil(distance/.055);
- const candidates=[];
+ const candidates=[],blockedPallets=[];
  for(const w of game.romanWalls||[]){
-   if(w.pallet||w.floor!==g.floor||romanBreakRemaining(game,w)>EPS)continue;
+   if(!!w.pallet!==pallet||w.floor!==g.floor||romanBreakRemaining(game,w)>EPS)continue;
    const q=wallProjection(w,g.x,g.z);if(!q||q.distance>R.reach)continue;
    let blocked=false;
    for(let i=1;i<=n;i++){
@@ -426,12 +428,28 @@ export function botBreakObstructingRomanWall(game,g,walk){
    if(!blocked)continue;
    const yaw=Math.atan2(q.x-g.x,q.z-g.z);
    if(nearestBreak(game,g,yaw)?.id===w.id)candidates.push({w,q,yaw});
+   else if(pallet)blockedPallets.push({w,q});
  }
  candidates.sort((a,b)=>a.q.distance-b.q.distance);
  for(const {w,yaw} of candidates){
   const old=g.yaw;g.yaw=yaw;
-  if(beginRomanBreak(game,g,w.id))return true;
+  if(beginRomanBreak(game,g,w.id))return {breaking:true};
   g.yaw=old;
+ }
+ // At a jamb the closest endpoint can be hidden by the actual shell.
+ // Walk only toward a nearby reachable face where the legal break
+ // interaction would be visible/reachable, without peeking at actors.
+ for(const {w,q} of blockedPallets){
+   const sign=Math.sign(q.side),faces=[];
+   for(const t of [.35,q.length/2,q.length-.35])for(const offset of [.78,.9,1.05]){
+     const at=mapPoint(game,w.ax+q.ux*t+q.nx*sign*offset,w.az+q.uz*t+q.nz*sign*offset,w.floor);
+     if(Math.hypot(g.x-at.x,g.z-at.z)<.08||!clearPath(game,g,at))continue;
+     const b=wallProjection(w,at.x,at.z),bearing=Math.atan2(b.x-at.x,b.z-at.z);
+     if(!approach(game,{...g,...at},w,bearing))continue;
+     faces.push(at);
+   }
+   faces.sort((a,b)=>Math.hypot(g.x-a.x,g.z-a.z)-Math.hypot(g.x-b.x,g.z-b.z));
+   if(faces.length)return {approach:faces[0],id:w.id};
  }
  return false;
 }
