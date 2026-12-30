@@ -1,4 +1,5 @@
 import {botDefensiveBeam} from "./bot-defense-budget.js";
+import {cursedDollsFor} from "./cursed-doll.js";
 // Shared survivor policy. The caller supplies only the current visible
 // opponent. Movement, charges, collision and damage still run in game.step.
 import {boost,guardCanStun,GUARD_DASH} from "./abilities.js";
@@ -183,6 +184,40 @@ export function shortEscapeInput(game,p,g){
  const offset=best.a-yaw;
  return {yaw:keepLight?yaw:best.a,pitch:0,forward:keepLight?Math.cos(offset):1,right:keepLight?-Math.sin(offset):0,light:keepLight,skill:p.job==="runner"&&!p.recharge};
 }
+// Read the same visible countdown shown on Lilith's prop. The location
+// becomes a near-future threat only while the prop actually warns; never
+// consult a hidden doll or its owner's private proximity signal.
+export function avoidVisibleDollSwap(game,p,input){
+ if(!input||survivorLevel(game).rank!==3||game.partner||Object.keys(game.players).length!==4||
+    game.hospital?.profileId!=="standard"||game.ghost?.type!=="cursedDoll"||
+    p.shield||p.hidden||p.downed||p.transit||p.vault||p.guardDash||p.firstAidPose||
+    input.ward||typeof input.use==="string"&&input.use.startsWith("vault:")||input.photoProtect)return input;
+ if(hunters(game).some(h=>h.active&&!h.stun&&!h.frozen&&!h.delay&&!isCloaked(h)&&samePhotoDimension(h,p)&&distance(p,h)<5.4&&sight(p,h,game)))return input;
+ const d=cursedDollsFor(game,p).filter(d=>d.swapRemaining>0&&d.floor===p.floor&&distance(p,d)<=5).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+ if(!d)return input;
+ const gap=distance(p,d),speed=HUMAN_WALK*boost(p),look=Math.min(.75,d.swapRemaining+.15),reach=speed*look;
+ // Do not abandon an already safe trajectory or a remote work action.
+ const f=input.forward||0,r=input.right||0,y=input.yaw??p.yaw,n=Math.max(1,Math.hypot(f,r));
+ const dx=(-Math.sin(y)*f+Math.cos(y)*r)*reach/n,dz=(-Math.cos(y)*f-Math.sin(y)*r)*reach/n;
+ const target={...p,x:p.x+dx,z:p.z+dz};
+ if(gap>3&&distance(target,d)>=gap-.2)return input;
+ if(gap>2.5&&Math.hypot(f,r)<.08)return input;
+ if(distance(target,d)>gap+.6&&lane(game,p,Math.atan2(-dx,-dz),Math.hypot(dx,dz))>=Math.hypot(dx,dz)-.1)return input;
+ const away=Math.atan2(d.x-p.x,d.z-p.z);
+ let best;
+ for(const offset of [0,.42,-.42,.84,-.84,1.25,-1.25]){
+  const a=away+offset,room=lane(game,p,a,reach);
+  if(room<.55)continue;
+  const q={...p,x:p.x-Math.sin(a)*room,z:p.z-Math.cos(a)*room};
+  const separation=distance(q,d)-gap;
+  if(separation<.35)continue;
+  const value=separation+(!sight(q,d,game)?.55:0)+.10*room;
+  if(!best||value>best.value)best={a,value};
+ }
+ if(!best)return input;
+ return {yaw:best.a,pitch:0,forward:1,right:0,light:false,skill:p.job==="runner"&&!p.recharge};
+}
+
 // A strike is still live after the windup. Reuse the previous dodge only
 // if the actually selected ordinary movement would enter the visible live
 // attack envelope and the earlier direction safely stays out. Otherwise

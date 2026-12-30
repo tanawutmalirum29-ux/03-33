@@ -3,7 +3,7 @@ import {windowSealBoundary,tickWindowSealCooldown} from "./window-seal.js";
 import {applyMinorPerks} from "./minor-perks.js";
 import {tickNoxAutoVeil,noxAutoObscured} from "./nox-auto-veil.js";
 import {botRandomPerk} from "./bot-loadout.js";
-import {safeStrikeFollowthrough} from "./arena-tactics.js";
+import {safeStrikeFollowthrough,avoidVisibleDollSwap} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
 import {pressKairos,tickKairos,cancelKairos,resetKairos,kairosBotReady,kairosView} from "./kairos.js";
 import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,walkToOsmanCamera,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
@@ -1248,7 +1248,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
         else if(player.floor===q.floor){const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk)),right:0,light:false};}
       }else if(inside&&!goal?.evade)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0};
     }
-    if(player.bot&&!inside)input=safeStrikeFollowthrough(game,player,input,dt);
+    if(player.bot&&!inside){input=safeStrikeFollowthrough(game,player,input,dt);input=avoidVisibleDollSwap(game,player,input);}
     if(player.job==="engineer"&&!inside){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
     // Movement intent interrupts assistance even when a collider prevents travel.
     // Looking around alone is not movement. Do not start again from a stale tap.
