@@ -136,3 +136,5 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 08:52 ICT: รับ source110 เร่งตรวจผนังโรงพยาบาล; 16,000 rays เทียบเดิมตรง, 180 วิสถานะทุกฟิลด์ตรงหลัง normalize เฉพาะ salt/nonce สุ่มของ session, CPU ลด 14–31% สองครั้ง และเกมเต็ม Standard + Full 2 เกม JSON ตรงทุกฟิลด์. [หลักฐาน](role-candidates-1.1.0/iteration-110-hospital-profile.th.md). ไม่อ้าง FPS จริง, ไม่เปลี่ยนกติกา.
 
 08:53 ICT: source111 นารา Quiet auto Expert Hospital Standard4v1, actual replay2/2 ตรงทุก JSON, [รายงาน](role-candidates-1.1.0/iteration-111-nara-auto-replay.th.md). รวม source110 performance + source111 เป็น source112, focused7/7. ยังไม่รวม main.
+
+09:03 ICT: source112 actual auto Expert 36/36 คน8/12 (66.7%) ผี3/12 (25%); [รายงาน](role-candidates-1.1.0/iteration-112-auto-loadout.th.md). ผลเปลี่ยน 2 JSON จาก source108 ทั้งคู่ Nara เปิร์ก Quiet; อีก34 ตรงเดิม. Unit1752/1753 skip0 build CRC ผ่าน, fail legacy เดิม. เจอต้นเหตุออสมันยืนนิ่งจริง: กลางบันไดไม่มี grid start ขณะเปลี่ยนเป้าประตูเปิด ไม่ใช่ cooldown/กล้อง; [รายละเอียด](role-candidates-1.1.0/iteration-113-osman-gate-trial.th.md). Candidate114 กำลังตรวจ.
