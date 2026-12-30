@@ -1,0 +1,3 @@
+# อีธาน Expert Dorm — ทดลองประสานงานตามสายเชื่อมสาธารณะ
+Candidate149 8b3bfb93bb91d89eaf0d7898660ab0cde218eb60 tree 14f9658cfcb741c9aa26f5d44ac4eb3c8a0151e0 จาก source147. รวมเป้าหมาย idle ของ 148 กับการเลือกงานอื่นที่ปลอดภัยและเดินถึงได้ เมื่อเห็น source active และ target ยังว่างก่อน transfer แรก. ไม่ยกเลิกงานที่เริ่มแล้วหรือรอเฉยโดยไม่มีงานอื่น. 
+ทดสอบจริง group2 และ4 ผล gameplay ตรง baseline ทุกฟิลด์, skill อีธาน 0 ทั้งคู่. Group4 เปลี่ยน link เป็น roofRelay แต่เพื่อนทำเสร็จก่อน transfer เดิม. ไม่รับ เพราะไม่เกิดประโยชน์จริง; ห้ามเพิ่มเครดิตจากการสร้างสายเฉย ๆ. [raw actual matches](iteration-149-engineer-team-trial.tar.gz).

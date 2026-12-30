@@ -13,3 +13,8 @@
 Vesper (shadow) 6 คู่: หนี 3→1, 3→1, 2→3, 3→4, 1→2, 3→1. ชนะ 1→3 แต่เสียผลเสมอหนึ่งและชนะหนึ่งใน holdout; ไม่รับเป็นค่าแนะนำทั่วไป. Osman block0 เสมอ→แพ้ หนี2→3; ไม่รับ. ผู้เล่นยังเลือก minor เองได้.
 
 Source147 runtime 8cdbe9dba51b3d10eda761120a849175507c9c51 tree 7576e478491a53dba23734df6d1175d8c68ddd83. Focused 18/18, build ZIP 1781642 bytes CRC 41 ผ่าน, full unit กำลังรัน. [หลักฐานเกมจริง](iteration-146-147-blood-minor.tar.gz). ยังไม่ถึงเป้ารวมและไม่รวม main.
+
+12:04 ICT: full unit 1772/1773, skip0, 294.137s; failure เดิม test/game.test.js:32 legacy route lost mask2 order310,311,308 water goal0,3.5. ทดสอบ cross-tier source147 จริงอีก 2 เกม:
+- Expert survivors พบ Hard Warden (seed31011): ชนะทีมคน→แพ้ หนี4→0 ตี13→18 คะแนนผู้ล่า2721→5263.
+- Hard/Hard control: ทีมคนชนะ→เสมอ หนี3→2 ตี11→12 คะแนนผู้ล่า2897→3303.
+เป็นผลจาก Hard Warden เก่งขึ้นจริง ไม่ลด Hard เพื่อแต่งเปอร์เซ็นต์ให้ Expert. ต้องปรับกลยุทธ์ Expert survivor ต่อ. ไม่อ้างว่า Expert suite source147 ครบ. [หลักฐาน unit และ cross-tier](iteration-147-unit-cross-tier.tar.gz).
