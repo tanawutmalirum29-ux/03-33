@@ -12,7 +12,7 @@ import { available, activeTask, dormTask,dormPowerMask, complete, done, names, d
 import { advanceBoard, boardFor, press, puzzleView,grantDormLinkPhase,practiceCommitDormPhase } from "./dorm-puzzles.js";
 import { animate } from "./actor-motion.js";
 import { addItem, full, nearbyDrop, itemTypes } from "./inventory.js";
-import { emitNoise, ghostCanSee } from "./hearing.js";
+import { emitNoise, ghostCanSee,pulseQuestWorkSound } from "./hearing.js";
 import { recordListenActivity } from "./listen-perk.js";
 import { hunters,asHunter } from "./hunters.js";
 import {beginExitOpening,exitOpeningState,cancelExitOpening} from "./exit-opening.js";
@@ -198,6 +198,7 @@ export function tickWork(g,p,input,dt,slot){
     const solved=press(g,b,packet.button,packet.gesture,slot);
     if((b.earnedBy?.[slot]||0)>earned)scoreQuestUnit(g,p,scoreId(id,b),phase,b.plan.length);
     if(b.step!==before){
+      pulseQuestWorkSound(g,p,slot);
       b.delay=b.type==="circuit"?.32:.12;
       recordListenActivity(g,p,"repair");
       animate(p,workCue(b.type));

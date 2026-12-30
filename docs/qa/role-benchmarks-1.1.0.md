@@ -113,3 +113,5 @@ source126 รับเฉพาะ Hospital Standard visible Lilith counter. sou
 12:25 ICT: [วิเคราะห์จุดพลาดผู้ล่า 18 เกมจริง source147](role-candidates-1.1.0/iteration-155-hunter-audit.th.md) exact18/18. มอร์แกน Normal ลาดตระเวน653/778 วิ เห็นขณะเดิน20 วิ, ออสมัน Normal ตี3 skill0. ปัญหาหลักค้นหาและเข้าถึง ไม่ใช่ระยะตี. กำลังทดสอบเสียงทำเควส 5 เมตรตามคำสั่งเจ้าของ.
 
 12:28 ICT: source156 Normal Warden Hospital Standard4v1 แนะนำ Hearing + alertEar/bloodhound. 4 คู่ win1→2 draw1 เท่าเดิม หนี10→7 ตี42→55, actual auto4/4 exact, focused21/21, build CRC41 ผ่าน full unit pending. [รายงาน](role-candidates-1.1.0/iteration-152-156-normal-warden.th.md). ไม่รวม main.
+
+12:41 ICT: [source160](role-candidates-1.1.0/iteration-160-requested-features.th.md) เสียงทำเควส 5 ม., เปิร์กหลักพริบตาข้ามหน้าต่าง/ไม้พับระหว่างง้างตี และไม้พับแนวนอนตามภาพที่เจ้าของอนุมัติ. Focused หลักและ final visual80/80 build CRC41 ผ่าน; actual full balance และ full unit pending. Source156 full1772/1773 legacy fail เดิม. ยังไม่รวม main.

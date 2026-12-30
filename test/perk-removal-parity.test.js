@@ -13,7 +13,7 @@ import { addItem } from "../src/inventory.js";
 import { panel, north } from "../src/floor.js";
 
 test("24 perks available, random pools and stale lobby choices exclude retired IDs",()=>{
- assert.equal(Object.keys(PERKS).length,12);assert.equal(Object.keys(HUMAN_PERKS).length,12);
+ assert.equal(Object.keys(PERKS).length,13);assert.equal(Object.keys(HUMAN_PERKS).length,12);
  assert(!Object.hasOwn(PERKS,"machine"));for(const id of ["mechanic","lastchance","endurance","recovery","bond"])assert(!Object.hasOwn(HUMAN_PERKS,id));assert(Object.hasOwn(HUMAN_PERKS,"teamspirit"));
  for(const type of ["warden","doll","blackout","cursedDoll"])for(const rescue of [false,true]){
    const allowed=eligiblePerks(type,rescue);

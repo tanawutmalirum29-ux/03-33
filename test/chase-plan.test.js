@@ -1,3 +1,4 @@
+import {palletSideTilt} from "../src/roman-wall-geometry.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
@@ -221,12 +222,17 @@ test("the sloped deck folds as one piece, fits when stowed and matches its solid
    assert(up.max.y<3.53&&up.min.y>=0&&up.min.y<.1);
    model.userData.sync({remaining:DROP_SECONDS/2});
    assert(Math.abs(hinge.rotation.z)>0&&Math.abs(hinge.rotation.z)<Math.PI/2);
-   assert(deck.rotation.x>0&&deck.rotation.x<PALLET.tilt);
+   assert.equal(deck.rotation.x,0);
+   assert(Math.abs(hinge.rotation.z)>palletSideTilt(w.width));
    model.userData.sync({remaining:0});
    const down=bounds();
-   assert.equal(deck.rotation.x,PALLET.tilt);
+   assert.equal(deck.rotation.x,0);
+   assert(Math.abs(Math.abs(hinge.rotation.z)-palletSideTilt(w.width))<.0001);
    assert(down.min.x<0&&down.max.x>0&&Math.abs(down.max.y-ROMAN_WALL.height)<.001);
-   assert(Math.abs(down.max.z-down.min.z-.9)<.001);
+   // A broad top surface covers the same 90cm physical footprint.
+   assert(Math.abs(down.max.z-down.min.z-PALLET.depth)<.001);
+   const feet=new T.Box3();for(const o of model.children)if(o.isInstancedMesh)feet.expandByObject(o);
+   assert(Math.abs(feet.max.z-feet.min.z-PALLET.depth)<.001);
    assert(down.min.y>=0&&down.min.y<.1);
    model.userData.sync({broken:true});assert(!hinge.visible);
   }

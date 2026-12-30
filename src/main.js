@@ -2273,6 +2273,7 @@ function checkEvents() {
       routeStatus:game.hospital&&!ghost?hospitalRouteStatus(game):[],dormExits:game.dorm&&!ghost?["front","rear","fire"].filter(id=>exitProgress(game,id).open):[]});
     lastAudioState=audioSnapshot(game,actor(),{ghost});
   }
+  if(g.flickerSeq&&g.flickerSeq!==(events.flickerSeq||0)&&(ghost||p&&distance(p,g)<=8&&sight(p,g,game)))sound("flicker");
   if(g.dashSeq&&g.dashSeq!==(events.dashSeq||0)&&(ghost||p&&distance(p,g)<=8&&sight(p,g,game)))sound("dash-warden");
   if(ghost&&g.cloakSeq&&g.cloakSeq!==(events.cloakSeq||0))sound("cloak-blackout");
   const stepCue=!ghost&&(isCloaked(g)?cloakSound(game,p):normalStepCue(game,p));
@@ -2283,6 +2284,7 @@ function checkEvents() {
     const cue=isCloaked(partner)?cloakSound(state,p):normalStepCue(state,p);
     if(cue&&cue.id!==events.otherStep){ghostStep(cue.distance,isCloaked(partner)?.45:1);events.otherStep=cue.id;}
     if(partner.attackSeq&&partner.attackSeq!==events.otherAttack&&distance(p,partner)<=7)sound("windup-"+partner.type);
+    if(partner.flickerSeq&&partner.flickerSeq!==events.otherFlicker&&distance(p,partner)<=8&&sight(p,partner,game))sound("flicker");
     if(partner.dashSeq&&partner.dashSeq!==events.otherDash&&distance(p,partner)<=8&&sight(p,partner,game))sound("dash-warden");
   }
   if((g.attackSeq||0)!==(events.attackSeq||0)&&g.attackSeq){
@@ -2424,10 +2426,10 @@ function checkEvents() {
   }
   const idleMark=ghost?inactivityPresentationMarks(game,ownHunter()).at(-1):null;
   if(idleMark&&idleMark.seq>(events.idleMarkSeq||0)){events.idleMarkSeq=idleMark.seq;notice("พบผู้รอดชีวิตไม่ช่วยงาน · "+questCompletionFloor(idleMark.floor),3000);}
-  events = { osmanRealm:realm,idleWarnSeq:events.idleWarnSeq,idleMarkSeq:events.idleMarkSeq,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked,hitWipe, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  events = { osmanRealm:realm,idleWarnSeq:events.idleWarnSeq,idleMarkSeq:events.idleMarkSeq,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq,otherFlicker:partner?.flickerSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked,hitWipe, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
-    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
+    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,flickerSeq:g.flickerSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }
 
 const soundCards=[...$("soundDirections").children];

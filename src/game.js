@@ -1,3 +1,4 @@
+import {activateFlicker,tryBotFlicker} from "./flicker-perk.js";
 import {tryNoxBotWarp} from "./nox-bot-warp.js";
 import {windowSealBoundary,tickWindowSealCooldown} from "./window-seal.js";
 import {applyMinorPerks} from "./minor-perks.js";
@@ -651,6 +652,11 @@ function haunt(game, inputs, dt) {
     }
     tickAttack(game,dt);
     return;
+  }
+  if(g.perk==="flicker"){
+    const yaw=g.attack?.yaw??(controlled&&Number.isFinite(input?.yaw)?input.yaw+Math.PI:g.yaw);
+    if(controlled&&perk){if(activateFlicker(game,g,yaw)&&!g.attack&&!attack)return;}
+    else if(!controlled)tryBotFlicker(game,g,team);
   }
   const moving=!!input&&Math.hypot(input.forward||0,input.right||0)>.12;
   if(g.type==="osman"&&g.osmanPhoto){
@@ -1405,7 +1411,8 @@ function stepSurvivor(game,inputs,dt,slot,player){
       if(action?.kind==="rescue"){cancelQuestWork(game,player);if(Math.hypot(input.forward||0,input.right||0)>.05)delete player.rescuing;}
       if(player.questPose&&beforeQuest!==player.questPose.phase){
         recordListenActivity(game,player,"repair");
-        emitNoise(game,player,"device",{slot});
+        // Accepted work input produces the bounded questWork cue in the
+        // host checkpoint adapter, not a long-range generic device pulse.
       }
       if(action&&action.kind!=="locked")recordListenActivity(game,player,action.kind);
       notifyDrawerHaunt(game,slot,action);

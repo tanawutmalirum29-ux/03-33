@@ -1,3 +1,4 @@
+import {FLICKER,flickerReady,activateFlicker} from "./flicker-perk.js";
 import {hasMinor} from "./minor-perks.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { traceReady } from "./trace-state.js";
@@ -15,6 +16,7 @@ export const PERKS=Object.freeze({
  trace:{name:"สะกดรอยอาถรรพ์",detail:"กดค้างแล้วลากเล็ง ปล่อยที่เป้าสีทองเพื่อวาร์ป ยกเลิกด้วย ✕ หรือ Esc · เตือนคนในรัศมี 3 ม. ล่วงหน้า 1.5 วิ · คูลดาวน์ 150 วิ",active:true},
  listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 5 วิ กดซ้ำเพื่อยกเลิก · สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · คูลดาวน์ 35 วิ",active:true},
  fear:{name:"กลิ่นความกลัว",detail:"เพิ่มระยะได้ยินเสียงหัวใจและหายใจหวาดกลัว 50% · หัวใจสูงสุด 18 ม. หายใจ 13.5 ม. ผนังลดระยะ"},
+ flicker:{name:"พริบตา",detail:"พุ่งตรงไปข้างหน้าสูงสุด 4 ม. ใช้ระหว่างง้างตีได้ ข้ามช่องหน้าต่างหรือไม้พับได้ ไม่ทะลุกำแพงทึบ · คูลดาวน์ 120 วิ",active:true},
  hopeExtinguished:{name:"ความหวังดับสูญ",detail:"เมื่อภารกิจหลักครบและเข้าสู่ช่วงเตรียมเปิดทางหนี ดวงตาแดง การโจมตีจริงเสีย 2 หัวใจจนจบรอบ · ยังช่วยเหลือและสตั้นได้ตามปกติ"},
 });
 export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout","shadow"].includes(type)));
@@ -25,13 +27,14 @@ export function resolvePerk(id,type,rescue,random=Math.random){
 export const GOLD_COOLDOWN=45;
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
 export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!hunterSkillLocked(g)&&!g.traceAiming&&!g.traceChannel&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
- (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash&&!g.shadowActive&&!g.shadowReform)&&(g.perk!=="trace"||traceReady(g));
+ (g.perk!=="flicker"||flickerReady(g))&&(g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash&&!g.shadowActive&&!g.shadowReform)&&(g.perk!=="trace"||traceReady(g));
 // A second explicit tap is allowed during a listen even when the last charge is spent.
 export const perkActionReady=g=>listening(g)||perkReady(g);
 export function activatePerk(g,game){
  if(listening(g)){cancelListen(g);return true;}
  if(!perkReady(g))return false;
  if(g.perk==="listen")return startListen(game);
+ if(g.perk==="flicker")return activateFlicker(game,g);
  if(g.perk==="trace")return false; // hold/release is a separate host protocol
  g.goldTime=5;g.perkRecharge=GOLD_COOLDOWN;return true;
 }
@@ -63,7 +66,7 @@ export function publicGhost(g){
  const {perk,minorPerks,windowSealCooldown,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,traceAiming,traceToken,traceChannel,traceStations,traceOutcome,skillLock,...visible}=g;
  // Fear/heart events are host-internal tracking information. Survivors
  // need only their shared meter, never another actor's directional cues.
- const privateCue=q=>q?.kind==="heartbeat"||q?.kind==="fear";
+ const privateCue=q=>q?.kind==="heartbeat"||q?.kind==="fear"||q?.kind==="questWork";
  if(visible.noises?.some(privateCue))visible.noises=visible.noises.filter(q=>!privateCue(q));
  if(privateCue(visible.heard))visible.heard=visible.noises?.at(-1)||null;
  if(privateCue(visible.trail))visible.trail=null;

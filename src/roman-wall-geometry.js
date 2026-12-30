@@ -11,7 +11,18 @@ export function wallProjection(w,x,z){
 // A tilted pallet covers a rectangle in plan. Roman skill walls retain
 // their old capsule. Treat a body grazing a corner as a circle, so a long
 // pallet never gains an extra half-width of reach beyond its posts.
-export const PALLET=Object.freeze({depth:.90,tilt:48*Math.PI/180,thickness:.10});
+export const PALLET=Object.freeze({depth:.90,tilt:28*Math.PI/180,thickness:.10});
+// Sideways deck angle derived from the authored span: low edge rests
+// close to the ground, high edge reaches the existing vault height.
+export function palletSideTilt(width){
+ const span=width-.10,target=ROMAN_WALL.height-.035,t=PALLET.thickness;
+ let lo=.03,hi=.75;
+ for(let i=0;i<24;i++){const a=(lo+hi)/2,s=Math.sin(a),c=Math.cos(a);
+  const rise=(span-t*s)/c*s+t*c;
+  if(rise<target)lo=a;else hi=a;
+ }
+ return (lo+hi)/2;
+}
 export function palletContact(w,x,z,r=ROMAN_WALL.body){
  const q=wallProjection(w,x,z);
  const across=Math.abs(q.side)-PALLET.depth/2;

@@ -6,7 +6,7 @@ import { sight } from "./floor.js";
 import {practiceSandbox} from "./practice-authority.js";
 import {taskLinkLocked,lockTaskLinkActor} from "./task-link-lock.js";
 import {questAlarm} from "./quest-alarm.js";
-import { emitNoise } from "./hearing.js";
+import { emitNoise,pulseQuestWorkSound } from "./hearing.js";
 
 // Keep public exports stable for the existing quest UI, tests and tools.
 export {QUEST_TYPES} from "./minigames/checkpoints.js";
@@ -130,7 +130,7 @@ export function questAttempt(game,p,spec,request=true){
   const device=control?applyDeviceControl(control,c,parsed.choice,now(game),QUEST_PULSE.min):null;
   if(control){
     if(device==="ignore")return false;
-    if(device==="changed"){session.notice="";updatePose(game,p,r);return false;}
+    if(device==="changed"){pulseQuestWorkSound(game,p,r.slot);session.notice="";updatePose(game,p,r);return false;}
   }else if(!c.options.some(o=>o.value===parsed.choice))return false;
   if(control?device==="wrong":parsed.choice!==c.expected){
     // Only accepted answers get a new nonce. Stale or malformed packets
@@ -144,7 +144,7 @@ export function questAttempt(game,p,spec,request=true){
   }
   const t=now(game),previous=session.lastPulse;
   if(previous!=null&&t-previous<QUEST_PULSE.min-1e-8)return false;
-  session.lastPulse=t;session.notice="";
+  session.lastPulse=t;session.notice="";pulseQuestWorkSound(game,p,r.slot);
   // A missed pulse pauses the step: long gaps never count as work.
   if(previous!=null&&t-previous<=QUEST_PULSE.max+1e-8)session.work+=Math.min(QUEST_PULSE.max,t-previous);
   if(current(r)>1e-8){updatePose(game,p,r);return false;}

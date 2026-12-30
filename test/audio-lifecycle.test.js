@@ -593,6 +593,9 @@ test("self footsteps alone are another 80% quieter (10% original); other footste
   exact(levels(()=>f.engine.ghostStep(8)),[]);
   // Unrelated positional action and authored haunt effects remain intact.
   exact(levels(()=>f.engine.heardSound("storage",.5)),[.58*.5,.35*.5]);
+  exact(levels(()=>f.engine.heardSound("questWork",.25)),[.32*.25,.18*.25]);
+  exact(levels(()=>f.engine.heardSound("questWork",.75)),[.32*.75,.18*.75]);
+  exact(levels(()=>f.engine.heardSound("questWork",0)),[]);
   exact(levels(()=>f.engine.sound("hauntStep")),[.28,.12,.17]);
 });
 
