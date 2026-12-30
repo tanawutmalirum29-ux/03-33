@@ -11,7 +11,7 @@ import {survivorLevel,hunterLevel} from "./bot-level.js";
 import {specialistDefense,compareThreats,shortEscapeInput} from "./arena-tactics.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
-import { curtains, drawers, plans, sites, flights, stairFoot, stairAt } from "./dorm-plan.js";
+import { curtains, drawers, plans, sites, flights, stairFoot, stairAt, run } from "./dorm-plan.js";
 import { dormRoutes, available, neededZone, objectives, recommendationObjectives, target, routes, done, tasks } from "./dorm-quests.js";
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
@@ -743,6 +743,18 @@ export function dormHunt(game,team,dt,speed,goal=null){
       }
       g.roam=ranked.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
         ??ranked.find(q=>dormRoute(game,g,q).length)??null;
+      // If a public gate update invalidates a patrol while the body is
+      // already on a flight, its baked grid has no middle-flight cell.
+      // Exit the current legal half-flight first; nextTurn already walks
+      // ordinary stairs. Do not alter general route costs/assignments or
+      // let the hunter use a hidden worker location.
+      if(!g.roam&&rank===3&&gates&&openGates.length&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4){
+        const s=stairAt(g);
+        if(s){
+          const up=g.z<=s.z-run/2,foot=stairFoot(s,g.floor,!up);
+          if(dormClear(game,foot.x,foot.z,foot.floor))g.roam=foot;
+        }
+      }
     }
   }
   return direction(game,g,g.trail||g.roam,dt,speed);
