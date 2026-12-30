@@ -2,7 +2,28 @@
 
 ทำงานต่อใน [PR #174](https://github.com/tanawutmalirum29-ux/03-33/pull/174) สาขา `codex/role-benchmarks` เปิด PR ไว้ให้เจ้าของตรวจตามคำสั่งล่าสุด ห้ามรวมเข้า `main` หรือเผยแพร่เกมจนกว่าเจ้าของจะสั่ง อ่าน [ผลที่บันทึกไว้](role-benchmarks-1.1.0.md) ก่อน ห้ามนับเกมที่รันไม่จบเป็นแพ้หรือชนะ
 
-## สถานะล่าสุด — 30 ธันวาคม 2569, รอบ 31
+## สถานะล่าสุด — 30 ธันวาคม 2569, รอบ 129 (11:16 น.)
+
+**ห้ามรวม main / deploy จนกว่าเจ้าของจะสั่ง**. เป้าหมายคงเดิม แยก win/draw/loss, ไม่ลดเกณฑ์. ผลครบล่าสุดที่ยืนยันทั้งชุดคือ source121 (ยังไม่ใช่ผลชุดเต็มของ source129):
+
+| ชุดจริง | คนระดับสูงกว่าชนะ | ผีระดับสูงกว่าชนะ |
+|---|---:|---:|
+| Expert vs Hard, Standard, auto major + recommended minor | 8/12 (66.7%) | 5/12 (41.7%) |
+| Expert vs Hard, Standard, fixed | 9/12 (75%) | 7/12 (58.3%) |
+| Hard vs Normal, Standard, auto | 9/12 (75%) | 4/12 (33.3%) |
+| Normal vs Easy, Standard, auto | 11/12 (91.7%) | 4/12 (33.3%) |
+| Expert vs Hard, Full 8v2 | 5/6 (83.3%) | 6/6 (100%) |
+| Expert vs Hard, varied 1v1/2v1/5v1/6v2 | 3/8 (37.5%) | 7/8 (87.5%) |
+
+- [source121 auto](role-candidates-1.1.0/iteration-121-auto-loadout.th.md), [fixed + 1,728 ปะทะ + 288 skill](role-candidates-1.1.0/iteration-121-full-report.th.md), [72 เกมระดับล่าง](role-candidates-1.1.0/iteration-121-lower-auto-loadout.th.md), [Full](role-candidates-1.1.0/iteration-121-full8v2-complete.th.md), [varied](role-candidates-1.1.0/iteration-121-expert-varied-team.th.md).
+- 16/18 อาชีพ Expert ผ่าน skill >80% จาก staged เดิม (นารา/เวสเปอร์ 6/8 ยังไม่ผ่าน); ห้ามนับการตีธรรมดาแทนสกิลในตัวเลขนี้.
+- [source126](role-candidates-1.1.0/iteration-126-lilith-hospital-scope.th.md) รับเฉพาะ Hospital Standard Expert survivor counter ของลิลิธจากสัญญาณสลับร่างที่มองเห็นจริง; 4 นัด Hospital ชนะ 2 เท่าเดิม เสมอเพิ่ม1 แพ้ลด1.
+- [source129](role-candidates-1.1.0/iteration-129-hospital-exit-coordination.th.md) ประสานเปิดทางหนี Large 6v2 และถอยจากประตูเมื่อเห็นผู้ล่า Compact solo. ไม่เปลี่ยนกฎหรือค่าสเตตัส.
+- Unit source121 1759/1760 ไม่ข้าม; legacy classic `test/game.test.js:32` ยังไม่ผ่านจากเสียชีวิตจริง. ต้องแยกจากผล QA ใหม่ ไม่อ้างว่า unit ทั้งหมดผ่าน. Build ผ่าน. ผลทั้งหมด host simulation ไม่ใช่ iPad/เครือข่ายจริง.
+
+งานต่อ: ใช้ผลจาก source ที่ตรง tree เท่านั้น; resume ไฟล์ที่ขาด; ตรวจรอบรวมใหม่หลังเลือกนโยบายผู้ล่า/ผู้รอดชีวิตจาก holdout หลาย seed. ฝั่งผีโรงพยาบาล Hard และ Expert ยังเป็นปัญหาหลัก. อย่าบังคับนาราถ่ายหรือเวสเปอร์ใช้สกิลเพื่อทำตัวเลข ถ้าการเล่นจริงจะแย่ลง. แยก fixed และ auto จากกัน และแยก 4v1/Full/varied. ห้ามรวม main เอง.
+
+## ประวัติ — 30 ธันวาคม 2569, รอบ 31
 
 **ห้ามรวม main / deploy จนกว่าเจ้าของจะสั่ง**. เป้าหมายเดิมยังไม่ผ่าน: ปกติ vs ง่าย และยาก vs ปกติ ≥60% ทั้งสองฝั่ง; ผู้เชี่ยวชาญ vs ยาก >80% ทั้งสองฝั่ง. วัดชนะจริง, สกิล, จู๊ค/ปะทะ, คะแนนรายตัวแยกกัน. ผลเสมอไม่ใช่ชนะ.
 

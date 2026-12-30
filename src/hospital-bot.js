@@ -163,10 +163,10 @@ function spareToDrop(p){
   // duplicates before the last working light/ward.
   return (wards.length>1?wards[0]:null)|| (lights.length>1?lights[0]:null)||wards[0]||lights[0]||null;
 }
-function visibleHunter(game,p){
+function visibleHunter(game,p,max=5.4){
   // Do not expose cloaked hunters, hidden coordinates, walls or another
   // floor to the survivor policy. The ordinary host still validates hits.
-  return hunters(game).filter(g=>g.active&&!g.delay&&!g.stun&&!g.frozen&&!isCloaked(g)&&distance(p,g)<5.4&&sight(p,g,game))
+  return hunters(game).filter(g=>g.active&&!g.delay&&!g.stun&&!g.frozen&&!isCloaked(g)&&distance(p,g)<max&&sight(p,g,game))
     .sort((a,b)=>compareThreats(game,p,a,b))[0]||null;
 }
 // A pickup can be visible through an F1 service door even when the first
@@ -346,7 +346,14 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   if(p.camera!=null)return {...input,use:true};
   const folding=botPalletExitInput(game,p,dt);if(folding)return folding;
   const hold=botPaidBeamHold(game,p,dt);if(hold)return hold;
-  const hunter=visibleHunter(game,p);
+  // A one-heart solo player on their final recovery cannot afford to
+  // wait until melee distance while opening in the exposed courtyard.
+  // The strong existing heartbeat is a public local warning. Only react
+  // early if there is also an unobstructed visible hunter; never use a
+  // hidden position, change range globally, or reset the actual gate work.
+  const fragileOpening=survivorLevel(game).rank===3&&game.hospital.profileId==="compact"&&Object.keys(game.players).length===1&&
+    p.exitPose&&p.lives===1&&(p.selfRevives||0)>=2&&(p.heartbeatProximity||0)>=.4;
+  const hunter=visibleHunter(game,p,fragileOpening?7.8:5.4);
   if(survivorLevel(game).rank>=2){
     const safeThreat=hunter??hunters(game).filter(g=>g.active&&!g.delay&&g.stun>=.6&&!isCloaked(g)&&samePhotoDimension(p,g)&&g.floor===p.floor&&distance(p,g)<6.2&&sight(p,g,game)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
     if(safeThreat&&(p.shield>=.6||safeThreat.stun>=.6)){
@@ -373,7 +380,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     if(!p.recharge&&p.job==="runner")input.skill=true;
     input.light=!tactic?.flee&&botDefensiveBeam(game,p,hunter);
     const obstacle=botChaseObstacleInput(game,p,hunter,dt);if(obstacle)return obstacle;
-    if(game.questEnabled===true&&d<5.2)retreat=retreatPoint(game,p,hunter);
+    if(game.questEnabled===true&&(d<5.2||fragileOpening&&d<7.8))retreat=retreatPoint(game,p,hunter);
   }
   if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}
   if(retreat){
@@ -581,10 +588,44 @@ function idleHospitalGoal(game,slot,p,assignments){
   const target=options[0]??{x:p.x,z:p.z,floor:p.floor,kind:"guard"};
   cache?.idle.set(key,target);return target;
 }
+// A fragile runner should not begin a second 50-second opening while
+// a teammate already has a substantially quicker shared gate. Use public
+// gate progress plus authored walkable approach, not the actual hidden
+// hunter. Existing quest work and gate owners retain their commitment.
+export function largeEscapeRendezvous(game,p,goal){
+ const h=game.hospital;
+ if(survivorLevel(game).rank!==3||h.profileId!=="large"||!game.partner||
+   Object.keys(game.players).length!==6||!hospitalCaseComplete(h)||p.lives!==1||(p.selfRevives||0)<2||
+   p.exitPose||p.questPose||p.work||p.rescuing!=null||p.firstAidPose||p.transit||
+   goal?.kind!=="leaveSite"||visibleHunter(game,p))return goal;
+ const plans=hospitalEscapePlans(h);
+ if(plans.some(q=>exitIsOpen(h,q.exit.route)))return goal;
+ const own=exitOpeningState(h,goal.route);
+ if(own.owner!=null||own.elapsed>0)return goal;
+ const ownETA=taskCost(p,goal)+EXIT_OPEN_SECONDS/exitWorkRate(p);
+ const choices=[];
+ for(const plan of plans){
+  const gate=plan.exit,work=exitOpeningState(h,gate.route);
+  if(gate.route===goal.route||work.owner==null||work.elapsed<3)continue;
+  const remain=EXIT_OPEN_SECONDS-work.elapsed;
+  const eta=Math.max(remain,taskCost(p,gate));
+  if(eta+8>=ownETA)continue;
+  const memory=rescueThreats.get(p);
+  if(memory&&game.elapsedPlay-memory.at<5&&memory.floor===gate.floor&&range(gate,memory)<8)continue;
+  for(const r of [5,7])for(let k=0;k<8;k++){
+   const a=k*Math.PI/4,q={x:gate.x+Math.cos(a)*r,z:gate.z+Math.sin(a)*r,floor:gate.floor,kind:"guard",rendezvousRoute:gate.route};
+   if(!hospitalClear(q.x,q.z,q.floor,game)||!hospitalPassable(q,gate,closedDoors(game,gate.floor),h))continue;
+   choices.push({q,cost:eta+taskCost(p,q)*.1});
+  }
+ }
+ choices.sort((a,b)=>a.cost-b.cost);
+ return choices[0]?.q??goal;
+}
+
 export function hospitalBotInput(game,slot,p,dt=.025){
   if(game.questEnabled===true&&p.bot){
     const assigned=hospitalBotAssignments(game),support=hospitalSupportAssignments(game,assigned),goal=assigned.get(String(slot))??support.get(String(slot))??idleHospitalGoal(game,slot,p,assigned);
-    return hospitalObjectiveInput(game,slot,p,goal,dt);
+    return hospitalObjectiveInput(game,slot,p,largeEscapeRendezvous(game,p,goal),dt);
   }
   let tasks=hospitalCaseComplete(game.hospital)?[]:currentTasks(game,p);
   const required=tasks.filter(t=>hospitalRequiredTask(game,t));
