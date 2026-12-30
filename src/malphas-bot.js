@@ -41,7 +41,17 @@ export function malphasBotIntent(game,g,team){
    return {yaw,walk:{yaw:yaw-Math.PI,forward:d>1.15?1:0,right:0,crouch:false}};
  }
  if(now-m.observed.since+eps<level.reaction)return null;
- if(malphasChargeReady(g)&&d<=r.reach+.85)return {start:true,yaw};
+ if(malphasChargeReady(g)&&d<=r.reach+.85){
+   // Holding slows Malphas below a running survivor. An expert reads
+   // visible radial motion before paying that movement cost, rather than
+   // raising the weapon at the edge of range and expiring the charge.
+   // Nothing reads the opponent's cooldown or changes human controls.
+   if(!game.dorm||level.rank!==3)return {start:true,yaw};
+   const dx=p.x-g.x,dz=p.z-g.z;
+   const radial=((p.motionX||0)*dx+(p.motionZ||0)*dz)/Math.max(.01,d);
+   const forecast=d+Math.max(0,radial-MALPHAS.chargeSpeed)*.8;
+   if(radial<=MALPHAS.chargeSpeed-.45||d<=1.8||forecast<=r.reach+.1)return {start:true,yaw};
+ }
  if(malphasBindReady(g)&&d>=2.4&&d<=5.4&&now+eps>=(m.probeAt??0)){
    m.probeAt=now+.25;
    const at=motionForecast(game,p,.45*level.lead),range=Math.min(MALPHAS.bindRange,gap(g,at));

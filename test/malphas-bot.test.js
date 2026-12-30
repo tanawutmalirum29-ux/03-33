@@ -41,3 +41,13 @@ test("visible loss cancels hold instead of reading unknown location; skill canno
  assert.deepEqual(malphasBotIntent(game,g,[["0",p]]),{cancel:true});
  g.slot=0;assert.equal(malphasBotIntent(game,g,[["0",p]]),null);
 });
+
+test("expert does not waste a held charge when a visibly escaping runner is still outside contact",()=>{
+ const {game,g,p}=setup("dorm","expert",2.8);g.recharge=300;
+ let first=null;
+ for(let i=0;i<100;i++){
+   step(game,{0:{yaw:Math.PI,pitch:0,forward:1,right:0},1:{yaw:0,pitch:0,forward:0,right:0}},.025);
+   if(g.malphasCharge){first=Math.hypot(p.x-g.x,p.z-g.z);break;}
+ }
+ assert(first===null||first<2.35,"charge only after actual visible closing distance");
+});
