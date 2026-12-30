@@ -180,10 +180,11 @@ export function shadowBotEnter(game,g,target,pace=BASE_SPEED){
 }
 
 const angles=[0,.38,-.38,.8,-.8,1.57,-1.57,2.35,-2.35,Math.PI];
+const standardTravel=game=>(game.dorm?.profileId==="standard"||game.hospital?.profileId==="standard")&&
+ !game.partner&&Object.keys(game.players??{}).length===4;
 export function shadowBotTravelAllowed(game,g){
  return g?.type==="shadow"&&g.slot===null&&hunterLevel(game,g).rank>=2&&
-   (game.dorm?.profileId==="standard"||game.hospital?.profileId==="standard")&&
-   !game.partner&&Object.keys(game.players??{}).length===4;
+   !!(game.dorm||game.hospital)&&["compact","standard","large","full"].includes(game.dorm?.profileId??game.hospital?.profileId??"full");
 }
 // A person wearing Echo can hear a new genuine task click while moving
 // in shadow. Reconsider the existing public navigation route only after
@@ -199,11 +200,11 @@ export const shadowBotNeedsTravelRoute=g=>!g.shadowRush&&!(g.shadowGap>1e-9)&&(!
 function shadowTravelPlan(game,g,waypoint,pace,entering){
  if(!waypoint||waypoint.floor!==g.floor||!Number.isFinite(waypoint.x)||!Number.isFinite(waypoint.z))return null;
  const goal={x:waypoint.x,z:waypoint.z,floor:waypoint.floor,...(game.dorm?{v2:true}:{})},initial=distance(g,goal);
- if(initial<3.8||!(pace>0))return null;
+ if(initial<(standardTravel(game)?3.8:5.5)||!(pace>0))return null;
  const onStrip=inShadowZone(game,g),entry=onStrip?null:entering?findShadowEntry(game,g):null;
  if(!onStrip&&!entry)return null;
  let from=entry?.end??point(g),best=null,steps=[];
- const setup=entry?SHADOW.travel+SHADOW.gap:0,max=hunterLevel(game,g).rank===3?5:4;
+ const setup=entry?SHADOW.travel+SHADOW.gap:0,max=standardTravel(game)?(hunterLevel(game,g).rank===3?5:4):(hunterLevel(game,g).rank===3?4:3);
  for(let i=1;i<=max;i++){
   const remaining=distance(from,goal);
   if(remaining<1.9)break;
@@ -222,12 +223,15 @@ function shadowTravelPlan(game,g,waypoint,pace,entering){
   steps.push(pick);from=pick.end;
   const elapsed=setup+i*(SHADOW.travel+SHADOW.gap)+SHADOW.reform;
   const gain=initial-distance(from,goal),advantage=gain-pace*elapsed;
-  if(advantage>.30&&(!best||advantage>best.advantage))best={goal,steps:[...steps],advantage};
+  if(advantage>(standardTravel(game)?.30:.75)&&(!best||advantage>best.advantage))best={goal,steps:[...steps],advantage};
  }
  return best;
 }
 export function shadowBotTravelEnter(game,g,waypoint,pace=BASE_SPEED){
  if(!shadowBotTravelAllowed(game,g)||(game.dorm?.done.includes("report")||game.hospital&&hospitalCaseComplete(game.hospital))||g.recharge||!canUse(g)||shadowActive(g)||shadowReforming(g))return false;
+ // On other scopes, spend shadow only for a genuine patrol leg;
+ // retain it for the approaching chase when a real sound/trail exists.
+ if(!standardTravel(game)&&g.trail?.ttl>0)return false;
  const now=game.team.time;
  if(now<(travelProbes.get(g)??0))return false;
  travelProbes.set(g,now+.65);
@@ -239,6 +243,7 @@ export function shadowBotTravelEnter(game,g,waypoint,pace=BASE_SPEED){
 function shadowTravelIntent(game,g,waypoint,pace){
  if(g.shadowRush||g.shadowGap>1e-9)return {};
  let plan=travelPlans.get(g);
+ if(!standardTravel(game)&&plan&&g.trail?.ttl>0){travelPlans.delete(g);return {cancel:true};}
  const cue=freshWorkCue(g);
  if(cue){
   heardWork.set(g,{id:cue.id,x:cue.x,z:cue.z,floor:cue.floor});

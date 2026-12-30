@@ -862,7 +862,9 @@ export function dormHunt(game,team,dt,speed,goal=null){
       // Exit the current legal half-flight first; nextTurn already walks
       // ordinary stairs. Do not alter general route costs/assignments or
       // let the hunter use a hidden worker location.
-      if(!g.roam&&(rank===3&&(gates&&openGates.length||g.type==="warden"||g.type==="shadow")||rank===1&&g.type==="doll")&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4){
+      const standardSolo=game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
+      if(!g.roam&&(standardSolo&&(rank===3&&(gates&&openGates.length||g.type==="warden"||g.type==="shadow")||rank===1&&g.type==="doll")||
+        !standardSolo&&g.type==="shadow"&&rank>=2)){
         const s=stairAt(g);
         if(s){
           const upper=g.z<=s.z-run/2,travel=mind.flightTravel;
@@ -877,13 +879,16 @@ export function dormHunt(game,team,dt,speed,goal=null){
   // A public gate waypoint can become an oscillating path near furniture.
   // Check own net displacement, not a hidden survivor. Keep the same gate
   // destination and take one measured, collision-clear lateral step.
+  const standardVesper=game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
   const ownRoute=g.trail||g.roam,rank=hunterLevel(game,g).rank;
-  const shadowGate=!g.trail&&g.type==="shadow"&&g.perk==="shadowEcho"&&rank>=2&&done(game,"report")&&g.roam?.floor===g.floor;
+  // Vesper uses the same legal detour for a nonstandard patrol waypoint
+  // or the measured Echo-equipped Standard exit route.
+  const shadowRoute=g.type==="shadow"&&rank>=2&&(!standardVesper||g.perk==="shadowEcho"&&!g.trail&&done(game,"report"))&&
+    ownRoute?.floor===g.floor&&gap(g,ownRoute)>1.2;
   // Hard Evelyn can remain oscillating on a legal route even while the
   // destination changes floors. Only own movement and public route count.
-  const dollRoute=g.type==="doll"&&rank===2;
-  if(!sensed&&(shadowGate||dollRoute)&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&
-     ownRoute&&(ownRoute.floor!==g.floor||gap(g,ownRoute)>1.2)&&!stairAt(g)){
+  const dollRoute=g.type==="doll"&&rank===2&&standardVesper&&ownRoute&&(ownRoute.floor!==g.floor||gap(g,ownRoute)>1.2);
+  if(!sensed&&(shadowRoute||dollRoute)&&!stairAt(g)){
     const now=game.team.time,goal=ownRoute,memory=mind.echoGateWalk;
     if(!memory||memory.floor!==g.floor||memory.goal.floor!==goal.floor||gap(memory.goal,goal)>.6)mind.echoGateWalk={...point(g),at:now,goal:point(goal)};
     else {

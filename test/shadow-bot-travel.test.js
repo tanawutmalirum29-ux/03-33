@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createBotArena} from "../src/bot-arena.js";
 import {shadowCells,inspectShadowDash,inShadowZone} from "../src/shadow-zone.js";
-import {shadowBotTravelEnter,shadowBotIntent,shadowBotNeedsTravelRoute,shadowActive,beginShadowRush,tickShadowRush,shadowGapTick,endShadow,SHADOW} from "../src/shadow-skill.js";
+import {shadowBotTravelEnter,shadowBotIntent,shadowBotTravelAllowed,shadowBotNeedsTravelRoute,shadowActive,beginShadowRush,tickShadowRush,shadowGapTick,endShadow,SHADOW} from "../src/shadow-skill.js";
 import {pulseQuestWorkSound} from "../src/hearing.js";
 import {INITIAL_SKILL_LOCK} from "../src/hunter-skill-lock.js";
 
@@ -64,4 +64,15 @@ test("Echo-equipped Vesper finishes its rush before redirecting to a genuinely h
  // The route to the new audible cue is only 2m, so ordinary walking is
  // faster than a new shadow dash+reform. Exit rather than continuing ahead.
  const redirected=shadowBotIntent(game,g,null,4.5,origin);assert(redirected.cancel);
+});
+
+test("Hard and Expert Vesper can consider legal patrol routes across authored scopes, even as secondary; controls and Normal stay unchanged",()=>{
+ for(const map of ["dorm","hospital"])for(const [count,scope] of [[2,"compact"],[4,"standard"],[6,"large"],[8,"full"]]){
+  const game=createBotArena({map,mapScope:scope,survivorCount:count,hunterCount:2,huntersLevel:"hard",hunters:[{role:"blackout",perk:"silent"},{role:"shadow",perk:"silent"}]});
+  const h=game.partner;assert.equal(h.type,"shadow");assert(shadowBotTravelAllowed(game,h),map+scope);assert(!shadowBotTravelAllowed(game,game.ghost));
+  h.slot=9;assert(!shadowBotTravelAllowed(game,h));h.slot=null;h.difficulty="normal";
+  // Actual arena overrides difficulty, so use a Normal arena to test gate.
+  const normal=createBotArena({map,mapScope:scope,survivorCount:count,hunterCount:1,huntersLevel:"normal",hunters:[{role:"shadow",perk:"silent"}]});
+  assert(!shadowBotTravelAllowed(normal,normal.ghost),map+scope);
+ }
 });
