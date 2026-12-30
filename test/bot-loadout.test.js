@@ -32,7 +32,7 @@ test("verified role-specific hospital 4v1 defaults preserve explicit seats and e
  assert.equal(botRandomPerk("hunters","cursedDoll","expert",ctx),"revenge");
  assert.equal(botRandomPerk("hunters","cursedDoll","hard",ctx),"hearing");
  assert.equal(botRandomPerk("hunters","warden","expert",ctx),"bloodlust");
- assert.equal(botRandomPerk("hunters","warden","normal",ctx),"random");
+ assert.equal(botRandomPerk("hunters","warden","normal",ctx),"hearing");
  for(const altered of [{...ctx,map:"dorm"},{...ctx,scope:"full"},{...ctx,survivors:3},{...ctx,hunters:2}]){
   assert.equal(botRandomPerk("hunters","shadow","expert",altered),"restless");
   assert.equal(botRandomPerk("hunters","cursedDoll","expert",altered),"hearing");

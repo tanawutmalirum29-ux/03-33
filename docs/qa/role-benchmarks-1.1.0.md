@@ -109,3 +109,7 @@ source126 รับเฉพาะ Hospital Standard visible Lilith counter. sou
 12:10 ICT: source144 lower auto Standard ครบ72/72, Normal/Easy คน11/12=91.7% ผี4/12=33.3%; Hard/Normal คน9/12=75% ผี4/12=33.3%. 70/72 JSON ตรง source121; Vesper Normal เกม hunter หนี4→3 ตี4→8, Hard/Normal control (Normal Vesper) หนี4และตี5เท่าเดิม. [รายอาชีพและข้อมูลครบ](role-candidates-1.1.0/iteration-144-lower-auto-full.th.md). Source147 Warden Hard trial แยกต่างหาก ไม่อ้างว่าเป็น suite147. ยังไม่รวม main.
 
 12:15 ICT: Expert Standard Hospital จุดอ่อนหลังชุบรับมือ Hard Warden. Observer source144/147 ก่อน/หลังตรงผลเกมจริงทุกฟิลด์. Candidate150 ใช้ shield หลังชุบเพื่อถอยจากภัยที่เห็น แต่หนี0 เท่าเดิม งาน15→13 เกมแพ้เร็วขึ้น ไม่รับ. [รายละเอียด](role-candidates-1.1.0/iteration-150-rescue-shield-trial.th.md).
+
+12:25 ICT: [วิเคราะห์จุดพลาดผู้ล่า 18 เกมจริง source147](role-candidates-1.1.0/iteration-155-hunter-audit.th.md) exact18/18. มอร์แกน Normal ลาดตระเวน653/778 วิ เห็นขณะเดิน20 วิ, ออสมัน Normal ตี3 skill0. ปัญหาหลักค้นหาและเข้าถึง ไม่ใช่ระยะตี. กำลังทดสอบเสียงทำเควส 5 เมตรตามคำสั่งเจ้าของ.
+
+12:28 ICT: source156 Normal Warden Hospital Standard4v1 แนะนำ Hearing + alertEar/bloodhound. 4 คู่ win1→2 draw1 เท่าเดิม หนี10→7 ตี42→55, actual auto4/4 exact, focused21/21, build CRC41 ผ่าน full unit pending. [รายงาน](role-candidates-1.1.0/iteration-152-156-normal-warden.th.md). ไม่รวม main.

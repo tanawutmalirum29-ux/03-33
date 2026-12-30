@@ -2,7 +2,7 @@
 
 ทำงานต่อใน [PR #174](https://github.com/tanawutmalirum29-ux/03-33/pull/174) สาขา `codex/role-benchmarks` เปิด PR ไว้ให้เจ้าของตรวจตามคำสั่งล่าสุด ห้ามรวมเข้า `main` หรือเผยแพร่เกมจนกว่าเจ้าของจะสั่ง อ่าน [ผลที่บันทึกไว้](role-benchmarks-1.1.0.md) ก่อน ห้ามนับเกมที่รันไม่จบเป็นแพ้หรือชนะ
 
-## สถานะล่าสุด — 30 ธันวาคม 2569, รอบ 147 (12:10 น.)
+## สถานะล่าสุด — 30 ธันวาคม 2569, รอบ 156 (12:28 น.)
 
 **ห้ามรวม main / deploy จนกว่าเจ้าของจะสั่ง**. เป้าหมายคงเดิม แยก win/draw/loss, ไม่ลดเกณฑ์. Expert auto Standard ยืนยัน source137 ครบ36/36 แล้ว; lower Standard auto ยืนยัน source144 ครบ72/72; fixed/varied/Full ยังเป็น source121 จนกว่าจะมีการรัน revision ล่าสุดแยกครบ:
 
@@ -23,6 +23,7 @@
 - [source137](role-candidates-1.1.0/iteration-137-osman-hearing-scope.th.md) Expert Osman Hospital Standard 4v1 เฉพาะ Hearing/alertEar/resilient; 6 auto คู่เสมอ1→3, ตี39→54, หนี20→17, ชนะ0 เท่าเดิม. Fixed Silent2/2 exact หลังจำกัด scope; final unit1768/1769 classic legacy fail เดิม skip0, build CRCผ่าน.
 - [source144](role-candidates-1.1.0/iteration-142-144-vesper-exit-visible.th.md) Normal Vesper Hospital Standard เฉพาะท้ายเกม เดินตามสิ่งที่ human projection เห็นจริง ไม่เพิ่มระยะโจมตี; 6 คู่ เสมอ1→2 ตี47→52 คะแนน+11.63%, ชนะ0 เท่าเดิม. Combined3/3, focused65/65, buildผ่าน, final unit1771/1772 legacy fail เดิม skip0. Source137 auto Expert ครบ36/36 ดูรายงานรายอาชีพด้านล่าง. Lower source144 ครบ72/72.
 - [source147 Warden Hard Hospital](role-candidates-1.1.0/iteration-146-147-blood-minor.th.md): auto minor ฟังละเอียด + รอยโลหิต เฉพาะ Standard4v1; 4 คู่ชนะ0→1 เสมอ0→1 หนี14→10 ตี35→44, actual auto4/4 exact, focused18/18 buildผ่าน unit1772/1773 legacy fail เดิม. Cross-tier Expert คนเจอ Hard Warden ชนะ→แพ้ หนี4→0; Hard/Hard แพ้ผู้ล่า→เสมอ. ต้องแก้ Expert คนต่อ ไม่ลด Hard. Vesper/Osman ไม่รับจากผลถดถอยบางคู่. [ทดลองอีธาน148](role-candidates-1.1.0/iteration-148-engineer-target-trial.th.md) ไม่รับ skill0 เท่าเดิม. [ประสานงาน149](role-candidates-1.1.0/iteration-149-engineer-team-trial.th.md) ไม่รับ เพราะเกมตรงเดิม.
+- [source156 Normal Warden](role-candidates-1.1.0/iteration-152-156-normal-warden.th.md) Hearing + alertEar/bloodhound Hospital Standard4v1, 4 คู่ชนะ1→2 หนี10→7 ตี42→55; actual auto4/4, focused21/21 buildผ่าน full unit pending. [วิเคราะห์ผู้ล่า 18 เกม](role-candidates-1.1.0/iteration-155-hunter-audit.th.md) เผยจุดอ่อนการค้นหา.
 - [Source137 Expert auto 36/36 รายอาชีพ](role-candidates-1.1.0/iteration-137-auto-full.th.md): คน 8/12 ผี5/12 เท่าเดิม (34/36 exact). [Lower source144 ครบ72/72](role-candidates-1.1.0/iteration-144-lower-auto-full.th.md) คน Normal 11/12, Hard 9/12; ผีทั้งสอง 4/12. 70/72 JSON ตรง source121; source147 เปลี่ยน Warden Hard เฉพาะ Hospital Standard เท่านั้น ผล cross-tier แยกรายงาน.
 - Unit source121 1759/1760 ไม่ข้าม; legacy classic `test/game.test.js:32` ยังไม่ผ่านจากเสียชีวิตจริง. ต้องแยกจากผล QA ใหม่ ไม่อ้างว่า unit ทั้งหมดผ่าน. Build ผ่าน. ผลทั้งหมด host simulation ไม่ใช่ iPad/เครือข่ายจริง.
 
