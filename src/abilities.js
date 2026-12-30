@@ -57,7 +57,7 @@ export const jobs = {
     detail: "ส่งร่างลวงเดินล่อผู้ล่า ขณะที่ร่างจริงล่องหนชั่วคราว" },
   roman: { name:characterName("roman"), skill:"ตั้งกำแพง", cooldown:75, duration:0,
     detail: "กดสกิลเพื่อเล็ง แล้วกด “วางกำแพง” ผู้ล่าจะปีนข้ามได้ช้ากว่าคุณ" },
-  raven:{name:characterName("raven"),skill:"เสี้ยววินาทีแห่งความตาย",cooldown:RAVEN.recovery,duration:0,detail:"หลบตามทิศเคลื่อนที่ 1.6 ม. · 2 ครั้ง สะสมใหม่ทุก 35 วิ · หลบถูกจังหวะ 0.18 วิ ลดเวลาฟื้น 8 วิ · หลบพลาดชะงัก 0.65 วิ"},
+  raven:{name:characterName("raven"),skill:"เสี้ยววินาทีแห่งความตาย",cooldown:RAVEN.recovery,duration:0,detail:"ก้าวหลบตามทิศที่บังคับ หลบการโจมตีตรงจังหวะจะลดเวลาฟื้นชาร์จ หากพลาดจะชะงักชั่วครู่"},
   kairos:{name:characterName("kairos"),skill:"พันธะกาลเวลา",cooldown:KAIROS.cooldown,duration:0,
     detail:"กดครั้งแรกบันทึกตำแหน่ง หัวใจและสติ กดอีกครั้งก่อนหมดเวลาเพื่อย้อนกลับ · ใช้ไม่ได้เมื่อล้ม · ไม่คืนไอเทมหรือคะแนน"},
 };

@@ -40,8 +40,8 @@ export function obstacleYaw(actor,fallback){
 }
 
 const tip=new T.Vector3(),aim=new T.Euler();
-function edgeStrike(r,arm,prop,hit,depth,tipY,pitch,yaw,roll){
- tip.set(0,tipY,0).applyQuaternion(prop.quaternion).add(prop.position)
+function edgeStrike(r,arm,prop,hit,depth,tipY,pitch,yaw,roll,tipZ=0){
+ tip.set(0,tipY,tipZ).applyQuaternion(prop.quaternion).add(prop.position)
   .applyEuler(aim.set(pitch,yaw,roll,"YXZ"));
  reach(r,arm,hit,-.06-tip.x,.972-tip.y,depth-tip.z,pitch,yaw,roll);
 }
@@ -122,6 +122,15 @@ export function poseWallBreak(r,state){
     reach(r,a,h,side*(.065+.22*k),1.017,d-.161,-1.36,side*.12,.2*side);
     a.fingers.rotation.x=mix(a.fingers.rotation.x,-.46+.43*h,w);
    }
+   break;
+  case "velcross":
+   // The fractured blade remains mounted on the left wrist. Both
+   // diagonal cuts solve toward its authored point, not the hand.
+   plant(r,beat,d,.28+.40*h+.17*k,side*(.62*h-.47*c),-.14*side*c,.18);
+   swing(held,w,-.92-1.08*c-.35*k,-.56-.71*c,.38+.55*side*c,side*(.53*c-.70*k));
+   swing(free,w,-.68+.62*h,-.83-.36*c,.24+.42*h,.31);
+   edgeStrike(r,held,r.blade,h,d,-.33,-1.03,side*.43,-side*.20,.012);
+   for(const flap of r.cape)flap.rotation.y+=.26*side*(c-k);
    break;
   case "osman":
    // Osman sights along the brass edge, slices across the grain,

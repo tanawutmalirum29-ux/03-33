@@ -121,7 +121,7 @@ export function poseVelcross(r,s={},dt=0,t=0){
  const dash=!!s.velcrossDashing||!!s.velcrossDash,locked=s.active===false||s.stun||s.delay||s.attack?.phase==="recovery",run=locked?0:dash?1.8:clamp((s.moving||s.motion||0)/3.4,0,1.3);
  const blend=dt?1-Math.exp(-dt*10):1;r.speed+=(run-r.speed)*blend;r.phase+=dt*(.7+6.0*r.speed);
  const sway=Math.sin(r.phase),walking=r.speed,bodyLean=dash?.57:.13+walking*.09;
- r.motion.rotation.set(0,0,0);r.motion.position.set(0,0,0);r.pelvis.rotation.set(0,.05*sway*walking,.028*sway*walking);
+ r.motion.rotation.set(0,0,0);r.motion.position.set(0,0,0);r.pelvis.position.set(0,1.08,0);r.pelvis.rotation.set(0,.05*sway*walking,.028*sway*walking);
  r.spine.rotation.set(bodyLean,-.11*sway*walking,.035*Math.sin(t*1.8));r.neck.rotation.set(-bodyLean*.4,0,0);
  r.head.rotation.set(clamp(s.lookPitch??-(s.pitch||0),-.35,.35)-bodyLean*.24,clamp(s.lookYaw||0,-1.2,1.2),.02*Math.sin(t));
  for(let i=0;i<2;i++){

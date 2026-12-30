@@ -11,9 +11,23 @@ test("all unique skill icons retain labels and state/countdown without changing 
     assert.match(html,new RegExp('id="i-skill-'+id+'"'));
     let r=skillPresentation(actor);assert.equal(r.id,id);if(ability.passive){assert.equal(r.state,"passive");assert(r.disabled);assert.equal(r.range,0);assert(r.label.includes(ability.skill));continue;}assert.equal(r.state,"ready");assert.equal(r.seconds,0);assert(!r.disabled);assert(r.label.includes(ability.skill));
     r=skillPresentation(actor,true);assert(r.disabled);assert.equal(r.state,"blocked");
+    if(id==="velcross"){
+      actor.floor=3;actor.x=0;actor.z=0;
+      assert.equal(skillPresentation(actor).caption,"วาง A");
+      actor.velcrossRift={a:{x:0,z:0,floor:3},remaining:20};r=skillPresentation(actor);assert.equal(r.caption,"วาง B");assert.equal(r.seconds,20);assert(!r.disabled);
+      actor.velcrossRift.b={x:6,z:0,floor:3};r=skillPresentation(actor);assert.equal(r.caption,"พุ่ง A→B");assert(!r.disabled);
+      actor.x=2;assert(skillPresentation(actor).disabled);actor.x=0;actor.velcrossDash={};assert(skillPresentation(actor).disabled);
+      delete actor.velcrossDash;delete actor.velcrossRift;actor.recharge=24;r=skillPresentation(actor);assert.equal(r.state,"cooldown");assert.equal(r.seconds,24);assert.equal(r.range,1);assert(r.disabled);continue;
+    }
     if(ability.custom){assert.match(html,/id="cursedDollControls"/);continue;}
     if(id==="medic"){
       assert.equal(ability.cooldown,0);assert.equal(ability.duration,0);continue;
+    }else if(id==="raven"){
+      assert.equal(r.remaining,2);
+      Object.assign(actor,{ravenCharges:1,ravenActive:true,ravenGap:3,ravenRecovery:35});r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.remaining,1);assert.equal(r.seconds,3);assert(r.disabled);
+      actor.ravenActive=false;r=skillPresentation(actor);assert.equal(r.state,"cooldown");assert(r.disabled);
+      actor.ravenGap=0;r=skillPresentation(actor);assert.equal(r.state,"ready");assert.equal(r.seconds,35);assert.equal(r.range,1);assert(!r.disabled);
+      actor.ravenCharges=0;r=skillPresentation(actor);assert.equal(r.state,"cooldown");assert(r.disabled);assert.equal(r.remaining,0);continue;
     }else if(id==="kairos"){
       actor.kairosRemaining=10;r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,10);assert(!r.disabled);
       actor.kairosRemaining=2;r=skillPresentation(actor);assert(r.urgent);assert(!r.disabled);
@@ -85,6 +99,7 @@ test("role descriptions are concise and omit charge counts; actual skill badges 
  assert.equal(skillPresentation({job:"guard"}).remaining,3);
  assert.equal(skillPresentation({job:"journalist"}).remaining,2);
  assert.equal(skillPresentation({job:"novice",noviceCharges:5}).remaining,5);
+ assert.equal(skillPresentation({job:"raven"}).remaining,2);
 });
 
 test("skill timers still use the base cooldown and perks keep their labels",async()=>{
@@ -93,7 +108,7 @@ test("skill timers still use the base cooldown and perks keep their labels",asyn
  assert.equal(ghosts.cursedDoll.cooldown,CURSED_DOLL.swapCooldown);
  for(const [id,a] of Object.entries({...jobs,...ghosts})){
   if(!a.cooldown||a.custom)continue;
-  const actor={...(jobs[id]?{job:id}:{type:id}),recharge:a.cooldown,...(id==="kairos"?{kairosCooldown:a.cooldown}:{})};
+  const actor={...(jobs[id]?{job:id}:{type:id}),recharge:a.cooldown,...(id==="kairos"?{kairosCooldown:a.cooldown}:id==="raven"?{ravenCharges:0,ravenRecovery:a.cooldown}:{})};
   const timer=skillPresentation(actor);
   assert.equal(timer.seconds,a.cooldown,id);
   assert.equal(timer.range,1,id);
