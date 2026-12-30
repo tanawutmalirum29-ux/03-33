@@ -51,3 +51,24 @@ test("expert does not waste a held charge when a visibly escaping runner is stil
  }
  assert(first===null||first<2.35,"charge only after actual visible closing distance");
 });
+
+test("Expert Malphas sometimes holds a genuine visible Raven feint within the legal charge window",()=>{
+ for(const map of ["dorm","hospital"]){
+  const f=setup(map,"expert",1.6);f.p.job="raven";
+  assert(startMalphasCharge(f.game,f.g));let release=null;
+  for(let i=0;i<70;i++){
+   f.tick();
+   if(f.g.attack?.charged){release=(i+1)*.025;break;}
+  }
+  assert(release>=MALPHAS.chargeMin&&release<=MALPHAS.chargeMax,map+" observed hold "+release);
+  if(map==="hospital")assert(release>=.85);else assert(release<.85);
+ }
+});
+test("Expert may choose to extend a visible Raven charge after entering reach",()=>{
+ const {game,g,p}=setup("hospital","expert",2.5);p.job="raven";assert(startMalphasCharge(game,g));
+ const first=malphasBotIntent(game,g,[["0",p]]);assert(first?.walk&&!first.release);
+ p.z=g.z+1.8;g.malphasCharge.elapsed=.4;
+ const hold=malphasBotIntent(game,g,[["0",p]]);assert(hold?.walk&&!hold.release);
+ g.malphasCharge.elapsed=1.3;
+ assert(malphasBotIntent(game,g,[["0",p]])?.release);
+});

@@ -29,6 +29,12 @@ export function malphasBotIntent(game,g,team){
      // Expert uses the shortest plausible wind-up when an opening is
      // visible; a witnessed dodge still delays the release.
      if(game.hospital&&level.rank===3)m.hold=.27+((g.malphasChargeSeq*7)%5)*.035;
+     // Against a visibly close Raven, occasionally hold the weapon
+     // instead of using the usual short release. This is an observable
+     // feint, not knowledge of the dodge charge or its private timing.
+     const radial=((p.motionX||0)*(p.x-g.x)+(p.motionZ||0)*(p.z-g.z))/Math.max(.01,d);
+     m.feint=!!game.hospital&&level.rank===3&&p.job==="raven"&&d<=2.1&&radial<1.5&&g.malphasChargeSeq%2===1;
+     if(m.feint)m.hold=.86+((g.malphasChargeSeq*7)%5)*.065;
      m.dodgeAt=-Infinity;
    }
    // A visible evasive motion is evidence, not the Raven's private
@@ -37,7 +43,16 @@ export function malphasBotIntent(game,g,team){
    const recentDodge=now-m.dodgeAt<[0,.12,.20,.26][level.rank];
    const forecast=motionForecast(game,p,MALPHAS.chargeContact*level.lead);
    const releaseBearing=attackYaw(g,forecast);
-   const ready=q.elapsed+eps>=Math.max(MALPHAS.chargeMin,m.hold)&&!recentDodge;
+   const radial=((p.motionX||0)*(p.x-g.x)+(p.motionZ||0)*(p.z-g.z))/Math.max(.01,d);
+   // A real player can choose to prolong an ongoing hold as the visible
+   // opponent enters reach. Once committed, do not keep extending it.
+   if(!m.feint&&game.hospital&&level.rank===3&&p.job==="raven"&&g.malphasChargeSeq%2===1&&d<=2.1&&radial<1.5&&q.elapsed<.7){
+     m.feint=true;m.hold=.86+((g.malphasChargeSeq*7)%5)*.065;
+   }
+   // Do not insist on a feint when the visible runner is plainly
+   // leaving contact range. Ordinary short windows still matter.
+   const hold=m.feint&&radial>2&&d>1.8?MALPHAS.chargeMin:m.hold;
+   const ready=q.elapsed+eps>=Math.max(MALPHAS.chargeMin,hold)&&!recentDodge;
    // Allow the actual attack resolver to decide contact. This only chooses a
    // plausible visible opening; there is no automatic follow/strike correction.
    if(ready&&d<=r.reach+.15&&gap(g,forecast)<=r.reach+.35)return {release:true,yaw:releaseBearing};
