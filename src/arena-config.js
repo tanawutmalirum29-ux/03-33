@@ -15,6 +15,7 @@ const defaults={
 export const arenaLimits={survivors:defaults.survivors.length,hunters:defaults.hunters.length};
 export const countKey=team=>team==="survivors"?"survivorCount":"hunterCount";
 export const arenaPerks=(team,role)=>team==="hunters"?eligiblePerks(role):eligibleHumanPerks(jobs[role]);
+export const arenaLoadoutContext=(config,team)=>({map:config.map,scope:resolveScope(config.mapScope,config.survivorCount),survivors:config.survivorCount,hunters:config.hunterCount,level:config[team+"Level"]});
 
 // Keep unused seats so reducing a team and adding it back preserves its loadouts.
 // Normalize saved choices against the current character and perk registries.
@@ -37,7 +38,7 @@ export function arenaOptions(input={}){
       // The photo world belongs to one Osman per round.
       if(foe&&i===1&&role==="osman"&&input.hunters[0]?.role==="osman")role=defaultRole;
       const allowed=arenaPerks(team,role);
-      const context={map:config.map,scope:resolveScope(config.mapScope,config.survivorCount),survivors:config.survivorCount,hunters:config.hunterCount,level:config[team+"Level"]};
+      const context=arenaLoadoutContext(config,team);
       const perk=[seat?.perk,recommendedBotPerk(team,role,context),defaultPerk,allowed[0]].find(id=>allowed.includes(id));
       const minorPerks=normalizeMinorPerks(team,seat?.minorPerks);
       return {role,perk,...(Array.isArray(seat?.minorPerks)?{minorPerks}:{})};
@@ -54,7 +55,7 @@ export function shuffleArena(config,random=Math.random){
       const [role]=pool.splice(Math.floor(random()*pool.length),1);
       const perks=arenaPerks(team,role);
       Object.assign(seat,{role,perk:perks[Math.floor(random()*perks.length)]});
-      if(Array.isArray(seat.minorPerks))seat.minorPerks=recommendedMinorPerks(team,role);
+      if(Array.isArray(seat.minorPerks))seat.minorPerks=recommendedMinorPerks(team,role,arenaLoadoutContext(draft,team));
     }
   }
   return arenaOptions(draft);

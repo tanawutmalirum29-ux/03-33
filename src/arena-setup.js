@@ -1,7 +1,7 @@
 import {minorNames,recommendedMinorPerks} from "./minor-perks.js";
 import {botLevels} from "./bot-level.js";
 import {jobs,ghosts} from "./abilities.js";
-import {arenaOptions,arenaLimits,arenaMaps,countKey,arenaPerks,shuffleArena} from "./arena-config.js";
+import {arenaOptions,arenaLimits,arenaMaps,countKey,arenaPerks,shuffleArena,arenaLoadoutContext} from "./arena-config.js";
 import {ARENA,scopeSummary} from "./map-scope.js";
 import {chooseFrom,chooseCharacterPopup,choosePerkPopup,chooseMinorPerksPopup} from "./panels.js";
 import {HUMAN_PERKS} from "./survivor-perks.js";
@@ -115,7 +115,7 @@ export function setupArena($,roleItems){
         let saved;
         try{saved=JSON.parse(localStorage.getItem(storageKey));}catch{}
         config=arenaOptions(saved??initial);
-        for(const team of Object.keys(teams))for(const seat of config[team])seat.minorPerks??=recommendedMinorPerks(team,seat.role);
+        for(const team of Object.keys(teams))for(const seat of config[team])seat.minorPerks??=recommendedMinorPerks(team,seat.role,arenaLoadoutContext(config,team));
       }
       render();
     },

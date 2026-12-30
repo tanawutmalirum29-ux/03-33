@@ -29,7 +29,7 @@ Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
 try{
   const options={map,mapScope:"auto",survivorCount:roles.length,hunterCount:1,
     survivorsLevel:expert==="survivors"?higher:lower,huntersLevel:expert==="hunter"?higher:lower,
-    survivors:roles.map(role=>({role,minorPerks:recommendedMinorPerks("survivors",role)})),hunters:[{role:type,minorPerks:recommendedMinorPerks("hunters",type)}]};
+    survivors:roles.map(role=>({role,minorPerks:recommendedMinorPerks("survivors",role)})),hunters:[{role:type,minorPerks:recommendedMinorPerks("hunters",type,{map,scope:"standard",survivors:4,hunters:1,level:expert==="hunter"?higher:lower})}]};
   const game=createBotArena(options);
   const actors=[...Object.values(game.players),game.ghost];
   const start=actors.map(({x,z,floor,perk,minorPerks})=>[x,z,floor,perk,minorPerks??[]]);

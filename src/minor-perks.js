@@ -46,7 +46,12 @@ export const minorVaultTime=(p,wall,base)=>{
 export const minorBreakTime=(p,base)=>base*(hasMinor(p,"swiftBreak")?.92:1);
 export const minorExposure=p=>hasMinor(p,"nightEyes")?1.07:hasMinor(p,"nightSight")?1.06:1;
 export const minorNames=(side,ids)=>normalizeMinorPerks(side,ids).map(id=>minorRegistry(side)[id].name);
-export function recommendedMinorPerks(side,role){
+export function recommendedMinorPerks(side,role,context={}){
+ // Automatic advice only; the owner can still choose any legal pair.
+ // A Hard Warden in Standard Hospital benefits from following the
+ // real public blood trail after using its dash, rather than faster vaults.
+ if(side==="hunters"&&role==="warden"&&context.map==="hospital"&&context.scope==="standard"&&
+    context.survivors===4&&context.hunters===1&&context.level==="hard")return ["alertEar","bloodhound"];
  if(side==="hunters")return role==="doll"?["swiftBreak","windowSeal"]:role==="warden"?["alertEar","hunterVault"]:["alertEar","resilient"];
  if(role==="medic"||role==="psychologist")return ["steadyHands","softStep"];
  if(role==="blind")return ["sharpEar","softStep"];
