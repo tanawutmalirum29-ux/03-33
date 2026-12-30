@@ -750,8 +750,8 @@ export function dormHunt(game,team,dt,speed,goal=null){
     // A legal visible target can still leave the body stuck at a grid/
     // obstacle edge. Use own net displacement, not instantaneous speed
     // that may oscillate, then commit to a nearby legal side-step. Scope
-    // this trial to Velcross; no opponent position beyond visible p.
-    if(g.type==="velcross"&&rank>=1&&gap(g,p)>2.6&&!stairAt(g)){
+    // this trial to Velcross and measured Standard Vesper; no hidden position.
+    if((g.type==="velcross"&&rank>=1||g.type==="shadow"&&rank>=2&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4)&&gap(g,p)>2.6&&!stairAt(g)){
       const memory=mind.riftWalk;
       if(!memory||memory.slot!==String(slot)||memory.floor!==g.floor){
         mind.riftWalk={slot:String(slot),floor:g.floor,x:g.x,z:g.z,at:now};

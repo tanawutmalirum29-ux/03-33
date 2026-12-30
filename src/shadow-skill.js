@@ -12,13 +12,16 @@ import {attackRules,attackYaw,meleeBarrierBlocked} from "./ghost-combat.js";
 import {pursuitLead,pursuitNote,shadowStrike} from "./bot-pursuit.js";
 export {shadowBotTarget} from "./bot-pursuit.js";
 import {ghostCanSee} from "./hearing.js";
+import {hospitalCaseComplete} from "./hospital.js";
 const travel=.30/HUNTER_SCALE;
 export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,entryDistance:SHADOW_ENTRY_DISTANCE,travel,gap:.10,cooldown:20,reform:.25,speed:SHADOW_DASH_DISTANCE/travel,walkEscape:.60,walkEscapeSeconds:.35});
+const travelPlans=new WeakMap(),travelProbes=new WeakMap();
 export const shadowActive=g=>g?.type==="shadow"&&g.shadowActive===true;
 export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;
 const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!shadowSkillLocked(g);
 export function endShadow(g,reason="cancel",attack=false){
  if(!shadowActive(g))return false;
+ travelPlans.delete(g);
  g.shadowActive=false;delete g.shadowRush;delete g.shadowDashQueued;delete g.shadowBotWalk;delete g.shadowWalkOut;delete g.shadowWalkOutTime;delete g.shadowWalkDir;g.shadowGap=0;g.shadowReform=SHADOW.reform;
  g.shadowPendingAttack=attack;g.shadowReason=reason;g.shadowSeq=(g.shadowSeq||0)+1;
  g.recharge=skillCooldown(g,SHADOW.cooldown);
@@ -177,7 +180,73 @@ export function shadowBotEnter(game,g,target,pace=BASE_SPEED){
 }
 
 const angles=[0,.38,-.38,.8,-.8,1.57,-1.57,2.35,-2.35,Math.PI];
-export function shadowBotIntent(game,g,target,pace=BASE_SPEED){
+export function shadowBotTravelAllowed(game,g){
+ return g?.type==="shadow"&&g.slot===null&&hunterLevel(game,g).rank>=2&&
+   (game.dorm?.profileId==="standard"||game.hospital?.profileId==="standard")&&
+   !game.partner&&Object.keys(game.players??{}).length===4;
+}
+export const shadowBotNeedsTravelRoute=g=>!g.shadowRush&&!(g.shadowGap>1e-9)&&!travelPlans.get(g)?.steps.length;
+function shadowTravelPlan(game,g,waypoint,pace,entering){
+ if(!waypoint||waypoint.floor!==g.floor||!Number.isFinite(waypoint.x)||!Number.isFinite(waypoint.z))return null;
+ const goal={x:waypoint.x,z:waypoint.z,floor:waypoint.floor,...(game.dorm?{v2:true}:{})},initial=distance(g,goal);
+ if(initial<3.8||!(pace>0))return null;
+ const onStrip=inShadowZone(game,g),entry=onStrip?null:entering?findShadowEntry(game,g):null;
+ if(!onStrip&&!entry)return null;
+ let from=entry?.end??point(g),best=null,steps=[];
+ const setup=entry?SHADOW.travel+SHADOW.gap:0,max=hunterLevel(game,g).rank===3?5:4;
+ for(let i=1;i<=max;i++){
+  const remaining=distance(from,goal);
+  if(remaining<1.9)break;
+  const bearing=attackYaw(from,goal),normal=shadowBoundaryNormal(game,from);
+  const headings=[bearing,bearing+.38,bearing-.38,bearing+.8,bearing-.8];
+  if(normal){const tangent=Math.atan2(normal.z,-normal.x);headings.push(tangent,tangent+Math.PI);}
+  let pick=null;
+  for(const yaw of headings){
+   const preview=inspectShadowDash(game,from,yaw);
+   if(!preview.success||preview.end.floor!==g.floor||preview.distance<1.40)continue;
+   const gain=remaining-distance(preview.end,goal);
+   if(gain<1.15||pick&&gain<=pick.gain)continue;
+   pick={yaw,start:point(from),end:preview.end,gain};
+  }
+  if(!pick)break;
+  steps.push(pick);from=pick.end;
+  const elapsed=setup+i*(SHADOW.travel+SHADOW.gap)+SHADOW.reform;
+  const gain=initial-distance(from,goal),advantage=gain-pace*elapsed;
+  if(advantage>.30&&(!best||advantage>best.advantage))best={goal,steps:[...steps],advantage};
+ }
+ return best;
+}
+export function shadowBotTravelEnter(game,g,waypoint,pace=BASE_SPEED){
+ if(!shadowBotTravelAllowed(game,g)||(game.dorm?.done.includes("report")||game.hospital&&hospitalCaseComplete(game.hospital))||g.recharge||!canUse(g)||shadowActive(g)||shadowReforming(g))return false;
+ const now=game.team.time;
+ if(now<(travelProbes.get(g)??0))return false;
+ travelProbes.set(g,now+.65);
+ const plan=shadowTravelPlan(game,g,waypoint,pace,true);
+ if(!plan||!useShadow(game,g))return false;
+ travelPlans.set(g,plan);pursuitNote(game,g,"เดินทางตามแนวเงาที่ตรวจแล้ว");
+ return true;
+}
+function shadowTravelIntent(game,g,waypoint,pace){
+ if(g.shadowRush||g.shadowGap>1e-9)return {};
+ let plan=travelPlans.get(g);
+ if(!plan?.steps.length&&waypoint) {
+  plan=shadowTravelPlan(game,g,waypoint,pace,false);
+  if(plan)travelPlans.set(g,plan);
+ }
+ if(!plan?.steps.length)return {cancel:true};
+ const next=plan.steps[0];
+ if(next.start.floor!==g.floor||distance(g,next.start)>.28){travelPlans.delete(g);return {cancel:true};}
+ const actual=inspectShadowDash(game,g,next.yaw);
+ if(!actual.success||actual.end.floor!==g.floor||distance(actual.end,next.end)>.30){travelPlans.delete(g);return {cancel:true};}
+ plan.steps.shift();pursuitNote(game,g,"พุ่งตามเงาไปจุดตรวจ");
+ return {dash:true,yaw:next.yaw};
+}
+export function shadowBotIntent(game,g,target,pace=BASE_SPEED,travelWaypoint=null){
+ if(shadowBotTravelAllowed(game,g)){
+   if(g.shadowRush)return {};
+   if(!target||target.job&&!ghostCanSee(g,target,game))return shadowTravelIntent(game,g,travelWaypoint,pace);
+   travelPlans.delete(g);
+ }
  if(!target||!Number.isFinite(target.x)||target.job&&!ghostCanSee(g,target,game))return {cancel:true};
  // Expert waits for the current legal rush to land. Cancelling early
  // for a strike leaves unused travel just as evasive runners turn.

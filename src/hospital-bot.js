@@ -1,3 +1,4 @@
+import {shadowBotTravelEnter} from "./shadow-skill.js";
 import {hunterVisible} from "./hearing.js";
 import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
@@ -898,6 +899,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   if(!walkingStairs&&!hospitalPassable(g,n,closedDoors(game,g.floor),game.hospital)){g.roam=null;g.trail=null;return;}
   const d=range(n,g);
   if(d<(n.edges?.length ? .001 : .01))return;
+  if(g.type==="shadow"&&!sensed&&!goal&&!walkingStairs&&shadowBotTravelEnter(game,g,{...n,floor:n.floor??g.floor},botChaseSpeed(game)*scale*boost(g)))return;
   g.yaw=Math.atan2(n.x-g.x,n.z-g.z);
   if(botVault(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0}))return;
   const f=Math.min(1,dt*botChaseSpeed(game)*scale*boost(g)/d);

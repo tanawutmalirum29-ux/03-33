@@ -33,7 +33,7 @@ import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
 import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,botBreakVisiblePallet,botBreakObstructingRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
-import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent,shadowBotEnter} from "./shadow-skill.js";
+import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent,shadowBotEnter,shadowBotTravelEnter,shadowBotTravelAllowed,shadowBotNeedsTravelRoute} from "./shadow-skill.js";
 import {shadowStrike,selectPursuitTarget,swingBearing,botWantsVisibleGolden,counterStep,rememberSwing} from "./bot-pursuit.js";
 import {inShadowZone} from "./shadow-zone.js";
 import {initFirstAid,firstAidInput,tickFirstAid,interruptFirstAid,aidBotInput} from "./first-aid.js";
@@ -67,7 +67,7 @@ import { dormHunt, dormSurvivor, dormNavigateInput } from "./dorm-ai.js";
 import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
 import { B,hospitalPlan,hospitalLevelsFor,hospitalClear,walkHospital } from "./hospital-plan.js";
 import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview,hospitalLiftLanding,hospitalCaseComplete } from "./hospital.js";
-import { hospitalBotInput,hospitalNavigateInput,hospitalHunt } from "./hospital-bot.js";
+import { hospitalBotInput,hospitalNavigateInput,hospitalHunt,hospitalWaypoint } from "./hospital-bot.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge, beamQuotaAllows } from "./light-rules.js";
@@ -809,7 +809,15 @@ function haunt(game, inputs, dt) {
     if(shadowActive(g)){
       // All normal control, movement and damage remain in the host tick.
       if(skill||shadowIntent==="shadow:cancel"){endShadow(g);return;}
-      const bot=controlled?null:shadowBotIntent(game,g,target,pace);
+      let travelWaypoint=null;
+      if(!controlled&&!target&&shadowBotTravelAllowed(game,g)&&shadowBotNeedsTravelRoute(g)){
+        if(game.dorm)travelWaypoint=dormHunt(game,team,dt,pace).routeStep;
+        else if(game.hospital){
+          const goal=g.trail||g.roam;
+          if(goal?.floor===g.floor){const q=hospitalWaypoint(g,goal,game);if(q)travelWaypoint={...q,floor:q.floor??g.floor};}
+        }
+      }
+      const bot=controlled?null:shadowBotIntent(game,g,target,pace,travelWaypoint);
       if((attack||bot?.attack)&&attackIntentReady(g)){if(bot?.yaw!=null)g.yaw=bot.yaw;endShadow(g,"attack",true);return;}
       if(bot?.cancel){endShadow(g);return;}
       // A tap is a one-shot request; a held control is an ongoing
@@ -1008,6 +1016,7 @@ function haunt(game, inputs, dt) {
     if(game.dorm){
       const speed=RULES.ghostSpeed*boost(g)*noviceSlow(game,g);
       const walk=dormHunt(game,team,dt,speed,osmanGoal?.point);
+      if(g.type==="shadow"&&!team.some(([,p])=>ghostCanSee(g,p,game))&&shadowBotTravelEnter(game,g,walk.routeStep,speed))return;
       g.yaw=walk.yaw+Math.PI;
       if(g.type==="blackout"&&levelRank===3&&game.dorm.profileId==="standard"&&!game.partner&&
         Object.keys(game.players).length===4&&botBreakObstructingRomanWall(game,g,walk))return;

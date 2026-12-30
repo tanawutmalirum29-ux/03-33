@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createBotArena} from "../src/bot-arena.js";
+import {shadowCells,inspectShadowDash,inShadowZone} from "../src/shadow-zone.js";
+import {shadowBotTravelEnter,shadowBotIntent,shadowActive,beginShadowRush,tickShadowRush,shadowGapTick,endShadow,SHADOW} from "../src/shadow-skill.js";
+import {INITIAL_SKILL_LOCK} from "../src/hunter-skill-lock.js";
+
+function fixture(map,level="expert"){
+ const game=createBotArena({map,mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:level,hunters:[{role:"shadow",perk:"silent"}]});
+ const g=game.ghost;
+ Object.assign(g,{active:true,wakeRemaining:0,skillLock:INITIAL_SKILL_LOCK,delay:0,stun:0,recharge:0});
+ // A genuine navigable strip. The fixture supplies only a public route
+ // waypoint, not a survivor position, and the host moves every rush.
+ for(const p of shadowCells(game,g,{radius:12}).slice(0,5000)){
+  if(!inShadowZone(game,p))continue;
+  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+   let q=p;
+   for(let n=0;n<4;n++){const r=inspectShadowDash(game,q,yaw);if(!r.success||r.distance<1.9||r.end.floor!==p.floor)break;q=r.end;}
+   if(Math.hypot(q.x-p.x,q.z-p.z)>7.5){Object.assign(g,p,{yaw});return {game,g,goal:q};}
+  }
+ }
+ throw Error("no legal corridor");
+}
+for(const map of ["dorm","hospital"])test(map+": Vesper uses real shadow rushes to reach a public waypoint with no observed survivor",()=>{
+ const {game,g,goal}=fixture(map);
+ const start={x:g.x,z:g.z},initial=Math.hypot(goal.x-g.x,goal.z-g.z);
+ assert(shadowBotTravelEnter(game,g,goal,4.5));
+ let count=0,elapsed=0;
+ while(shadowActive(g)&&count<6){
+  const intent=shadowBotIntent(game,g,null,4.5);
+  if(intent.cancel){endShadow(g);elapsed+=SHADOW.reform;break;}
+  assert(intent.dash);
+  g.yaw=intent.yaw;assert(beginShadowRush(game,g));
+  tickShadowRush(game,g,SHADOW.travel);
+  assert(g.shadowLastDash.success);assert.equal(g.floor,goal.floor);
+  assert(inShadowZone(game,g));
+  elapsed+=SHADOW.travel+SHADOW.gap;
+  shadowGapTick(g,SHADOW.gap);count++;
+ }
+ assert(count>=3);
+ assert(initial-Math.hypot(goal.x-g.x,goal.z-g.z)>4.5*elapsed);
+ assert(Math.hypot(g.x-start.x,g.z-start.z)>5.5);
+ assert.equal(g.recharge,SHADOW.cooldown);
+});
+test("Normal tier never consumes its ability for planned idle travel",()=>{
+ const {game,g,goal}=fixture("dorm","normal");
+ assert.equal(shadowBotTravelEnter(game,g,goal,4.5),false);
+ assert.equal(g.recharge,0);
+});
