@@ -9,6 +9,7 @@ import {hospitalPlan,hospitalLevelsFor,hospitalClear,hospitalStairAt} from "./ho
 import {cameraControl} from "./osman-world.js";
 import {height} from "./stairs.js";
 import {hunters} from "./hunters.js";
+import {inShadowZone,findShadowEntry} from "./shadow-zone.js";
 
 export const ROUND_HUNTER_GAP=12;
 const TEAM_GAP=1.2,HUNTER_GAP=8;
@@ -24,6 +25,17 @@ export function roundSpawnPads(game){
  const positions=game.dorm?dormScope(game.dorm).floors.flatMap(floor=>dormPads.map(([x,z])=>({x,z,floor,v2:true}))):
   hospitalLevelsFor(game.hospital).flatMap(f=>hospitalPlan(game.hospital,f).rooms.map(r=>point(r.spawn)));
  return positions.filter(p=>roundSpawnClear(game,p));
+}
+// Vesper can activate immediately at round start. Ordinary room-centre
+// pads often sit farther than the intended 1.5 m wall-entry range; use
+// actual authored entry/warp/station pads, never a hidden player's position.
+// Preserve the same collision validation, 12 m survivor separation and
+// random assignment. Osman's authored tripod spawn remains independent.
+export function shadowReadySpawnPads(game,pads=roundSpawnPads(game)){
+ const authored=game.hospital?hospitalLevelsFor(game.hospital).flatMap(f=>
+  hospitalPlan(game.hospital,f).rooms.flatMap(r=>[r.entry,r.warp,r.station,...(r.links||[])]).filter(Boolean).map(point)):pads;
+ const unique=new Map([...pads,...authored].map(p=>[[p.floor,p.x,p.z].join(":"),p]));
+ return [...unique.values()].filter(p=>roundSpawnClear(game,p)&&(inShadowZone(game,p)||!!findShadowEntry(game,p)));
 }
 const draw=(list,rand)=>list[Math.max(0,Math.min(list.length-1,Math.floor(rand()*list.length)))];
 // Practice can put a large roster on a small layout. When two hunters
@@ -54,13 +66,14 @@ function reserveStarts(game,pads,ordered,sources,count){
  if(!pick(0,[]))throw Error("ไม่มีจุดเกิดผู้รอดชีวิตที่ปลอดภัย");
  return safe;
 }
-export function assignRoundSpawns(game,rand=Math.random){
+export function assignRoundSpawns(game,rand=Math.random,forceReady=false){
  const pads=roundSpawnPads(game),hunterPositions=[],survivorPositions=[],sources=[];
  // A photo hunter owns a random ready-to-operate camera pad: at 10s it
  // may take its first picture without having to search for a tripod.
  const ordered=[...hunters(game)].sort((a,b)=>Number(b.type==="osman")-Number(a.type==="osman"));
  for(const hunter of ordered){
-  const source=hunter.type==="osman"?(game.photoCameras||[]).map(c=>({...cameraControl(c),yaw:c.yaw})):pads;
+  const source=hunter.type==="osman"?(game.photoCameras||[]).map(c=>({...cameraControl(c),yaw:c.yaw})):
+   forceReady&&hunter.type==="shadow"?shadowReadySpawnPads(game,pads):pads;
   const available=source===pads?pads:source.filter(p=>roundSpawnClear(game,p));
   sources.push(available);
   const choices=available.filter(p=>hunterPositions.every(q=>spawnDistance(p,q)>=HUNTER_GAP));
@@ -82,5 +95,18 @@ export function assignRoundSpawns(game,rand=Math.random){
   const at=draw(distant.length?distant:choices,rand);
   if(!at)throw Error("ไม่มีจุดเกิดผู้รอดชีวิตที่ปลอดภัย");
   Object.assign(survivor,point(at),{yaw:rand()*Math.PI*2});survivorPositions.push(survivor);
+ }
+ // Keep the ordinary random spawns and survivor allocation first. Move
+ // only Vesper from its original pad to the nearest legal authored
+ // shadow-ready point. Preserve the original team separation and scoped
+ // line-of-sight constraints. No extra RNG and no change to other starts
+ // unless there is genuinely no safe ready point in this arrangement.
+ if(!forceReady)for(const hunter of ordered.filter(h=>h.type==="shadow")){
+  const ready=shadowReadySpawnPads(game,pads).filter(q=>survivors.every(p=>spawnDistance(q,p)>=ROUND_HUNTER_GAP&&(!scoped||!sight(p,q,game)))&&
+   ordered.every(other=>other===hunter||spawnDistance(q,other)>=HUNTER_GAP));
+  const cost=q=>spawnDistance(hunter,q)+(q.floor!==hunter.floor?1000:0);
+  const at=ready.reduce((best,q)=>!best||cost(q)<cost(best)?q:best,null);
+  if(!at)return assignRoundSpawns(game,rand,true);
+  Object.assign(hunter,point(at));
  }
 }

@@ -68,3 +68,26 @@ for(const map of ["dorm","hospital"]){
   assert.equal(game.ghost.recharge,0);assert.equal(game.ghost.skillLock,0);
  });
 }
+
+test("Vesper has a random authored shadow-ready start in each map scope and both hunter seats, with ordinary safe separation",async()=>{
+ const {shadowReadySpawnPads}=await import("../src/round-spawn.js");
+ const {inShadowZone,findShadowEntry}=await import("../src/shadow-zone.js");
+ const {useShadow,shadowActive}=await import("../src/shadow-skill.js");
+ for(const map of ["dorm","hospital"])for(const scope of ["compact","standard","large","full"]){
+  const locations=new Set();
+  for(let seed=1;seed<=12;seed++)for(const mode of ["single","primary","secondary"]){
+   const pair=mode!=="single",secondary=mode==="secondary";
+   const n=(seed-1)%8+1,slots=Array.from({length:n+1+Number(pair)},(_,i)=>i);
+   const g=newGame(slots,{...(map==="hospital"?{map:"hospital"}:{dormV2:true}),mapScope:scope,questEnabled:true,
+    ghostSlot:0,ghostType:secondary?"osman":"shadow",secondGhost:pair?{slot:1,type:secondary?"shadow":"osman"}:null,spawnRandom:rand(seed)});
+   const h=secondary?g.partner:g.ghost;assert.equal(h.type,"shadow");
+   assert(roundSpawnClear(g,h));assert(shadowReadySpawnPads(g).some(p=>p.floor===h.floor&&p.x===h.x&&p.z===h.z));
+   assert(inShadowZone(g,h)||findShadowEntry(g,h));locations.add(key(h));
+   for(const p of Object.values(g.players)){assert(roundSpawnClear(g,p));assert(spawnDistance(h,p)>=ROUND_HUNTER_GAP);}
+   if(pair)assert(spawnDistance(g.ghost,g.partner)>=8);
+   Object.assign(h,{active:true,wakeRemaining:0,skillLock:30,delay:0,stun:0,recharge:0});
+   assert(useShadow(g,h));assert(shadowActive(h));assert.equal(h.recharge,0);
+  }
+  assert(locations.size>1,map+" "+scope+" random starts");
+ }
+});
