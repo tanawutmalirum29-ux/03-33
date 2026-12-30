@@ -1,0 +1,4 @@
+# คอขวดการคำนวณ Hospital — เริ่มตรวจประสิทธิภาพโดยไม่เปลี่ยนเกม
+แยก diagnostic source105 ของ Full 8v2 Hospital seed1415, Expert hunters, 180 วินาทีแรกด้วย host tick ปกติ, งาน9, wall clock77.09s ในสภาพมีงานอื่นรัน. Node CPU profile top self samples: unobstructed13.01%, mapSight5.65%, hospitalPassable5.43%, blockedByDevice3.24%, distance3.13%; รวมงานเช็กเรขาคณิตหลายครั้งต่อ tick. ไม่ใช่ตัวเลข FPS บนมือถือ.
+
+candidate110 3e213b6f08b740106d779181c594d8236ee0d7e3 tree b2ea625259158080df7ca41b5316166b43e91065 ทดลองใช้ bucket เรขาคณิตคงที่ 8m ที่มีขอบเผื่อ 0.5m อยู่แล้วในการตัดกลุ่มผนังนอก AABB ของ ray (body radius .23m); เก็บ cache ไม่เกิน 128 rectangle ต่อผัง; ray ยาวกลับไปใช้เดิม. ไม่เปลี่ยน narrow phase, ประตูเคลื่อนที่, การเดินหรือข้อมูลการรับรู้. เทสต์เทียบ full geometry 800 คู่ต่อชั้นทุก scope ทั้ง vision/physical และขอบกริดผ่าน (16,000 rays ใน 10 ชั้นตาม scope), รวม focused 18/18. ยังไม่รับจนกว่าตรวจ hash สถานะเกมจริงและ replay full จบตรงเดิม รวมเวลา CPU. 
