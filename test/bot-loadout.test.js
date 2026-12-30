@@ -77,3 +77,19 @@ test("Expert electrician chooses actual Hope only in Dorm Standard 4v1, with exp
  assert(chooseBotCareer(room,0,slot,"electrician"));assert.equal(resolveHumanPerks(room)[slot],"hope");
  room.mapScope="full";assert.equal(resolveHumanPerks(room)[slot],"quiet");
 });
+test("Expert hospital Nara chooses Quiet only for Standard 4v1, never override manual choices",async()=>{
+ const ctx={map:"hospital",scope:"standard",survivors:4,hunters:1};
+ assert.equal(botRandomPerk("survivors","journalist","expert",ctx),"quiet");
+ assert.equal(botRandomPerk("survivors","journalist","hard",ctx),"mastery");
+ for(const altered of [{...ctx,map:"dorm"},{...ctx,scope:"full"},{...ctx,survivors:3},{...ctx,hunters:2}])
+  assert.equal(botRandomPerk("survivors","journalist","expert",altered),"mastery");
+ const arena={map:"hospital",survivorCount:4,hunterCount:1,survivorsLevel:"expert",survivors:[{role:"journalist"}]};
+ assert.equal(arenaOptions(arena).survivors[0].perk,"quiet");
+ assert.equal(arenaOptions({...arena,survivors:[{role:"journalist",perk:"mastery"}]}).survivors[0].perk,"mastery");
+ const game=newGame([0,1,2,3],{map:"hospital",mapScope:"auto",difficulty:"hard",survivorsLevel:"expert",careers:{0:"journalist",1:"journalist",2:"journalist"},botSlots:[0,2],humanPerks:{0:"random",1:"mastery",2:"mastery"}});
+ assert.equal(game.players[0].perk,"quiet");assert.equal(game.players[1].perk,"mastery");assert.equal(game.players[2].perk,"mastery");
+ const {createRoom,syncMembers,addBot,addGhostBot,chooseBotCareer,resolveHumanPerks}=await import("../src/room.js");
+ const room=createRoom("expert","host","hospital");syncMembers(room,[1,2]);assert(addBot(room));assert(addGhostBot(room));const slot=room.botSlots[0];
+ assert(chooseBotCareer(room,0,slot,"journalist"));assert.equal(resolveHumanPerks(room)[slot],"quiet");
+ room.mapScope="full";assert.equal(resolveHumanPerks(room)[slot],"mastery");
+});

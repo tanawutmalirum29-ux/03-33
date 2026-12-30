@@ -6,7 +6,9 @@ const hunter=Object.freeze({warden:"bloodlust",doll:"hopeExtinguished",cursedDol
 // perks only for Standard hospital 4v1. Keep other levels, maps, team
 // sizes and all explicit choices on the established policy.
 function hospitalChoice(side,role,context){
- if(side!=="hunters"||context?.map!=="hospital"||context.scope!=="standard"||context.survivors!==4||context.hunters!==1)return null;
+ if(context?.map!=="hospital"||context.scope!=="standard"||context.survivors!==4||context.hunters!==1)return null;
+ if(side==="survivors")return role==="journalist"&&context.level==="expert"?"quiet":null;
+ if(side!=="hunters")return null;
  if(role==="blackout"&&(context.level==="normal"||context.level==="hard"))return "fear";
  if(role==="warden"&&context.level==="hard")return "hearing";
  if(role==="shadow"&&context.level==="expert")return "fear";
