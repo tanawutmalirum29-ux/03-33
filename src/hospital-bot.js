@@ -705,7 +705,12 @@ const hospitalSweeps=new WeakMap();
 const searchKey=q=>[q.floor,q.x,q.z].join(":");
 export function hospitalRoomSweep(game,g){
  const rank=hunterLevel(game,g).rank;
- if(rank<1||game.hospital.profileId!=="standard"||g.worldId>0)return null;
+ // Expert pairs in Large/Full coordinate actual reachable room sweeps.
+ // Solo hunters retain the established patrol: tests found regressions
+ // without a teammate covering other floors.
+ const wide=rank===3&&!!game.partner&&Object.keys(game.players).length>=5&&
+   ["large","full"].includes(game.hospital.profileId??"full");
+ if(rank<1||(!wide&&game.hospital.profileId!=="standard")||g.worldId>0)return null;
  // Easier tiers forget ordinary searched rooms sooner; expert retains its
  // established coherent sweep. These are map memories from actual visits.
  const remember=[0,24,45,75][rank],initialFloorCost=[0,20,28,32][rank];

@@ -866,3 +866,28 @@ test("expert nearby free helper can conserve a self-revive without reading priva
  p.downed.self=false;assert(!conserveHospitalSelfRecovery(game,p,helper,0));p.downed.self=true;
  setBotLevels(game,{survivorsLevel:"hard"});assert(!conserveHospitalSelfRecovery(game,p,helper,0));
 });
+
+test("expert Large and Full sweep actual mapped rooms, never blocked ward or hidden target locations",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {hospitalRoomSweep}=await import("../src/hospital-bot.js");
+ const {hospitalPlan,hospitalClear}=await import("../src/hospital-plan.js");
+ for(const mapScope of ["large","full"]){
+  const config={map:"hospital",mapScope,survivorCount:mapScope==="large"?5:8,hunterCount:2,huntersLevel:"expert"};
+  const a=createBotArena(config),b=createBotArena(config),ga=a.ghost,gb=b.ghost;
+  const at=hospitalPlan(a.hospital,12).rooms[0].station;
+  Object.assign(ga,at);Object.assign(gb,at);
+  // Same public ally pin in both rounds; vary only hidden survivors.
+  Object.assign(a.partner,{x:0,z:0,floor:11});Object.assign(b.partner,{x:0,z:0,floor:11});
+  for(const p of Object.values(b.players))Object.assign(p,{x:33,z:30,floor:10,hidden:1});
+  const visited=new Set();
+  for(let i=0;i<5;i++){
+   const x=hospitalRoomSweep(a,ga),y=hospitalRoomSweep(b,gb);
+   assert(x&&y);assert.deepEqual(x,y);assert(hospitalClear(x.x,x.z,x.floor,a));
+   assert(hospitalPlan(a.hospital,x.floor).rooms.some(r=>r.station.x===x.x&&r.station.z===x.z));
+   const key=[x.floor,x.x,x.z].join(":");assert(!visited.has(key));visited.add(key);
+   Object.assign(ga,x);Object.assign(gb,y);a.team.time+=4;b.team.time+=4;
+  }
+  const hard=createBotArena({...config,huntersLevel:"hard"});assert.equal(hospitalRoomSweep(hard,hard.ghost),null);
+  const solo=createBotArena({...config,hunterCount:1});assert.equal(hospitalRoomSweep(solo,solo.ghost),null);
+ }
+});

@@ -1,0 +1,5648 @@
+[
+ {
+  "block": 1,
+  "seed": 77222,
+  "n": 8,
+  "h": 2,
+  "side": "hunters",
+  "roles": [
+   "journalist",
+   "psychologist",
+   "engineer",
+   "magician",
+   "roman",
+   "kairos",
+   "runner",
+   "medic"
+  ],
+  "foes": [
+   "blackout",
+   "shadow"
+  ],
+  "base": {
+   "winner": "draw",
+   "escaped": 4,
+   "seconds": 820.125,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 450,
+      "quests": 4.5,
+      "stop": 2,
+      "delaySeconds": 2.75
+     },
+     "score": 2153
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 700,
+      "quests": 7,
+      "stop": 3,
+      "skill": 4,
+      "delaySeconds": 3.25
+     },
+     "score": 3660
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 1289.286,
+      "skill": 7,
+      "quests": 12.893,
+      "stop": 3,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 7042,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 937.5,
+      "quests": 9.375,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 4719,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1100,
+      "quests": 11,
+      "stop": 5,
+      "rescue": 1,
+      "delaySeconds": 9.5,
+      "skill": 3
+     },
+     "score": 5669
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 875,
+      "quests": 8.75,
+      "stop": 2,
+      "delaySeconds": 2.5
+     },
+     "score": 4066
+    },
+    {
+     "slot": 6,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 975,
+      "quests": 9.75,
+      "stop": 2,
+      "exitOpen": 1,
+      "delaySeconds": 7,
+      "skill": 1,
+      "escaped": 1
+     },
+     "score": 5109,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 7,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 1,
+     "performance": {
+      "questPercent": 973.214,
+      "quests": 9.732,
+      "stop": 2,
+      "delaySeconds": 1.5,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 5005,
+     "escapeRoute": 2
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 6,
+     "performance": {
+      "chaseSeconds": 8,
+      "heartsHit": 6,
+      "skill": 3,
+      "downs": 2
+     },
+     "score": 1156
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 14,
+     "performance": {
+      "chaseSeconds": 19.75,
+      "heartsHit": 15,
+      "downs": 11,
+      "skill": 3,
+      "deaths": 4
+     },
+     "score": 4630
+    }
+   ],
+   "start": [
+    [
+     -34.5,
+     15,
+     12,
+     "mastery"
+    ],
+    [
+     6.5,
+     34,
+     10,
+     "solidarity"
+    ],
+    [
+     -22,
+     34,
+     10,
+     "quiet"
+    ],
+    [
+     26,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     10,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     39.5,
+     -15.5,
+     11,
+     "adrenaline"
+    ],
+    [
+     -39,
+     -15,
+     12,
+     "solidarity"
+    ],
+    [
+     22.5,
+     -33.5,
+     10,
+     "silent"
+    ],
+    [
+     -16.5,
+     3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 881.75,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 800,
+      "quests": 8,
+      "stop": 6,
+      "delaySeconds": 8,
+      "rescue": 1
+     },
+     "score": 4134
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1129.286,
+      "quests": 11.293,
+      "skill": 7,
+      "stop": 3,
+      "delaySeconds": 10.75,
+      "rescue": 1
+     },
+     "score": 6004
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1039.286,
+      "skill": 3,
+      "quests": 10.393,
+      "stop": 2,
+      "delaySeconds": 9.5
+     },
+     "score": 5066
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 816.667,
+      "quests": 8.167,
+      "skill": 3,
+      "stop": 5,
+      "delaySeconds": 19.5
+     },
+     "score": 4274
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1145.714,
+      "quests": 11.457,
+      "stop": 2,
+      "skill": 1,
+      "rescue": 1
+     },
+     "score": 5506
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1362.5,
+      "quests": 13.625,
+      "stop": 4,
+      "delaySeconds": 16.75,
+      "escapeChase": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 7022,
+     "escapeRoute": 0
+    },
+    {
+     "slot": 6,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 237.5,
+      "quests": 2.375,
+      "stop": 5,
+      "delaySeconds": 17.75,
+      "skill": 3,
+      "rescue": 1
+     },
+     "score": 1812
+    },
+    {
+     "slot": 7,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 369.048,
+      "quests": 3.69,
+      "stop": 4,
+      "delaySeconds": 15.75,
+      "rescue": 2
+     },
+     "score": 2248
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 14,
+     "performance": {
+      "heartsHit": 15,
+      "skill": 5,
+      "chaseSeconds": 26.5,
+      "downs": 9,
+      "deaths": 5
+     },
+     "score": 4803
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 22,
+     "performance": {
+      "chaseSeconds": 71.5,
+      "heartsHit": 22,
+      "downs": 15,
+      "skill": 2,
+      "deaths": 2
+     },
+     "score": 5353
+    }
+   ],
+   "start": [
+    [
+     -34.5,
+     15,
+     12,
+     "mastery"
+    ],
+    [
+     6.5,
+     34,
+     10,
+     "solidarity"
+    ],
+    [
+     -22,
+     34,
+     10,
+     "quiet"
+    ],
+    [
+     26,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     10,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     39.5,
+     -15.5,
+     11,
+     "adrenaline"
+    ],
+    [
+     -39,
+     -15,
+     12,
+     "solidarity"
+    ],
+    [
+     22.5,
+     -33.5,
+     10,
+     "silent"
+    ],
+    [
+     -16.5,
+     3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 1,
+  "seed": 77222,
+  "n": 8,
+  "h": 2,
+  "side": "survivors",
+  "roles": [
+   "journalist",
+   "psychologist",
+   "engineer",
+   "magician",
+   "roman",
+   "kairos",
+   "runner",
+   "medic"
+  ],
+  "foes": [
+   "blackout",
+   "shadow"
+  ],
+  "base": {
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 795.9,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 600,
+      "quests": 6,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3200,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 1,
+      "skill": 2,
+      "rescue": 1,
+      "exitOpen": 1,
+      "delaySeconds": 3
+     },
+     "score": 1479
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 701.667,
+      "quests": 6.767,
+      "stop": 4,
+      "delaySeconds": 4.75,
+      "skill": 3,
+      "rescue": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 4264,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "stop": 3,
+      "skill": 1,
+      "delaySeconds": 8.25,
+      "escaped": 1
+     },
+     "score": 2385,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 1,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 6,
+      "skill": 2,
+      "delaySeconds": 7.75,
+      "escapeChase": 1,
+      "escaped": 1
+     },
+     "score": 1843,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 323.333,
+      "quests": 3.233,
+      "stop": 5,
+      "skill": 1,
+      "delaySeconds": 6
+     },
+     "score": 1853
+    },
+    {
+     "slot": 6,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 300,
+      "quests": 3,
+      "stop": 3,
+      "delaySeconds": 6.25,
+      "skill": 2,
+      "rescue": 1,
+      "escaped": 1
+     },
+     "score": 2159,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 7,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "stop": 2,
+      "rescue": 2,
+      "heal": 1,
+      "delaySeconds": 1
+     },
+     "score": 2323
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 14,
+     "performance": {
+      "chaseSeconds": 21,
+      "heartsHit": 15,
+      "downs": 9,
+      "skill": 8,
+      "deaths": 3
+     },
+     "score": 4432
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 11,
+     "performance": {
+      "chaseSeconds": 17.25,
+      "heartsHit": 11,
+      "skill": 4,
+      "downs": 6
+     },
+     "score": 2355
+    }
+   ],
+   "start": [
+    [
+     -34.5,
+     15,
+     12,
+     "mastery"
+    ],
+    [
+     6.5,
+     34,
+     10,
+     "solidarity"
+    ],
+    [
+     -22,
+     34,
+     10,
+     "quiet"
+    ],
+    [
+     26,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     10,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     39.5,
+     -15.5,
+     11,
+     "adrenaline"
+    ],
+    [
+     -39,
+     -15,
+     12,
+     "solidarity"
+    ],
+    [
+     22.5,
+     -33.5,
+     10,
+     "silent"
+    ],
+    [
+     -16.5,
+     3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 795.9,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 600,
+      "quests": 6,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3200,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 1,
+      "skill": 2,
+      "rescue": 1,
+      "exitOpen": 1,
+      "delaySeconds": 3
+     },
+     "score": 1479
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 701.667,
+      "quests": 6.767,
+      "stop": 4,
+      "delaySeconds": 4.75,
+      "skill": 3,
+      "rescue": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 4264,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "stop": 3,
+      "skill": 1,
+      "delaySeconds": 8.25,
+      "escaped": 1
+     },
+     "score": 2385,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 1,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 6,
+      "skill": 2,
+      "delaySeconds": 7.75,
+      "escapeChase": 1,
+      "escaped": 1
+     },
+     "score": 1843,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 323.333,
+      "quests": 3.233,
+      "stop": 5,
+      "skill": 1,
+      "delaySeconds": 6
+     },
+     "score": 1853
+    },
+    {
+     "slot": 6,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 300,
+      "quests": 3,
+      "stop": 3,
+      "delaySeconds": 6.25,
+      "skill": 2,
+      "rescue": 1,
+      "escaped": 1
+     },
+     "score": 2159,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 7,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "stop": 2,
+      "rescue": 2,
+      "heal": 1,
+      "delaySeconds": 1
+     },
+     "score": 2323
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 14,
+     "performance": {
+      "chaseSeconds": 21,
+      "heartsHit": 15,
+      "downs": 9,
+      "skill": 8,
+      "deaths": 3
+     },
+     "score": 4432
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 11,
+     "performance": {
+      "chaseSeconds": 17.25,
+      "heartsHit": 11,
+      "skill": 4,
+      "downs": 6
+     },
+     "score": 2355
+    }
+   ],
+   "start": [
+    [
+     -34.5,
+     15,
+     12,
+     "mastery"
+    ],
+    [
+     6.5,
+     34,
+     10,
+     "solidarity"
+    ],
+    [
+     -22,
+     34,
+     10,
+     "quiet"
+    ],
+    [
+     26,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     10,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     39.5,
+     -15.5,
+     11,
+     "adrenaline"
+    ],
+    [
+     -39,
+     -15,
+     12,
+     "solidarity"
+    ],
+    [
+     22.5,
+     -33.5,
+     10,
+     "silent"
+    ],
+    [
+     -16.5,
+     3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 2,
+  "seed": 77023,
+  "n": 6,
+  "h": 2,
+  "side": "hunters",
+  "roles": [
+   "novice",
+   "electrician",
+   "journalist",
+   "psychologist",
+   "engineer",
+   "magician"
+  ],
+  "foes": [
+   "cursedDoll",
+   "blackout"
+  ],
+  "base": {
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 670.55,
+   "work": 19,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "ตะวัน",
+     "job": "novice",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 766.667,
+      "quests": 7.667,
+      "skill": 6,
+      "stop": 5,
+      "delaySeconds": 13,
+      "escapeChase": 1
+     },
+     "score": 4369
+    },
+    {
+     "slot": 1,
+     "name": "เลออน",
+     "job": "electrician",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 500,
+      "quests": 5,
+      "stop": 3,
+      "delaySeconds": 5.5,
+      "rescue": 1
+     },
+     "score": 2597
+    },
+    {
+     "slot": 2,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "skill": 1,
+      "stop": 4,
+      "questPercent": 500,
+      "quests": 5,
+      "delaySeconds": 10.75,
+      "rescue": 1
+     },
+     "score": 2752
+    },
+    {
+     "slot": 3,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 4,
+      "delaySeconds": 7,
+      "skill": 5
+     },
+     "score": 1561
+    },
+    {
+     "slot": 4,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 333.333,
+      "quests": 3.333,
+      "stop": 6,
+      "delaySeconds": 18
+     },
+     "score": 1914
+    },
+    {
+     "slot": 5,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 300,
+      "quests": 3,
+      "stop": 4,
+      "delaySeconds": 3.75,
+      "skill": 3,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 2341,
+     "escapeRoute": 1
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "cursedDoll",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 15,
+     "performance": {
+      "skill": 1,
+      "heartsHit": 15,
+      "chaseSeconds": 44,
+      "downs": 12,
+      "deaths": 3
+     },
+     "score": 4368
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 10,
+     "performance": {
+      "heartsHit": 10,
+      "chaseSeconds": 14,
+      "downs": 6,
+      "skill": 3,
+      "deaths": 2
+     },
+     "score": 2768
+    }
+   ],
+   "start": [
+    [
+     -35.7,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     38.75,
+     33.5,
+     11,
+     "quiet"
+    ],
+    [
+     -30.25,
+     33.5,
+     11,
+     "mastery"
+    ],
+    [
+     42.1,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -29.3,
+     5.4,
+     11,
+     "quiet"
+    ],
+    [
+     7.25,
+     15,
+     11,
+     "mastery"
+    ],
+    [
+     -16.5,
+     5.4,
+     12,
+     "hearing"
+    ],
+    [
+     20.75,
+     33.5,
+     11,
+     "silent"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 662.1,
+   "work": 19,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "ตะวัน",
+     "job": "novice",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 540,
+      "quests": 5.4,
+      "skill": 6,
+      "stop": 2,
+      "delaySeconds": 1.25,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3534,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 1,
+     "name": "เลออน",
+     "job": "electrician",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 300,
+      "quests": 3,
+      "stop": 5,
+      "delaySeconds": 11,
+      "rescue": 1
+     },
+     "score": 1833
+    },
+    {
+     "slot": 2,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 760,
+      "quests": 7.6,
+      "stop": 3,
+      "delaySeconds": 10.25
+     },
+     "score": 3631
+    },
+    {
+     "slot": 3,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "stop": 3,
+      "delaySeconds": 11,
+      "skill": 4
+     },
+     "score": 2333
+    },
+    {
+     "slot": 4,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "stop": 2,
+      "delaySeconds": 2,
+      "rescue": 1,
+      "questPercent": 200,
+      "quests": 2
+     },
+     "score": 1176
+    },
+    {
+     "slot": 5,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "skill": 6,
+      "stop": 5,
+      "delaySeconds": 12,
+      "rescue": 2
+     },
+     "score": 2916
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "cursedDoll",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 7,
+     "performance": {
+      "chaseSeconds": 27.75,
+      "heartsHit": 7,
+      "downs": 5,
+      "deaths": 1
+     },
+     "score": 1806
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 19,
+     "performance": {
+      "heartsHit": 19,
+      "chaseSeconds": 20.75,
+      "downs": 12,
+      "skill": 5,
+      "deaths": 4
+     },
+     "score": 5342
+    }
+   ],
+   "start": [
+    [
+     -35.7,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     38.75,
+     33.5,
+     11,
+     "quiet"
+    ],
+    [
+     -30.25,
+     33.5,
+     11,
+     "mastery"
+    ],
+    [
+     42.1,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -29.3,
+     5.4,
+     11,
+     "quiet"
+    ],
+    [
+     7.25,
+     15,
+     11,
+     "mastery"
+    ],
+    [
+     -16.5,
+     5.4,
+     12,
+     "hearing"
+    ],
+    [
+     20.75,
+     33.5,
+     11,
+     "silent"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 2,
+  "seed": 77023,
+  "n": 6,
+  "h": 2,
+  "side": "survivors",
+  "roles": [
+   "novice",
+   "electrician",
+   "journalist",
+   "psychologist",
+   "engineer",
+   "magician"
+  ],
+  "foes": [
+   "cursedDoll",
+   "blackout"
+  ],
+  "base": {
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 696.3,
+   "work": 19,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "ตะวัน",
+     "job": "novice",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 100,
+      "quests": 1,
+      "stop": 4,
+      "skill": 6,
+      "delaySeconds": 10.75,
+      "escapeChase": 1
+     },
+     "score": 1302
+    },
+    {
+     "slot": 1,
+     "name": "เลออน",
+     "job": "electrician",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 280,
+      "quests": 2.8,
+      "stop": 2,
+      "delaySeconds": 3
+     },
+     "score": 1389
+    },
+    {
+     "slot": 2,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 1,
+      "skill": 2,
+      "rescue": 1
+     },
+     "score": 1270
+    },
+    {
+     "slot": 3,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 816.667,
+      "quests": 8.167,
+      "stop": 5,
+      "skill": 5,
+      "delaySeconds": 15.75,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 4922,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 4,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 220,
+      "skill": 1,
+      "quests": 2.2,
+      "stop": 3,
+      "delaySeconds": 4
+     },
+     "score": 1262
+    },
+    {
+     "slot": 5,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 783.333,
+      "quests": 7.833,
+      "skill": 3,
+      "stop": 1,
+      "delaySeconds": 1.5,
+      "escaped": 1
+     },
+     "score": 4130,
+     "escapeRoute": 1
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "cursedDoll",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 11,
+     "performance": {
+      "chaseSeconds": 30.75,
+      "heartsHit": 11,
+      "downs": 8,
+      "skill": 3,
+      "deaths": 2
+     },
+     "score": 3202
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 9,
+     "performance": {
+      "heartsHit": 9,
+      "skill": 5,
+      "chaseSeconds": 7.5,
+      "downs": 5,
+      "deaths": 2
+     },
+     "score": 2665
+    }
+   ],
+   "start": [
+    [
+     -35.7,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     38.75,
+     33.5,
+     11,
+     "quiet"
+    ],
+    [
+     -30.25,
+     33.5,
+     11,
+     "mastery"
+    ],
+    [
+     42.1,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -29.3,
+     5.4,
+     11,
+     "quiet"
+    ],
+    [
+     7.25,
+     15,
+     11,
+     "mastery"
+    ],
+    [
+     -16.5,
+     5.4,
+     12,
+     "hearing"
+    ],
+    [
+     20.75,
+     33.5,
+     11,
+     "silent"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 696.3,
+   "work": 19,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "ตะวัน",
+     "job": "novice",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 100,
+      "quests": 1,
+      "stop": 4,
+      "skill": 6,
+      "delaySeconds": 10.75,
+      "escapeChase": 1
+     },
+     "score": 1302
+    },
+    {
+     "slot": 1,
+     "name": "เลออน",
+     "job": "electrician",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 280,
+      "quests": 2.8,
+      "stop": 2,
+      "delaySeconds": 3
+     },
+     "score": 1389
+    },
+    {
+     "slot": 2,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 1,
+      "skill": 2,
+      "rescue": 1
+     },
+     "score": 1270
+    },
+    {
+     "slot": 3,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 816.667,
+      "quests": 8.167,
+      "stop": 5,
+      "skill": 5,
+      "delaySeconds": 15.75,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 4922,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 4,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 220,
+      "skill": 1,
+      "quests": 2.2,
+      "stop": 3,
+      "delaySeconds": 4
+     },
+     "score": 1262
+    },
+    {
+     "slot": 5,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 783.333,
+      "quests": 7.833,
+      "skill": 3,
+      "stop": 1,
+      "delaySeconds": 1.5,
+      "escaped": 1
+     },
+     "score": 4130,
+     "escapeRoute": 1
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "cursedDoll",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 11,
+     "performance": {
+      "chaseSeconds": 30.75,
+      "heartsHit": 11,
+      "downs": 8,
+      "skill": 3,
+      "deaths": 2
+     },
+     "score": 3202
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 9,
+     "performance": {
+      "heartsHit": 9,
+      "skill": 5,
+      "chaseSeconds": 7.5,
+      "downs": 5,
+      "deaths": 2
+     },
+     "score": 2665
+    }
+   ],
+   "start": [
+    [
+     -35.7,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     38.75,
+     33.5,
+     11,
+     "quiet"
+    ],
+    [
+     -30.25,
+     33.5,
+     11,
+     "mastery"
+    ],
+    [
+     42.1,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -29.3,
+     5.4,
+     11,
+     "quiet"
+    ],
+    [
+     7.25,
+     15,
+     11,
+     "mastery"
+    ],
+    [
+     -16.5,
+     5.4,
+     12,
+     "hearing"
+    ],
+    [
+     20.75,
+     33.5,
+     11,
+     "silent"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 2,
+  "seed": 77123,
+  "n": 7,
+  "h": 2,
+  "side": "hunters",
+  "roles": [
+   "journalist",
+   "psychologist",
+   "engineer",
+   "magician",
+   "roman",
+   "kairos",
+   "runner"
+  ],
+  "foes": [
+   "blackout",
+   "shadow"
+  ],
+  "base": {
+   "winner": "hunter",
+   "escaped": 3,
+   "seconds": 763.275,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1287.5,
+      "quests": 12.875,
+      "rescue": 3,
+      "stop": 3,
+      "delaySeconds": 9.25,
+      "escaped": 1
+     },
+     "score": 6752,
+     "escapeRoute": 0
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 900,
+      "quests": 9,
+      "skill": 5,
+      "rescue": 1,
+      "stop": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 5160,
+     "escapeRoute": 0
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 912.5,
+      "quests": 9.125,
+      "stop": 5,
+      "skill": 1,
+      "delaySeconds": 4.75
+     },
+     "score": 4501
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1012.5,
+      "quests": 10.125,
+      "skill": 2,
+      "stop": 4,
+      "delaySeconds": 11.75
+     },
+     "score": 4992
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1100,
+      "quests": 11,
+      "stop": 2,
+      "rescue": 2,
+      "escaped": 1
+     },
+     "score": 5670,
+     "escapeRoute": 0
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 687.5,
+      "quests": 6.875,
+      "stop": 4,
+      "delaySeconds": 9.75,
+      "skill": 1,
+      "escapeChase": 1
+     },
+     "score": 3543
+    },
+    {
+     "slot": 6,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "stop": 4,
+      "questPercent": 800,
+      "quests": 8,
+      "delaySeconds": 1.25,
+      "exitOpen": 1,
+      "skill": 1
+     },
+     "score": 4124
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 12,
+     "performance": {
+      "heartsHit": 12,
+      "chaseSeconds": 5.25,
+      "downs": 5,
+      "skill": 5,
+      "deaths": 3
+     },
+     "score": 3261
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 17,
+     "performance": {
+      "chaseSeconds": 32.25,
+      "heartsHit": 17,
+      "downs": 12,
+      "skill": 4,
+      "deaths": 1
+     },
+     "score": 4185
+    }
+   ],
+   "start": [
+    [
+     42.1,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     34.5,
+     15,
+     12,
+     "solidarity"
+    ],
+    [
+     38.75,
+     33.5,
+     11,
+     "quiet"
+    ],
+    [
+     39,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     42.1,
+     -5.4,
+     11,
+     "mastery"
+    ],
+    [
+     -23.5,
+     -33.5,
+     10,
+     "mastery"
+    ],
+    [
+     -22.9,
+     5.4,
+     12,
+     "adrenaline"
+    ],
+    [
+     -9,
+     -15,
+     12,
+     "silent"
+    ],
+    [
+     -35.7,
+     -3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 901.375,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 825,
+      "quests": 8.25,
+      "stop": 3,
+      "delaySeconds": 7.75
+     },
+     "score": 3916
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 675,
+      "quests": 6.75,
+      "skill": 5,
+      "stop": 1,
+      "delaySeconds": 4
+     },
+     "score": 3510
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 970.833,
+      "quests": 9.708,
+      "stop": 3,
+      "skill": 3,
+      "delaySeconds": 1.75,
+      "rescue": 1
+     },
+     "score": 4943
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1137.5,
+      "quests": 11,
+      "skill": 5,
+      "stop": 2,
+      "delaySeconds": 2,
+      "rescue": 1
+     },
+     "score": 5739
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 700,
+      "quests": 7,
+      "stop": 4,
+      "rescue": 2,
+      "skill": 3,
+      "delaySeconds": 5.75
+     },
+     "score": 3947
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 716.667,
+      "quests": 7.167,
+      "stop": 7,
+      "skill": 1,
+      "delaySeconds": 16.25,
+      "rescue": 1
+     },
+     "score": 3924
+    },
+    {
+     "slot": 6,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "stop": 4,
+      "questPercent": 912.5,
+      "quests": 9.125,
+      "delaySeconds": 7,
+      "skill": 1,
+      "escapeChase": 1,
+      "rescue": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 5198,
+     "escapeRoute": 3
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 18,
+     "performance": {
+      "heartsHit": 18,
+      "skill": 9,
+      "downs": 11,
+      "chaseSeconds": 21,
+      "deaths": 3
+     },
+     "score": 5112
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 15,
+     "performance": {
+      "chaseSeconds": 25,
+      "heartsHit": 15,
+      "downs": 9,
+      "skill": 3,
+      "deaths": 3
+     },
+     "score": 4040
+    }
+   ],
+   "start": [
+    [
+     42.1,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     34.5,
+     15,
+     12,
+     "solidarity"
+    ],
+    [
+     38.75,
+     33.5,
+     11,
+     "quiet"
+    ],
+    [
+     39,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     42.1,
+     -5.4,
+     11,
+     "mastery"
+    ],
+    [
+     -23.5,
+     -33.5,
+     10,
+     "mastery"
+    ],
+    [
+     -22.9,
+     5.4,
+     12,
+     "adrenaline"
+    ],
+    [
+     -9,
+     -15,
+     12,
+     "silent"
+    ],
+    [
+     -35.7,
+     -3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 2,
+  "seed": 77123,
+  "n": 7,
+  "h": 2,
+  "side": "survivors",
+  "roles": [
+   "journalist",
+   "psychologist",
+   "engineer",
+   "magician",
+   "roman",
+   "kairos",
+   "runner"
+  ],
+  "foes": [
+   "blackout",
+   "shadow"
+  ],
+  "base": {
+   "winner": "hunter",
+   "escaped": 3,
+   "seconds": 739.625,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 600,
+      "quests": 6,
+      "stop": 2,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3320,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 500,
+      "quests": 5,
+      "skill": 6,
+      "stop": 2,
+      "rescue": 1,
+      "delaySeconds": 1.75
+     },
+     "score": 3005
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 529.167,
+      "quests": 5.167,
+      "skill": 2,
+      "stop": 3,
+      "delaySeconds": 4.25,
+      "rescue": 1
+     },
+     "score": 2866
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "skill": 2,
+      "stop": 3,
+      "delaySeconds": 15.75,
+      "escapeChase": 1
+     },
+     "score": 2287
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 420,
+      "quests": 4.2,
+      "stop": 3,
+      "delaySeconds": 8,
+      "exitOpen": 1,
+      "skill": 2,
+      "escaped": 1
+     },
+     "score": 2754,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 253.333,
+      "quests": 2.533,
+      "stop": 3,
+      "rescue": 3,
+      "delaySeconds": 2.5,
+      "escaped": 1
+     },
+     "score": 2078,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 6,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "stop": 5,
+      "questPercent": 410,
+      "quests": 4.1,
+      "delaySeconds": 9.5,
+      "skill": 1
+     },
+     "score": 2254
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 12,
+     "performance": {
+      "heartsHit": 12,
+      "chaseSeconds": 22.5,
+      "skill": 7,
+      "downs": 8,
+      "deaths": 4
+     },
+     "score": 4205
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 11,
+     "performance": {
+      "heartsHit": 11,
+      "downs": 7,
+      "skill": 2,
+      "chaseSeconds": 25
+     },
+     "score": 2360
+    }
+   ],
+   "start": [
+    [
+     42.1,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     34.5,
+     15,
+     12,
+     "solidarity"
+    ],
+    [
+     38.75,
+     33.5,
+     11,
+     "quiet"
+    ],
+    [
+     39,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     42.1,
+     -5.4,
+     11,
+     "mastery"
+    ],
+    [
+     -23.5,
+     -33.5,
+     10,
+     "mastery"
+    ],
+    [
+     -22.9,
+     5.4,
+     12,
+     "adrenaline"
+    ],
+    [
+     -9,
+     -15,
+     12,
+     "silent"
+    ],
+    [
+     -35.7,
+     -3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 3,
+   "seconds": 739.625,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 600,
+      "quests": 6,
+      "stop": 2,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3320,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 500,
+      "quests": 5,
+      "skill": 6,
+      "stop": 2,
+      "rescue": 1,
+      "delaySeconds": 1.75
+     },
+     "score": 3005
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 529.167,
+      "quests": 5.167,
+      "skill": 2,
+      "stop": 3,
+      "delaySeconds": 4.25,
+      "rescue": 1
+     },
+     "score": 2866
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "skill": 2,
+      "stop": 3,
+      "delaySeconds": 15.75,
+      "escapeChase": 1
+     },
+     "score": 2287
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 420,
+      "quests": 4.2,
+      "stop": 3,
+      "delaySeconds": 8,
+      "exitOpen": 1,
+      "skill": 2,
+      "escaped": 1
+     },
+     "score": 2754,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 253.333,
+      "quests": 2.533,
+      "stop": 3,
+      "rescue": 3,
+      "delaySeconds": 2.5,
+      "escaped": 1
+     },
+     "score": 2078,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 6,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "stop": 5,
+      "questPercent": 410,
+      "quests": 4.1,
+      "delaySeconds": 9.5,
+      "skill": 1
+     },
+     "score": 2254
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 12,
+     "performance": {
+      "heartsHit": 12,
+      "chaseSeconds": 22.5,
+      "skill": 7,
+      "downs": 8,
+      "deaths": 4
+     },
+     "score": 4205
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 11,
+     "performance": {
+      "heartsHit": 11,
+      "downs": 7,
+      "skill": 2,
+      "chaseSeconds": 25
+     },
+     "score": 2360
+    }
+   ],
+   "start": [
+    [
+     42.1,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     34.5,
+     15,
+     12,
+     "solidarity"
+    ],
+    [
+     38.75,
+     33.5,
+     11,
+     "quiet"
+    ],
+    [
+     39,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     42.1,
+     -5.4,
+     11,
+     "mastery"
+    ],
+    [
+     -23.5,
+     -33.5,
+     10,
+     "mastery"
+    ],
+    [
+     -22.9,
+     5.4,
+     12,
+     "adrenaline"
+    ],
+    [
+     -9,
+     -15,
+     12,
+     "silent"
+    ],
+    [
+     -35.7,
+     -3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 2,
+  "seed": 77223,
+  "n": 8,
+  "h": 2,
+  "side": "hunters",
+  "roles": [
+   "engineer",
+   "magician",
+   "roman",
+   "kairos",
+   "runner",
+   "medic",
+   "blind",
+   "guard"
+  ],
+  "foes": [
+   "shadow",
+   "osman"
+  ],
+  "base": {
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 882.55,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 762.5,
+      "quests": 7.125,
+      "stop": 3,
+      "skill": 1,
+      "delaySeconds": 12.5
+     },
+     "score": 3655
+    },
+    {
+     "slot": 1,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 800,
+      "quests": 8,
+      "skill": 2,
+      "stop": 2,
+      "rescue": 1,
+      "escaped": 1
+     },
+     "score": 4330,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 2,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 760,
+      "quests": 7.6,
+      "stop": 6,
+      "delaySeconds": 17.25,
+      "skill": 2
+     },
+     "score": 3992
+    },
+    {
+     "slot": 3,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 942.857,
+      "quests": 9,
+      "stop": 5,
+      "skill": 1,
+      "delaySeconds": 5.25
+     },
+     "score": 4575
+    },
+    {
+     "slot": 4,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 887.5,
+      "quests": 8.875,
+      "delaySeconds": 8,
+      "skill": 3,
+      "stop": 3,
+      "escaped": 1
+     },
+     "score": 4738,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 5,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 2,
+     "performance": {
+      "stop": 6,
+      "delaySeconds": 10,
+      "questPercent": 940,
+      "quests": 9.4,
+      "heal": 1,
+      "escaped": 1
+     },
+     "score": 5020,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 6,
+     "name": "เรน",
+     "job": "blind",
+     "bot": true,
+     "perk": "keen",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1000,
+      "quests": 10,
+      "stop": 4,
+      "skill": 3,
+      "delaySeconds": 4.5,
+      "rescue": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 5644,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 7,
+     "name": "อัคร",
+     "job": "guard",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1128.571,
+      "quests": 11,
+      "stop": 4,
+      "delaySeconds": 13.75,
+      "exitOpen": 1,
+      "skill": 1,
+      "escapeChase": 1,
+      "escaped": 1
+     },
+     "score": 5997,
+     "escapeRoute": 3
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 16,
+     "performance": {
+      "chaseSeconds": 36.5,
+      "heartsHit": 16,
+      "skill": 7,
+      "downs": 10
+     },
+     "score": 3733
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "osman",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 11,
+     "performance": {
+      "heartsHit": 12,
+      "chaseSeconds": 36,
+      "downs": 6,
+      "skill": 1,
+      "deaths": 3
+     },
+     "score": 3152
+    }
+   ],
+   "start": [
+    [
+     21.5,
+     15,
+     12,
+     "quiet"
+    ],
+    [
+     -31,
+     27,
+     13,
+     "mastery"
+    ],
+    [
+     13,
+     -11,
+     13,
+     "mastery"
+    ],
+    [
+     -16.5,
+     -5.4,
+     12,
+     "mastery"
+    ],
+    [
+     -32,
+     -15.5,
+     11,
+     "adrenaline"
+    ],
+    [
+     22.9,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -30.25,
+     33.5,
+     11,
+     "keen"
+    ],
+    [
+     0,
+     0,
+     11,
+     "mastery"
+    ],
+    [
+     42.1,
+     -3.9000000000000004,
+     11,
+     "restless"
+    ],
+    [
+     -30,
+     -2.95,
+     13,
+     "hearing"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 3,
+   "seconds": 794.55,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1067.857,
+      "quests": 10.679,
+      "skill": 2,
+      "stop": 5,
+      "rescue": 1,
+      "delaySeconds": 8,
+      "escapeChase": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 6040,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 1,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1075,
+      "quests": 9.875,
+      "rescue": 1,
+      "skill": 2,
+      "stop": 3,
+      "delaySeconds": 1.75,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 5701,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 2,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1057.143,
+      "quests": 10.571,
+      "stop": 4,
+      "delaySeconds": 3.75,
+      "skill": 2,
+      "rescue": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 5818,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 3,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 600,
+      "stop": 5,
+      "skill": 1,
+      "quests": 6,
+      "delaySeconds": 10.5
+     },
+     "score": 3112
+    },
+    {
+     "slot": 4,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 700,
+      "quests": 7,
+      "delaySeconds": 14.25,
+      "skill": 2,
+      "stop": 3
+     },
+     "score": 3533
+    },
+    {
+     "slot": 5,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "stop": 5,
+      "delaySeconds": 15.75,
+      "questPercent": 1187.5,
+      "quests": 11
+     },
+     "score": 5560
+    },
+    {
+     "slot": 6,
+     "name": "เรน",
+     "job": "blind",
+     "bot": true,
+     "perk": "keen",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 700,
+      "quests": 7,
+      "skill": 6,
+      "stop": 3,
+      "delaySeconds": 10.75
+     },
+     "score": 3842
+    },
+    {
+     "slot": 7,
+     "name": "อัคร",
+     "job": "guard",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 787.5,
+      "quests": 7.875,
+      "stop": 2,
+      "delaySeconds": 5
+     },
+     "score": 3679
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 20,
+     "performance": {
+      "chaseSeconds": 51.25,
+      "heartsHit": 20,
+      "skill": 5,
+      "downs": 12,
+      "interrupt": 1,
+      "deaths": 4
+     },
+     "score": 5553
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "osman",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 12,
+     "performance": {
+      "chaseSeconds": 22.25,
+      "heartsHit": 12,
+      "downs": 9,
+      "deaths": 1
+     },
+     "score": 2895
+    }
+   ],
+   "start": [
+    [
+     21.5,
+     15,
+     12,
+     "quiet"
+    ],
+    [
+     -31,
+     27,
+     13,
+     "mastery"
+    ],
+    [
+     13,
+     -11,
+     13,
+     "mastery"
+    ],
+    [
+     -16.5,
+     -5.4,
+     12,
+     "mastery"
+    ],
+    [
+     -32,
+     -15.5,
+     11,
+     "adrenaline"
+    ],
+    [
+     22.9,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -30.25,
+     33.5,
+     11,
+     "keen"
+    ],
+    [
+     0,
+     0,
+     11,
+     "mastery"
+    ],
+    [
+     42.1,
+     -3.9000000000000004,
+     11,
+     "restless"
+    ],
+    [
+     -30,
+     -2.95,
+     13,
+     "hearing"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 2,
+  "seed": 77223,
+  "n": 8,
+  "h": 2,
+  "side": "survivors",
+  "roles": [
+   "engineer",
+   "magician",
+   "roman",
+   "kairos",
+   "runner",
+   "medic",
+   "blind",
+   "guard"
+  ],
+  "foes": [
+   "shadow",
+   "osman"
+  ],
+  "base": {
+   "winner": "survivors",
+   "escaped": 8,
+   "seconds": 607.525,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 366.667,
+      "skill": 5,
+      "quests": 3.167,
+      "stop": 3,
+      "delaySeconds": 1.5,
+      "escaped": 1
+     },
+     "score": 2460,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 1,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "escaped": 1
+     },
+     "score": 2100,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 2,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 500,
+      "quests": 5,
+      "stop": 3,
+      "skill": 1,
+      "delaySeconds": 4.25,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3023,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 3,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "stop": 4,
+      "delaySeconds": 4.5,
+      "questPercent": 200,
+      "quests": 2,
+      "escaped": 1
+     },
+     "score": 1454,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 4,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 300,
+      "quests": 3,
+      "stop": 2,
+      "escaped": 1
+     },
+     "score": 1770,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 5,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "stop": 2,
+      "questPercent": 400,
+      "quests": 4,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 2420,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 6,
+     "name": "เรน",
+     "job": "blind",
+     "bot": true,
+     "perk": "keen",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 500,
+      "quests": 5,
+      "stop": 2,
+      "skill": 2,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3030,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 7,
+     "name": "อัคร",
+     "job": "guard",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 483.333,
+      "quests": 4.833,
+      "skill": 1,
+      "stop": 1,
+      "rescue": 1,
+      "escaped": 1
+     },
+     "score": 2765,
+     "escapeRoute": 2
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 8,
+     "performance": {
+      "chaseSeconds": 10.25,
+      "heartsHit": 8,
+      "downs": 4,
+      "skill": 2
+     },
+     "score": 1581
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "osman",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 0,
+     "performance": {},
+     "score": 0
+    }
+   ],
+   "start": [
+    [
+     21.5,
+     15,
+     12,
+     "quiet"
+    ],
+    [
+     -31,
+     27,
+     13,
+     "mastery"
+    ],
+    [
+     13,
+     -11,
+     13,
+     "mastery"
+    ],
+    [
+     -16.5,
+     -5.4,
+     12,
+     "mastery"
+    ],
+    [
+     -32,
+     -15.5,
+     11,
+     "adrenaline"
+    ],
+    [
+     22.9,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -30.25,
+     33.5,
+     11,
+     "keen"
+    ],
+    [
+     0,
+     0,
+     11,
+     "mastery"
+    ],
+    [
+     42.1,
+     -3.9000000000000004,
+     11,
+     "restless"
+    ],
+    [
+     -30,
+     -2.95,
+     13,
+     "hearing"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "survivors",
+   "escaped": 8,
+   "seconds": 607.525,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 366.667,
+      "skill": 5,
+      "quests": 3.167,
+      "stop": 3,
+      "delaySeconds": 1.5,
+      "escaped": 1
+     },
+     "score": 2460,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 1,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "escaped": 1
+     },
+     "score": 2100,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 2,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 500,
+      "quests": 5,
+      "stop": 3,
+      "skill": 1,
+      "delaySeconds": 4.25,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3023,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 3,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "stop": 4,
+      "delaySeconds": 4.5,
+      "questPercent": 200,
+      "quests": 2,
+      "escaped": 1
+     },
+     "score": 1454,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 4,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 300,
+      "quests": 3,
+      "stop": 2,
+      "escaped": 1
+     },
+     "score": 1770,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 5,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "stop": 2,
+      "questPercent": 400,
+      "quests": 4,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 2420,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 6,
+     "name": "เรน",
+     "job": "blind",
+     "bot": true,
+     "perk": "keen",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 500,
+      "quests": 5,
+      "stop": 2,
+      "skill": 2,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3030,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 7,
+     "name": "อัคร",
+     "job": "guard",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 483.333,
+      "quests": 4.833,
+      "skill": 1,
+      "stop": 1,
+      "rescue": 1,
+      "escaped": 1
+     },
+     "score": 2765,
+     "escapeRoute": 2
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 8,
+     "performance": {
+      "chaseSeconds": 10.25,
+      "heartsHit": 8,
+      "downs": 4,
+      "skill": 2
+     },
+     "score": 1581
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "osman",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 0,
+     "performance": {},
+     "score": 0
+    }
+   ],
+   "start": [
+    [
+     21.5,
+     15,
+     12,
+     "quiet"
+    ],
+    [
+     -31,
+     27,
+     13,
+     "mastery"
+    ],
+    [
+     13,
+     -11,
+     13,
+     "mastery"
+    ],
+    [
+     -16.5,
+     -5.4,
+     12,
+     "mastery"
+    ],
+    [
+     -32,
+     -15.5,
+     11,
+     "adrenaline"
+    ],
+    [
+     22.9,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -30.25,
+     33.5,
+     11,
+     "keen"
+    ],
+    [
+     0,
+     0,
+     11,
+     "mastery"
+    ],
+    [
+     42.1,
+     -3.9000000000000004,
+     11,
+     "restless"
+    ],
+    [
+     -30,
+     -2.95,
+     13,
+     "hearing"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 3,
+  "seed": 77024,
+  "n": 6,
+  "h": 2,
+  "side": "hunters",
+  "roles": [
+   "journalist",
+   "psychologist",
+   "engineer",
+   "magician",
+   "roman",
+   "kairos"
+  ],
+  "foes": [
+   "blackout",
+   "shadow"
+  ],
+  "base": {
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 635.825,
+   "work": 19,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 1,
+      "skill": 1
+     },
+     "score": 1040
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 733.333,
+      "quests": 7.333,
+      "skill": 6,
+      "stop": 4,
+      "delaySeconds": 9.75,
+      "rescue": 1,
+      "escaped": 1
+     },
+     "score": 4499,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 500,
+      "quests": 5,
+      "stop": 4,
+      "delaySeconds": 5.5,
+      "escapeChase": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3107,
+     "escapeRoute": 1
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "skill": 1,
+      "stop": 2,
+      "delaySeconds": 12.75
+     },
+     "score": 2038
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 466.667,
+      "quests": 4.667,
+      "stop": 4,
+      "delaySeconds": 7.5,
+      "skill": 4
+     },
+     "score": 2683
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 100,
+      "quests": 1,
+      "stop": 4,
+      "delaySeconds": 11.25,
+      "skill": 1
+     },
+     "score": 804
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 16,
+     "performance": {
+      "chaseSeconds": 29.25,
+      "heartsHit": 16,
+      "skill": 5,
+      "downs": 13,
+      "deaths": 3
+     },
+     "score": 4909
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 7,
+     "performance": {
+      "chaseSeconds": 17.5,
+      "heartsHit": 7,
+      "skill": 3,
+      "downs": 2,
+      "deaths": 1
+     },
+     "score": 1575
+    }
+   ],
+   "start": [
+    [
+     -35.7,
+     -5.4,
+     11,
+     "mastery"
+    ],
+    [
+     -14,
+     34,
+     10,
+     "solidarity"
+    ],
+    [
+     22.5,
+     -15,
+     12,
+     "quiet"
+    ],
+    [
+     40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     0,
+     -15.5,
+     11,
+     "mastery"
+    ],
+    [
+     -22,
+     -34,
+     12,
+     "mastery"
+    ],
+    [
+     7.65,
+     5.7,
+     12,
+     "silent"
+    ],
+    [
+     22.9,
+     3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 0,
+   "seconds": 719.275,
+   "work": 19,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "นารา",
+     "job": "journalist",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 400,
+      "quests": 4,
+      "stop": 4,
+      "skill": 1,
+      "rescue": 1,
+      "delaySeconds": 15.75
+     },
+     "score": 2317
+    },
+    {
+     "slot": 1,
+     "name": "เอเลน",
+     "job": "psychologist",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 566.667,
+      "quests": 5.667,
+      "skill": 5,
+      "stop": 2,
+      "delaySeconds": 10.75
+     },
+     "score": 3102
+    },
+    {
+     "slot": 2,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 316.667,
+      "skill": 1,
+      "quests": 3.167,
+      "stop": 5,
+      "delaySeconds": 24.5,
+      "rescue": 1
+     },
+     "score": 2029
+    },
+    {
+     "slot": 3,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 183.333,
+      "quests": 1.833,
+      "rescue": 2,
+      "skill": 3,
+      "stop": 5,
+      "delaySeconds": 16.25,
+      "escapeChase": 2
+     },
+     "score": 1914
+    },
+    {
+     "slot": 4,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 933.333,
+      "quests": 9.333,
+      "stop": 5,
+      "delaySeconds": 10.5,
+      "escapeChase": 1,
+      "skill": 3
+     },
+     "score": 4872
+    },
+    {
+     "slot": 5,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 200,
+      "quests": 2,
+      "stop": 2,
+      "delaySeconds": 4.75,
+      "escapeChase": 1
+     },
+     "score": 1134
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "blackout",
+     "bot": true,
+     "perk": "silent",
+     "status": "active",
+     "disconnected": false,
+     "catches": 14,
+     "performance": {
+      "heartsHit": 14,
+      "skill": 9,
+      "downs": 8,
+      "chaseSeconds": 22,
+      "deaths": 4
+     },
+     "score": 4564
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 13,
+     "performance": {
+      "chaseSeconds": 60.75,
+      "heartsHit": 13,
+      "skill": 5,
+      "downs": 9,
+      "deaths": 2
+     },
+     "score": 3772
+    }
+   ],
+   "start": [
+    [
+     -35.7,
+     -5.4,
+     11,
+     "mastery"
+    ],
+    [
+     -14,
+     34,
+     10,
+     "solidarity"
+    ],
+    [
+     22.5,
+     -15,
+     12,
+     "quiet"
+    ],
+    [
+     40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     0,
+     -15.5,
+     11,
+     "mastery"
+    ],
+    [
+     -22,
+     -34,
+     12,
+     "mastery"
+    ],
+    [
+     7.65,
+     5.7,
+     12,
+     "silent"
+    ],
+    [
+     22.9,
+     3.9000000000000004,
+     12,
+     "restless"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 3,
+  "seed": 77124,
+  "n": 7,
+  "h": 2,
+  "side": "hunters",
+  "roles": [
+   "engineer",
+   "magician",
+   "roman",
+   "kairos",
+   "runner",
+   "medic",
+   "blind"
+  ],
+  "foes": [
+   "shadow",
+   "osman"
+  ],
+  "base": {
+   "winner": "hunter",
+   "escaped": 0,
+   "seconds": 966.525,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 669.048,
+      "quests": 6.69,
+      "skill": 2,
+      "stop": 6,
+      "delaySeconds": 10.25,
+      "rescue": 2
+     },
+     "score": 3862
+    },
+    {
+     "slot": 1,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 953.571,
+      "quests": 9.536,
+      "skill": 5,
+      "rescue": 2,
+      "stop": 4,
+      "delaySeconds": 3
+     },
+     "score": 5240
+    },
+    {
+     "slot": 2,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1300,
+      "quests": 13,
+      "stop": 4,
+      "delaySeconds": 11.5,
+      "skill": 2,
+      "rescue": 1
+     },
+     "score": 6435
+    },
+    {
+     "slot": 3,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 659.524,
+      "quests": 6.595,
+      "stop": 4,
+      "delaySeconds": 13.75,
+      "skill": 1
+     },
+     "score": 3329
+    },
+    {
+     "slot": 4,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 683.333,
+      "quests": 6.833,
+      "stop": 5,
+      "delaySeconds": 15.5,
+      "skill": 2,
+      "rescue": 1
+     },
+     "score": 3732
+    },
+    {
+     "slot": 5,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 703.571,
+      "quests": 7.036,
+      "stop": 5,
+      "delaySeconds": 5.5,
+      "rescue": 1
+     },
+     "score": 3633
+    },
+    {
+     "slot": 6,
+     "name": "เรน",
+     "job": "blind",
+     "bot": true,
+     "perk": "keen",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 630.952,
+      "quests": 6.31,
+      "stop": 2,
+      "skill": 3,
+      "delaySeconds": 7.25
+     },
+     "score": 3221
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 19,
+     "performance": {
+      "chaseSeconds": 26.25,
+      "heartsHit": 20,
+      "skill": 7,
+      "downs": 12,
+      "deaths": 6
+     },
+     "score": 6213
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "osman",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 15,
+     "performance": {
+      "chaseSeconds": 43.25,
+      "heartsHit": 15,
+      "downs": 9,
+      "deaths": 1
+     },
+     "score": 3237
+    }
+   ],
+   "start": [
+    [
+     -34.5,
+     15,
+     12,
+     "quiet"
+    ],
+    [
+     31,
+     27,
+     13,
+     "mastery"
+    ],
+    [
+     -42.1,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     -40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     1,
+     17,
+     13,
+     "adrenaline"
+    ],
+    [
+     -29.3,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -22.9,
+     -5.4,
+     11,
+     "keen"
+    ],
+    [
+     34,
+     11.3,
+     13,
+     "restless"
+    ],
+    [
+     39.05,
+     -32,
+     11,
+     "hearing"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 892.3,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "อีธาน",
+     "job": "engineer",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 812.5,
+      "quests": 8.125,
+      "stop": 5,
+      "skill": 3,
+      "delaySeconds": 20,
+      "rescue": 2
+     },
+     "score": 4557
+    },
+    {
+     "slot": 1,
+     "name": "ลูเซียน",
+     "job": "magician",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 791.071,
+      "quests": 7.625,
+      "skill": 2,
+      "stop": 1,
+      "delaySeconds": 0.5
+     },
+     "score": 3739
+    },
+    {
+     "slot": 2,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1387.5,
+      "quests": 13.875,
+      "stop": 5,
+      "skill": 3,
+      "delaySeconds": 9.75,
+      "escapeChase": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 7413,
+     "escapeRoute": 3
+    },
+    {
+     "slot": 3,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 3,
+     "performance": {
+      "questPercent": 850,
+      "quests": 7.875,
+      "stop": 5,
+      "rescue": 1,
+      "delaySeconds": 18,
+      "skill": 1,
+      "escapeChase": 1
+     },
+     "score": 4415
+    },
+    {
+     "slot": 4,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "stop": 7,
+      "delaySeconds": 20,
+      "questPercent": 637.5,
+      "quests": 6.375,
+      "rescue": 1,
+      "skill": 2
+     },
+     "score": 3659
+    },
+    {
+     "slot": 5,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 487.5,
+      "quests": 4.875,
+      "stop": 2,
+      "delaySeconds": 11.25
+     },
+     "score": 2348
+    },
+    {
+     "slot": 6,
+     "name": "เรน",
+     "job": "blind",
+     "bot": true,
+     "perk": "keen",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 825,
+      "quests": 8.25,
+      "skill": 4,
+      "stop": 4,
+      "delaySeconds": 13.5,
+      "rescue": 1
+     },
+     "score": 4464
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "shadow",
+     "bot": true,
+     "perk": "restless",
+     "status": "active",
+     "disconnected": false,
+     "catches": 21,
+     "performance": {
+      "chaseSeconds": 60.25,
+      "heartsHit": 21,
+      "downs": 13,
+      "deaths": 4,
+      "skill": 3,
+      "interrupt": 1
+     },
+     "score": 5661
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "osman",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 8,
+     "performance": {
+      "chaseSeconds": 32.75,
+      "heartsHit": 9,
+      "downs": 7,
+      "interrupt": 1,
+      "skill": 1,
+      "deaths": 2
+     },
+     "score": 2746
+    }
+   ],
+   "start": [
+    [
+     -34.5,
+     15,
+     12,
+     "quiet"
+    ],
+    [
+     31,
+     27,
+     13,
+     "mastery"
+    ],
+    [
+     -42.1,
+     5.4,
+     11,
+     "mastery"
+    ],
+    [
+     -40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     1,
+     17,
+     13,
+     "adrenaline"
+    ],
+    [
+     -29.3,
+     5.4,
+     11,
+     "solidarity"
+    ],
+    [
+     -22.9,
+     -5.4,
+     11,
+     "keen"
+    ],
+    [
+     34,
+     11.3,
+     13,
+     "restless"
+    ],
+    [
+     39.05,
+     -32,
+     11,
+     "hearing"
+    ]
+   ]
+  }
+ },
+ {
+  "block": 3,
+  "seed": 77224,
+  "n": 8,
+  "h": 2,
+  "side": "hunters",
+  "roles": [
+   "roman",
+   "kairos",
+   "runner",
+   "medic",
+   "blind",
+   "guard",
+   "novice",
+   "electrician"
+  ],
+  "foes": [
+   "osman",
+   "warden"
+  ],
+  "base": {
+   "winner": "survivors",
+   "escaped": 8,
+   "seconds": 709.25,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 745,
+      "quests": 7.45,
+      "stop": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3913,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 1,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1180,
+      "quests": 11.8,
+      "stop": 2,
+      "escaped": 1
+     },
+     "score": 5730,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 2,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 880,
+      "quests": 8.8,
+      "stop": 2,
+      "rescue": 1,
+      "escaped": 1
+     },
+     "score": 4530,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 3,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 2,
+     "performance": {
+      "questPercent": 657.143,
+      "quests": 6,
+      "stop": 5,
+      "delaySeconds": 8.5,
+      "escapeChase": 1,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 3797,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 4,
+     "name": "เรน",
+     "job": "blind",
+     "bot": true,
+     "perk": "keen",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 895,
+      "quests": 8.95,
+      "stop": 4,
+      "skill": 4,
+      "delaySeconds": 5.25,
+      "escaped": 1
+     },
+     "score": 4904,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 5,
+     "name": "อัคร",
+     "job": "guard",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 900,
+      "quests": 9,
+      "stop": 4,
+      "delaySeconds": 17.75,
+      "escapeChase": 1,
+      "skill": 1,
+      "escaped": 1
+     },
+     "score": 4823,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 6,
+     "name": "ตะวัน",
+     "job": "novice",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1000,
+      "quests": 10,
+      "skill": 5,
+      "stop": 6,
+      "delaySeconds": 6.25,
+      "escaped": 1
+     },
+     "score": 5579,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 7,
+     "name": "เลออน",
+     "job": "electrician",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1000,
+      "quests": 10,
+      "rescue": 1,
+      "stop": 1,
+      "delaySeconds": 2.25,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 5217,
+     "escapeRoute": 2
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "osman",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 5,
+     "performance": {
+      "heartsHit": 5,
+      "downs": 3,
+      "chaseSeconds": 21
+     },
+     "score": 992
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "warden",
+     "bot": true,
+     "perk": "bloodlust",
+     "status": "active",
+     "disconnected": false,
+     "catches": 11,
+     "performance": {
+      "chaseSeconds": 19,
+      "heartsHit": 11,
+      "skill": 5,
+      "downs": 5
+     },
+     "score": 2288
+    }
+   ],
+   "start": [
+    [
+     -42.1,
+     5.4,
+     12,
+     "mastery"
+    ],
+    [
+     6.5,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     -16.5,
+     -5.4,
+     12,
+     "adrenaline"
+    ],
+    [
+     -42.1,
+     -5.4,
+     12,
+     "solidarity"
+    ],
+    [
+     -35.7,
+     5.4,
+     11,
+     "keen"
+    ],
+    [
+     -20,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     -39,
+     -15,
+     12,
+     "quiet"
+    ],
+    [
+     -21.2,
+     17.9,
+     12,
+     "hearing"
+    ],
+    [
+     -7.65,
+     5.7,
+     12,
+     "bloodlust"
+    ]
+   ]
+  },
+  "trial": {
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 751.15,
+   "work": 22,
+   "survivors": [
+    {
+     "slot": 0,
+     "name": "โรมัน",
+     "job": "roman",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 675,
+      "quests": 6.75,
+      "stop": 4,
+      "skill": 2,
+      "delaySeconds": 5.5
+     },
+     "score": 3455
+    },
+    {
+     "slot": 1,
+     "name": "ไครอส",
+     "job": "kairos",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 675,
+      "quests": 6.75,
+      "stop": 1,
+      "rescue": 2,
+      "delaySeconds": 0.5
+     },
+     "score": 3400
+    },
+    {
+     "slot": 2,
+     "name": "ไค",
+     "job": "runner",
+     "bot": true,
+     "perk": "adrenaline",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 1,
+     "hits": 1,
+     "performance": {
+      "questPercent": 1000,
+      "quests": 10,
+      "stop": 4,
+      "delaySeconds": 12.75,
+      "skill": 2,
+      "exitOpen": 1,
+      "escaped": 1
+     },
+     "score": 5438,
+     "escapeRoute": 2
+    },
+    {
+     "slot": 3,
+     "name": "ไอริน",
+     "job": "medic",
+     "bot": true,
+     "perk": "solidarity",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1050,
+      "quests": 10.25,
+      "stop": 3,
+      "delaySeconds": 6.5,
+      "exitOpen": 1
+     },
+     "score": 5088
+    },
+    {
+     "slot": 4,
+     "name": "เรน",
+     "job": "blind",
+     "bot": true,
+     "perk": "keen",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 725,
+      "quests": 7,
+      "stop": 3,
+      "skill": 4,
+      "delaySeconds": 7
+     },
+     "score": 3746
+    },
+    {
+     "slot": 5,
+     "name": "อัคร",
+     "job": "guard",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 625,
+      "quests": 6.25,
+      "stop": 1,
+      "skill": 1,
+      "delaySeconds": 0.25
+     },
+     "score": 2954
+    },
+    {
+     "slot": 6,
+     "name": "ตะวัน",
+     "job": "novice",
+     "bot": true,
+     "perk": "mastery",
+     "disconnected": false,
+     "status": "dead",
+     "lives": 0,
+     "hits": 2,
+     "performance": {
+      "questPercent": 1175,
+      "quests": 11,
+      "skill": 4,
+      "stop": 3,
+      "delaySeconds": 10.25
+     },
+     "score": 5706
+    },
+    {
+     "slot": 7,
+     "name": "เลออน",
+     "job": "electrician",
+     "bot": true,
+     "perk": "quiet",
+     "disconnected": false,
+     "status": "escaped",
+     "lives": 2,
+     "hits": 0,
+     "performance": {
+      "questPercent": 1075,
+      "quests": 10,
+      "stop": 2,
+      "escaped": 1
+     },
+     "score": 5145,
+     "escapeRoute": 2
+    }
+   ],
+   "opponents": [
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า",
+     "type": "osman",
+     "bot": true,
+     "perk": "hearing",
+     "status": "active",
+     "disconnected": false,
+     "catches": 7,
+     "performance": {
+      "heartsHit": 8,
+      "skill": 1,
+      "chaseSeconds": 29,
+      "downs": 4,
+      "deaths": 3
+     },
+     "score": 2438
+    },
+    {
+     "slot": null,
+     "name": "บอทผู้ล่า 2",
+     "type": "warden",
+     "bot": true,
+     "perk": "bloodlust",
+     "status": "active",
+     "disconnected": false,
+     "catches": 20,
+     "performance": {
+      "heartsHit": 20,
+      "downs": 15,
+      "chaseSeconds": 13.75,
+      "skill": 8,
+      "deaths": 3
+     },
+     "score": 5818
+    }
+   ],
+   "start": [
+    [
+     -42.1,
+     5.4,
+     12,
+     "mastery"
+    ],
+    [
+     6.5,
+     34,
+     10,
+     "mastery"
+    ],
+    [
+     -16.5,
+     -5.4,
+     12,
+     "adrenaline"
+    ],
+    [
+     -42.1,
+     -5.4,
+     12,
+     "solidarity"
+    ],
+    [
+     -35.7,
+     5.4,
+     11,
+     "keen"
+    ],
+    [
+     -20,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     40,
+     -34,
+     11,
+     "mastery"
+    ],
+    [
+     -39,
+     -15,
+     12,
+     "quiet"
+    ],
+    [
+     -21.2,
+     17.9,
+     12,
+     "hearing"
+    ],
+    [
+     -7.65,
+     5.7,
+     12,
+     "bloodlust"
+    ]
+   ]
+  }
+ }
+]
