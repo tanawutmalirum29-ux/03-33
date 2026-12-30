@@ -134,3 +134,19 @@ test("Expert gaze can remember a real longer corridor sighting but cannot read t
   game.team.time+=.5;p.floor=11;p.hidden=1;assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
  }
 });
+
+test("Hospital narrow F1 lab sighting uses an alternate legal connected anchor rather than freezing both bots",async()=>{
+ const {hospitalWaypoint,hospitalHunt,hospitalNavigateInput}=await import("../src/hospital-bot.js");
+ const {hospitalPassable}=await import("../src/floor.js");
+ const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"hard",survivorsLevel:"expert",hunters:[{role:"blackout",perk:"fear"}]});
+ const g=game.ghost,p=game.players[2];
+ Object.assign(g,{x:25.4,z:-12.61,floor:11,active:true,delay:0,stun:0,frozen:false});
+ Object.assign(p,{x:24.38,z:-7.35,floor:11,hidden:0,shield:0});
+ assert(ghostCanSee(g,p,game));
+ const next=hospitalWaypoint(g,p,game),back=hospitalWaypoint(p,g,game);
+ assert(next&&back);assert(hospitalPassable(g,next,[],game.hospital));assert(hospitalPassable(p,back,[],game.hospital));
+ const old={x:g.x,z:g.z};
+ hospitalHunt(game,[[2,p]],.025,1);assert(Math.hypot(g.x-old.x,g.z-old.z)>0);
+ const input=hospitalNavigateInput(game,p,{x:-67,z:-10,floor:11},.025);
+ assert(Math.hypot(input.forward,input.right)>0);
+});

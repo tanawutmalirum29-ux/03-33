@@ -93,23 +93,36 @@ export function hospitalWaypoint(p,target,game){
   const cached=routes.get(p);
   if(cached?.floor===p.floor&&range(cached,target)<.45&&range(p,cached.next)>.15&&legClear(cached.next))return cached.next;
   const nodes=grid(p.floor,h);
-  const nearest=a=>{
-    let best=2.1,found;
+  const anchors=a=>{
+    const found=[];
     for(let x=Math.floor(a.x)-2;x<=Math.ceil(a.x)+2;x++)for(let z=Math.floor(a.z)-2;z<=Math.ceil(a.z)+2;z++){
       const n=nodes.get(key(x,z));
-      if(n&&range(n,a)<best&&hospitalPassable(n,a,devices,h)){best=range(n,a);found=n;}
+      if(n&&range(n,a)<2.1&&hospitalPassable(n,a,devices,h))found.push(n);
     }
-    return found;
+    return found.sort((x,y)=>range(x,a)-range(y,a));
   };
-  const start=nearest(p),end=nearest(target);
-  if(!start||!end)return null;
-  const queue=[start],prev=new Map([[start,null]]);
-  for(let i=0;i<queue.length&&!prev.has(end);i++){
-    for(const n of queue[i].edges)if(!prev.has(n)&&!blockedByDevice(queue[i],n,devices)){queue.push(n);prev.set(n,queue[i]);}
-  }
-  if(!prev.has(end))return null;
-  let next=end;
-  while(next&&!legClear(next))next=prev.get(next);
+  const starts=anchors(p),ends=anchors(target);
+  if(!starts.length||!ends.length)return null;
+  const find=(from,to)=>{
+    const queue=[...from],prev=new Map(from.map(n=>[n,null])),goals=new Set(to);
+    let end=from.find(n=>goals.has(n));
+    for(let i=0;i<queue.length&&!end;i++){
+      for(const n of queue[i].edges)if(!prev.has(n)&&!blockedByDevice(queue[i],n,devices)){
+        queue.push(n);prev.set(n,queue[i]);if(goals.has(n)){end=n;break;}
+      }
+    }
+    if(!end)return null;
+    let next=end;
+    while(next&&!legClear(next))next=prev.get(next);
+    return next;
+  };
+  // Preserve the established route whenever its nearest anchors connect.
+  // A narrow real position can see two grid anchors but the closest is
+  // isolated by discrete sampling (e.g. F1 lab/storage pinch point).
+  // If that pair fails, search alternative legal anchors; no teleports
+  // or altered collision, and never use an out-of-scope position.
+  const next=find(starts.slice(0,1),ends.slice(0,1))||
+    (starts.length>1||ends.length>1?find(starts,ends):null);
   if(next)routes.set(p,{x:target.x,z:target.z,floor:p.floor,next});
   return next;
 }
