@@ -1,0 +1,1578 @@
+[
+  {
+    "block": 1,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31024,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          9.8,
+          3,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 464.2,
+      "result": "lost",
+      "reason": "lives",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 13,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 475,
+            "quests": 4.75,
+            "stop": 4,
+            "skill": 1,
+            "delaySeconds": 2.25,
+            "rescue": 1
+          },
+          "score": 2615
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 216.667,
+            "stop": 1,
+            "quests": 2.167,
+            "delaySeconds": 2.75,
+            "skill": 1
+          },
+          "score": 1123
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 3,
+          "performance": {
+            "questPercent": 700,
+            "quests": 7,
+            "stop": 1,
+            "delaySeconds": 6.25,
+            "skill": 1
+          },
+          "score": 3309
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 508.333,
+            "quests": 5.083,
+            "stop": 2,
+            "rescue": 3,
+            "delaySeconds": 6.25
+          },
+          "score": 2876
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 20,
+          "performance": {
+            "chaseSeconds": 17.5,
+            "heartsHit": 20,
+            "skill": 9,
+            "downs": 11,
+            "deaths": 4
+          },
+          "score": 5605
+        }
+      ],
+      "stalls": 0
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31024,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          9.8,
+          3,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 464.2,
+      "result": "lost",
+      "reason": "lives",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 13,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 475,
+            "quests": 4.75,
+            "stop": 4,
+            "skill": 1,
+            "delaySeconds": 2.25,
+            "rescue": 1
+          },
+          "score": 2615
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 216.667,
+            "stop": 1,
+            "quests": 2.167,
+            "delaySeconds": 2.75,
+            "skill": 1
+          },
+          "score": 1123
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 3,
+          "performance": {
+            "questPercent": 700,
+            "quests": 7,
+            "stop": 1,
+            "delaySeconds": 6.25,
+            "skill": 1
+          },
+          "score": 3309
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 508.333,
+            "quests": 5.083,
+            "stop": 2,
+            "rescue": 3,
+            "delaySeconds": 6.25
+          },
+          "score": 2876
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 20,
+          "performance": {
+            "chaseSeconds": 17.5,
+            "heartsHit": 20,
+            "skill": 9,
+            "downs": 11,
+            "deaths": 4
+          },
+          "score": 5605
+        }
+      ],
+      "stalls": 0
+    },
+    "exact_audit": true
+  },
+  {
+    "block": 2,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 2,
+      "map": "dorm",
+      "seed": 31044,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          -9,
+          4,
+          3,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          2,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          2,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          2,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 522.85,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 200,
+            "quests": 2,
+            "stop": 2,
+            "delaySeconds": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 1473,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 733.333,
+            "quests": 7.333,
+            "stop": 2,
+            "rescue": 2,
+            "delaySeconds": 5.75,
+            "skill": 1
+          },
+          "score": 3817
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 1910,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 666.667,
+            "quests": 6.667,
+            "skill": 3,
+            "delaySeconds": 1.25,
+            "stop": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 3754,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 8,
+            "heartsHit": 12,
+            "skill": 7,
+            "downs": 7,
+            "deaths": 1
+          },
+          "score": 3126
+        }
+      ],
+      "stalls": 2
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 2,
+      "map": "dorm",
+      "seed": 31044,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          -9,
+          4,
+          3,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          2,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          2,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          2,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 522.85,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 200,
+            "quests": 2,
+            "stop": 2,
+            "delaySeconds": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 1473,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 733.333,
+            "quests": 7.333,
+            "stop": 2,
+            "rescue": 2,
+            "delaySeconds": 5.75,
+            "skill": 1
+          },
+          "score": 3817
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 1910,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 666.667,
+            "quests": 6.667,
+            "skill": 3,
+            "delaySeconds": 1.25,
+            "stop": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 3754,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 8,
+            "heartsHit": 12,
+            "skill": 7,
+            "downs": 7,
+            "deaths": 1
+          },
+          "score": 3126
+        }
+      ],
+      "stalls": 2
+    },
+    "exact_audit": true
+  },
+  {
+    "block": 5,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 5,
+      "map": "dorm",
+      "seed": 31104,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          9,
+          -4,
+          2,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          2,
+          "composure"
+        ],
+        [
+          19,
+          0,
+          3,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "lost",
+      "reason": "timeout",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 11,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5
+          },
+          "score": 2250
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "skill": 2,
+            "stop": 1
+          },
+          "score": 2020
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 350,
+            "quests": 3.5,
+            "stop": 1,
+            "skill": 1
+          },
+          "score": 1715
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 525,
+            "quests": 4.5,
+            "stop": 1
+          },
+          "score": 2310
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 2,
+          "performance": {
+            "heartsHit": 2,
+            "skill": 2,
+            "downs": 1
+          },
+          "score": 510
+        }
+      ],
+      "stalls": 85
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 5,
+      "map": "dorm",
+      "seed": 31104,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          9,
+          -4,
+          2,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          2,
+          "composure"
+        ],
+        [
+          19,
+          0,
+          3,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 487.675,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2870,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "skill": 3,
+            "stop": 2,
+            "delaySeconds": 0.75,
+            "escaped": 1
+          },
+          "score": 2462,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 475,
+            "quests": 4.75,
+            "stop": 1,
+            "skill": 3,
+            "delaySeconds": 0.25,
+            "escaped": 1
+          },
+          "score": 2739,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 525,
+            "quests": 5.25,
+            "stop": 3,
+            "escaped": 1
+          },
+          "score": 2843,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 3,
+          "performance": {
+            "heartsHit": 3,
+            "skill": 2,
+            "downs": 2,
+            "chaseSeconds": 1
+          },
+          "score": 762
+        }
+      ],
+      "stalls": 1
+    },
+    "exact_audit": false
+  },
+  {
+    "block": 8,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 8,
+      "map": "dorm",
+      "seed": 31164,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          9,
+          -4,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          3,
+          14,
+          2,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 436.125,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "skill": 2,
+            "stop": 1,
+            "delaySeconds": 1.75,
+            "escaped": 1
+          },
+          "score": 2175,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "delaySeconds": 0.75,
+            "skill": 1,
+            "stop": 2,
+            "escaped": 1
+          },
+          "score": 3202,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "delaySeconds": 2.25,
+            "skill": 1,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3347,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 333.333,
+            "quests": 3.333,
+            "skill": 2,
+            "stop": 2,
+            "delaySeconds": 1.25,
+            "escaped": 1
+          },
+          "score": 2084,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 4,
+          "performance": {
+            "chaseSeconds": 6,
+            "heartsHit": 5,
+            "skill": 2,
+            "downs": 2
+          },
+          "score": 972
+        }
+      ],
+      "stalls": 19
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 8,
+      "map": "dorm",
+      "seed": 31164,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          9,
+          -4,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          3,
+          14,
+          2,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 436.125,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "skill": 2,
+            "stop": 1,
+            "delaySeconds": 1.75,
+            "escaped": 1
+          },
+          "score": 2175,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "delaySeconds": 0.75,
+            "skill": 1,
+            "stop": 2,
+            "escaped": 1
+          },
+          "score": 3202,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "delaySeconds": 2.25,
+            "skill": 1,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3347,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 333.333,
+            "quests": 3.333,
+            "skill": 2,
+            "stop": 2,
+            "delaySeconds": 1.25,
+            "escaped": 1
+          },
+          "score": 2084,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 4,
+          "performance": {
+            "chaseSeconds": 6,
+            "heartsHit": 5,
+            "skill": 2,
+            "downs": 2
+          },
+          "score": 972
+        }
+      ],
+      "stalls": 19
+    },
+    "exact_audit": true
+  },
+  {
+    "block": 11,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 11,
+      "map": "dorm",
+      "seed": 31224,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          2,
+          "composure"
+        ],
+        [
+          0,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          9,
+          -4,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 367.65,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 525,
+            "quests": 5.25,
+            "stop": 1,
+            "delaySeconds": 0.75,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2925,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 433.333,
+            "quests": 4.333,
+            "escaped": 1
+          },
+          "score": 2250,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "stop": 2,
+            "delaySeconds": 3.5,
+            "skill": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2311,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 575,
+            "quests": 5.75,
+            "stop": 4,
+            "delaySeconds": 6.5
+          },
+          "score": 2848
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "chaseSeconds": 10.75,
+            "heartsHit": 8,
+            "skill": 4,
+            "downs": 4,
+            "deaths": 1
+          },
+          "score": 2042
+        }
+      ],
+      "stalls": 10
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 11,
+      "map": "dorm",
+      "seed": 31224,
+      "i": 3,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "blackout",
+      "start": [
+        [
+          3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          2,
+          "composure"
+        ],
+        [
+          0,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          9,
+          -4,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 367.65,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 525,
+            "quests": 5.25,
+            "stop": 1,
+            "delaySeconds": 0.75,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2925,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 433.333,
+            "quests": 4.333,
+            "escaped": 1
+          },
+          "score": 2250,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "stop": 2,
+            "delaySeconds": 3.5,
+            "skill": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2311,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 575,
+            "quests": 5.75,
+            "stop": 4,
+            "delaySeconds": 6.5
+          },
+          "score": 2848
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "chaseSeconds": 10.75,
+            "heartsHit": 8,
+            "skill": 4,
+            "downs": 4,
+            "deaths": 1
+          },
+          "score": 2042
+        }
+      ],
+      "stalls": 10
+    },
+    "exact_audit": true
+  }
+]

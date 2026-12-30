@@ -8,7 +8,7 @@ import {survivorLevel} from "./bot-level.js";
 import {chaseAt,DROP_SECONDS} from "./chase-plan.js";
 import {releasePallet,tickPallets,landPallet,overlapsLane} from "./pallet.js";
 import {samePhotoDimension} from "./world-dimension.js";
-import {ROMAN_WALL as R,PALLET,palletContact,wallProjection} from "./roman-wall-geometry.js";
+import {ROMAN_WALL as R,PALLET,palletContact,wallProjection,romanWallBlocked} from "./roman-wall-geometry.js";
 import {clear,sight} from "./floor.js";
 import {HUMAN_WALK,BASE_SPEED} from "./movement-speeds.js";
 import {attackRules} from "./ghost-combat.js";
@@ -403,6 +403,35 @@ export function botBreakVisiblePallet(game,g,visible){
    }
    candidates.sort((a,b)=>Math.hypot(g.x-a.x,g.z-a.z)-Math.hypot(g.x-b.x,g.z-b.z));
    if(candidates.length)return {approach:candidates[0]};
+ }
+ return false;
+}
+// If the next actual navigation leg is obstructed by a nearby Roman wall,
+// turn to its visible face and use the unchanged break action. The route
+// probe is local, not knowledge of a hidden opponent or collision bypass.
+export function botBreakObstructingRomanWall(game,g,walk){
+ if(!actorFree(g)||g.job||g.slot!==null||game.result||!walk?.routeStep||walk.routeStep.floor!==g.floor||!(walk.forward>0))return false;
+ const step=walk.routeStep,d=Math.hypot(step.x-g.x,step.z-g.z);
+ if(d<.025)return false;
+ const distance=Math.min(d,.65),n=Math.ceil(distance/.055);
+ const candidates=[];
+ for(const w of game.romanWalls||[]){
+   if(w.pallet||w.floor!==g.floor||romanBreakRemaining(game,w)>EPS)continue;
+   const q=wallProjection(w,g.x,g.z);if(!q||q.distance>R.reach)continue;
+   let blocked=false;
+   for(let i=1;i<=n;i++){
+     const f=distance*i/(n*d),x=g.x+(step.x-g.x)*f,z=g.z+(step.z-g.z)*f;
+     if(romanWallBlocked({romanWalls:[w]},x,z,g.floor,R.body)){blocked=true;break;}
+   }
+   if(!blocked)continue;
+   const yaw=Math.atan2(q.x-g.x,q.z-g.z);
+   if(nearestBreak(game,g,yaw)?.id===w.id)candidates.push({w,q,yaw});
+ }
+ candidates.sort((a,b)=>a.q.distance-b.q.distance);
+ for(const {w,yaw} of candidates){
+  const old=g.yaw;g.yaw=yaw;
+  if(beginRomanBreak(game,g,w.id))return true;
+  g.yaw=old;
  }
  return false;
 }

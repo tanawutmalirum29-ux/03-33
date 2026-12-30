@@ -31,7 +31,7 @@ import {palletBoundary} from "./pallet.js";
 import {hunterLens,rememberHunterView} from "./player-camera.js";
 import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
-import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,botBreakVisiblePallet,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
+import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,botBreakVisiblePallet,botBreakObstructingRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent,shadowBotEnter} from "./shadow-skill.js";
 import {shadowStrike,selectPursuitTarget,swingBearing,botWantsVisibleGolden,counterStep,rememberSwing} from "./bot-pursuit.js";
@@ -1009,6 +1009,8 @@ function haunt(game, inputs, dt) {
       const speed=RULES.ghostSpeed*boost(g)*noviceSlow(game,g);
       const walk=dormHunt(game,team,dt,speed,osmanGoal?.point);
       g.yaw=walk.yaw+Math.PI;
+      if(g.type==="blackout"&&levelRank===3&&game.dorm.profileId==="standard"&&!game.partner&&
+        Object.keys(game.players).length===4&&botBreakObstructingRomanWall(game,g,walk))return;
       move(game,g,walk,dt);
     }else{
       const before=osmanState(game)?{...g}:null;
