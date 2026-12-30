@@ -116,3 +116,5 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 07:30 ICT: candidate94 น็อกซ์ Hard Standard hospital 4v1 ใช้วาร์ปห้องตามสกิลเดิมจากเบาะแสสาธารณะ. เกม auto 4 คู่ ชนะ 0→2 เสมอ 4→2 คนหนี 8→6 ตี 45→57 วาร์ปจริง 23; [รายงานและ raw](role-candidates-1.1.0/iteration-94-nox-hard-warp.th.md). Expert คงเดิมเพราะ trial กว้างผลถดถอย. เกณฑ์รวมยังไม่ผ่าน.
 
 07:43 ICT: source98 เปลี่ยน auto major เวสเปอร์ Expert เฉพาะ Hospital Standard 4v1 เป็น Fear. 6 คู่ ชนะ0→1 เสมอ2→4 แพ้4→1 ตี59→76; actual auto replay 2/2 ตรงผล. [รายงาน](role-candidates-1.1.0/iteration-98-vesper-major-holdout.th.md). Source94 unit1748/1749 build ผ่าน, fail legacy เดิม. 108 เกม source94 อยู่ระหว่างรันเพื่อวัดทั้งสามระดับแยกกัน; ยังไม่รวม main.
+
+07:51 ICT: source94 auto Expert 36/36 เกม 6/12 คน (50%) ผี 2/12 (16.7%) ไม่ถึงเป้า; [รายงานรายอาชีพ](role-candidates-1.1.0/iteration-94-auto-loadout.th.md). การปรับ Nox Hard ทำให้เกม Expert คนโรงพยาบาลหนึ่งชุดจากชนะเป็นเสมอ; ไม่ลดความสามารถกลับเพื่อให้เปอร์เซ็นต์ผ่าน. Vesper source98 ยังอยู่คนละชุด. [แก้ fixture สติ](role-candidates-1.1.0/iteration-100-sanity-fixture.th.md) โดยไม่แก้ runtime หรือเกณฑ์; full source100 กำลังรัน.
