@@ -2935,3 +2935,6 @@ html #hud .hudTools {
 #actionGrid:has(#malphasCharge:not([hidden])) #ghostInteract{grid-area:context}
 #hud #actionGrid #malphasCharge progress{position:absolute;bottom:12%;width:74%;height:4px;left:13%;accent-color:#ffd29c}
 #hud #actionGrid #malphasCharge progress[hidden]{display:none!important}
+
+#malphasReleaseCue{position:absolute;top:32%;left:50%;transform:translateX(-50%);padding:2px 7px;border:1px solid #d9a1789c;border-radius:4px;background:#291b16a8;color:#f3caa9;font-weight:600;font-size:clamp(12px,2.3vmin,15px);pointer-events:none;text-align:center;z-index:8}
+#malphasReleaseCue[hidden]{display:none!important}

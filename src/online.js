@@ -1,3 +1,4 @@
+import {drainMalphasReleaseCues} from "./malphas-release-cue.js";
 import {mergeMalphasActions} from "./malphas-input.js";
 import {sanitizeRiftAction} from "./velcross-input.js";
 import {BotAssist,solveRoute} from "./bot-assist.js";
@@ -55,7 +56,7 @@ export function sanitizeRemoteInput(raw){
   ...(trace.length?{trace}:{}),
   ...(dollAction?{dollAction}:{}),
   ...(taskLink?{taskLink}:{}),...(raw.taskLinkBusy===true?{taskLinkBusy:true}:{}),
-  ...((raw.viewMode===3||raw.viewMode==="free")&&Number.isFinite(raw.viewYaw)&&Number.isFinite(raw.viewPitch)?
+  ...((raw.viewMode===1||raw.viewMode===3||raw.viewMode==="free")&&Number.isFinite(raw.viewYaw)&&Number.isFinite(raw.viewPitch)?
     {viewMode:raw.viewMode,viewYaw:raw.viewYaw%(Math.PI*2),viewPitch:clamp(raw.viewPitch,-1.24,1.24)}:{}),
   // Key and touch input can add to ±2. The engine normalizes total movement.
   yaw:raw.yaw%(Math.PI*2),pitch:clamp(raw.pitch,-1.24,1.24),
@@ -502,6 +503,14 @@ export class Lobby {
   }
  }
  connected(){return [...this.peers.values()].filter(p=>p.channel?.readyState==="open");}
+ publishMalphasReleaseCues(game,round,now=performance.now()){
+  if(!this.host||this.closed)return 0;
+  let sent=0;
+  for(const {cue,slots} of drainMalphasReleaseCues(game))for(const slot of slots){
+   if(slot!==0&&this.send({type:"malphas-release",round,cue},slot,now))sent++;
+  }
+  return sent;
+ }
  broadcast(snapshot,game,round,now){
   const peers=this.connected(),epoch=frameEpoch(round);
   let selected;

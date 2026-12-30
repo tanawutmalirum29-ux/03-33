@@ -1,3 +1,4 @@
+import {recordMalphasReleaseCue,rememberMalphasViewer} from "./malphas-release-cue.js";
 import {tickMalphasMinor,observeDeception,beforePriceMovement,afterPriceMovement,trackDevilPatience,resetDevilPatience} from "./malphas-minor-tactics.js";
 import {reduceCursedDollCooldown} from "./cursed-doll.js";
 import {reduceOsmanCooldown} from "./osman-world.js";
@@ -694,7 +695,7 @@ function haunt(game, inputs, dt) {
       if(validMalphas&&malphasAction.kind==="cancel"||bot?.cancel){cancelMalphasCharge(g);return;}
       if(validMalphas&&malphasAction.kind==="release"||bot?.release){
         g.yaw=bot?.yaw??malphasAction.yaw+Math.PI;g.pitch=bot?0:malphasAction.pitch;
-        if(releaseMalphasCharge(g)){const victim=tickAttack(game,dt);if(victim)applyHunterImpact(game,g,victim,dt);}
+        if(releaseMalphasCharge(g)){recordMalphasReleaseCue(game,g,dt);const victim=tickAttack(game,dt);if(victim)applyHunterImpact(game,g,victim,dt);}
         return;
       }
       // The held charge is a visible, capped walking stance. Nothing
@@ -1283,6 +1284,7 @@ export function step(game, inputs, dt) {
   if(game.result){for(const h of hunters(game)){clearVelcross(h,{interrupted:false});cancelMalphasCharge(h);}tickMalphasMarks(game,0);}
 }
 function stepSurvivor(game,inputs,dt,slot,player){
+    if(hunters(game).some(h=>h.type==="malphas"))rememberMalphasViewer(player,inputs[slot]);
     const ravenWasBusy=player.job==="raven"&&(player.rescuing!=null||player.firstAidPose||player.vault||player.transit||player.work||player.questPose||player.repair||player.exitPose);
     const inside=photoDimension(player)>0;
     const intent=inputs[slot]?.taskLink;if(intent){delete inputs[slot].taskLink;if(!player.bot&&!inside)handleTaskLinkInput(game,player,intent);}

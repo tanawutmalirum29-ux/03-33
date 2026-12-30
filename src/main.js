@@ -1,3 +1,4 @@
+import {createMalphasCuePresenter,localMalphasReleaseCue} from "./malphas-release-cue.js";
 import {MALPHAS,malphasChargeReady} from "./malphas.js";
 import {mergeMalphasActions,sanitizeMalphasAction} from "./malphas-input.js";
 import {ravenCanPress,ravenView} from "./raven.js";
@@ -118,6 +119,7 @@ import { questView } from "./quest-work.js";
 import { createQuestUI,createQuestTracker } from "./quest-ui.js";
 
 const $ = (id) => document.getElementById(id);
+const malphasReleasePresenter=createMalphasCuePresenter($("malphasReleaseCue"));
 syncCharacterNameLabels(document);
 const canvas = $("world"),
   box = $("box");
@@ -1194,6 +1196,9 @@ function openLobby(host, code, saved=null) {
         if(!game&&room)syncLobbySpeaking(view.speakers);
       }
       if(msg.type==="team-reply")teamReply(msg.result);
+      if(msg.type==="malphas-release"&&game&&active()&&!hunting()&&!spectating()&&!playing()&&!document.hidden){
+        malphasReleasePresenter.accept(msg,latest||game,actor(),filmRound,performance.now(),{mode:view.perspective,yaw:view.yaw,pitch:view.pitch});
+      }
       if (msg.type === "room") {clearInvite();showRoom(msg.room, msg.slot);}
       if (!game&&msg.type==="seat-result"&&typeof msg.text==="string")seatFeedback(msg.text);
       if(msg.type==="resume"){
@@ -1256,6 +1261,7 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
+  malphasReleasePresenter.reset(round);
   riftAction=null;malphasActions=[];malphasHold=null;malphasPointer=null;teamUI.resetRoster();
   // Offline retries skip the lobby and resetRound().
   if (finished) renderRoundSummary($("roundSummary"),null,me,null);
@@ -2534,7 +2540,17 @@ function noteProgress(){
   if(game.hospital){const p=hospitalCaseProgress(game.hospital);return p.done+"/"+p.total;}
   return noteCount(game)+"/"+notes.length;
 }
+function syncMalphasReleaseHUD(){
+  // Use the authoritative global game for a local host's pending release,
+  // not refreshHUD's recipient-scoped localWorld (which may be a projection).
+  if(active()&&!hunting()&&!spectating()&&!playing()&&!document.hidden){
+    const cue=hosting()?localMalphasReleaseCue(game,me):null;
+    if(cue)malphasReleasePresenter.accept({type:"malphas-release",round:filmRound,cue},game,actor(),filmRound,performance.now(),{mode:view.perspective,yaw:view.yaw,pitch:view.pitch});
+    malphasReleasePresenter.sync(hosting()?game:latest||game,actor(),filmRound,performance.now());
+  }else malphasReleasePresenter.suspend();
+}
 function refreshHUD() {
+  syncMalphasReleaseHUD();
   practiceUI.refresh();
   const game=localWorld();
   const life=syncHunterLife(ownHunter(),game?.partner);
@@ -2911,6 +2927,7 @@ function update(now, dt) {
   const input = {
     ...aim,
     ...(hunting()&&!view.traceAim&&view.perspective!==1?{viewMode:view.perspective,viewYaw:view.yaw,viewPitch:view.pitch}:{}),
+    ...(!hunting()&&hunters(game).some(h=>h.type==="malphas")?{viewMode:view.perspective,viewYaw:Math.round(view.yaw*1000)/1000,viewPitch:Math.round(view.pitch*1000)/1000}:{}),
     light: view.light, lightLife: view.lightLife,
     use, ward, skill, drop, channel, attack, perk,
     ...(riftAction?{riftAction}:{}),
@@ -2944,7 +2961,7 @@ function update(now, dt) {
     else delete inputs[0];
     if(dt>0){workInput=null;traceCommands=[];riftAction=null;malphasActions=[];}
     use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
-    advanceRound(game,inputs,dt);
+    advanceRound(game,inputs,dt,()=>lobby?.publishMalphasReleaseCues(game,filmRound,now));
     clearPhotoView();
     if (lobby && (now - lastSend >= lobby.frameInterval() || game.result)) {
       // Unlike interpolated frames, a result must never be dropped under backpressure.
