@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createBotArena} from "../src/bot-arena.js";
 import {shadowCells,inspectShadowDash,inShadowZone} from "../src/shadow-zone.js";
-import {shadowBotTravelEnter,shadowBotIntent,shadowActive,beginShadowRush,tickShadowRush,shadowGapTick,endShadow,SHADOW} from "../src/shadow-skill.js";
+import {shadowBotTravelEnter,shadowBotIntent,shadowBotNeedsTravelRoute,shadowActive,beginShadowRush,tickShadowRush,shadowGapTick,endShadow,SHADOW} from "../src/shadow-skill.js";
+import {pulseQuestWorkSound} from "../src/hearing.js";
 import {INITIAL_SKILL_LOCK} from "../src/hunter-skill-lock.js";
 
 function fixture(map,level="expert"){
@@ -46,4 +47,21 @@ test("Normal tier never consumes its ability for planned idle travel",()=>{
  const {game,g,goal}=fixture("dorm","normal");
  assert.equal(shadowBotTravelEnter(game,g,goal,4.5),false);
  assert.equal(g.recharge,0);
+});
+
+test("Echo-equipped Vesper finishes its rush before redirecting to a genuinely heard work cue",()=>{
+ const {game,g,goal}=fixture("dorm");g.perk="shadowEcho";
+ const origin={x:g.x,z:g.z,floor:g.floor,v2:true};
+ assert(shadowBotTravelEnter(game,g,goal,4.5));
+ const first=shadowBotIntent(game,g,null,4.5);assert(first.dash);
+ g.yaw=first.yaw;assert(beginShadowRush(game,g));
+ const p=game.players[0];Object.assign(p,origin,{downed:false,hidden:false,eliminated:false,escaped:false});
+ assert(pulseQuestWorkSound(game,p,"0"));assert.equal(g.trail.kind,"questWork");
+ assert.equal(shadowBotNeedsTravelRoute(g),false);
+ tickShadowRush(game,g,SHADOW.travel);assert(g.shadowLastDash.success);
+ assert.equal(shadowBotNeedsTravelRoute(g),false);
+ shadowGapTick(g,SHADOW.gap);assert(shadowBotNeedsTravelRoute(g));
+ // The route to the new audible cue is only 2m, so ordinary walking is
+ // faster than a new shadow dash+reform. Exit rather than continuing ahead.
+ const redirected=shadowBotIntent(game,g,null,4.5,origin);assert(redirected.cancel);
 });

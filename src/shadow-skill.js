@@ -15,13 +15,13 @@ import {ghostCanSee} from "./hearing.js";
 import {hospitalCaseComplete} from "./hospital.js";
 const travel=.30/HUNTER_SCALE;
 export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,entryDistance:SHADOW_ENTRY_DISTANCE,travel,gap:.10,cooldown:20,reform:.25,speed:SHADOW_DASH_DISTANCE/travel,walkEscape:.60,walkEscapeSeconds:.35});
-const travelPlans=new WeakMap(),travelProbes=new WeakMap();
+const travelPlans=new WeakMap(),travelProbes=new WeakMap(),heardWork=new WeakMap();
 export const shadowActive=g=>g?.type==="shadow"&&g.shadowActive===true;
 export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;
 const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!shadowSkillLocked(g);
 export function endShadow(g,reason="cancel",attack=false){
  if(!shadowActive(g))return false;
- travelPlans.delete(g);
+ travelPlans.delete(g);heardWork.delete(g);
  g.shadowActive=false;delete g.shadowRush;delete g.shadowDashQueued;delete g.shadowBotWalk;delete g.shadowWalkOut;delete g.shadowWalkOutTime;delete g.shadowWalkDir;g.shadowGap=0;g.shadowReform=SHADOW.reform;
  g.shadowPendingAttack=attack;g.shadowReason=reason;g.shadowSeq=(g.shadowSeq||0)+1;
  g.recharge=skillCooldown(g,SHADOW.cooldown);
@@ -185,7 +185,17 @@ export function shadowBotTravelAllowed(game,g){
    (game.dorm?.profileId==="standard"||game.hospital?.profileId==="standard")&&
    !game.partner&&Object.keys(game.players??{}).length===4;
 }
-export const shadowBotNeedsTravelRoute=g=>!g.shadowRush&&!(g.shadowGap>1e-9)&&!travelPlans.get(g)?.steps.length;
+// A person wearing Echo can hear a new genuine task click while moving
+// in shadow. Reconsider the existing public navigation route only after
+// landing, and only once per distinct audible impact.
+function freshWorkCue(g){
+ if(g.perk!=="shadowEcho"||g.trail?.kind!=="questWork"||g.trail.ttl<=0)return null;
+ const q=(g.noises||[]).findLast(e=>e.kind==="questWork"&&e.ttl>0&&e.floor===g.floor&&e.level>=.12&&e.slot===g.trail.slot);
+ const previous=heardWork.get(g);
+ if(!q||q.id===previous?.id||previous&&distance(previous,q)<1.5)return null;
+ return q;
+}
+export const shadowBotNeedsTravelRoute=g=>!g.shadowRush&&!(g.shadowGap>1e-9)&&(!travelPlans.get(g)?.steps.length||!!freshWorkCue(g));
 function shadowTravelPlan(game,g,waypoint,pace,entering){
  if(!waypoint||waypoint.floor!==g.floor||!Number.isFinite(waypoint.x)||!Number.isFinite(waypoint.z))return null;
  const goal={x:waypoint.x,z:waypoint.z,floor:waypoint.floor,...(game.dorm?{v2:true}:{})},initial=distance(g,goal);
@@ -223,12 +233,20 @@ export function shadowBotTravelEnter(game,g,waypoint,pace=BASE_SPEED){
  travelProbes.set(g,now+.65);
  const plan=shadowTravelPlan(game,g,waypoint,pace,true);
  if(!plan||!useShadow(game,g))return false;
- travelPlans.set(g,plan);pursuitNote(game,g,"เดินทางตามแนวเงาที่ตรวจแล้ว");
+ travelPlans.set(g,plan);const q=freshWorkCue(g);if(q)heardWork.set(g,{id:q.id,x:q.x,z:q.z,floor:q.floor});pursuitNote(game,g,"เดินทางตามแนวเงาที่ตรวจแล้ว");
  return true;
 }
 function shadowTravelIntent(game,g,waypoint,pace){
  if(g.shadowRush||g.shadowGap>1e-9)return {};
  let plan=travelPlans.get(g);
+ const cue=freshWorkCue(g);
+ if(cue){
+  heardWork.set(g,{id:cue.id,x:cue.x,z:cue.z,floor:cue.floor});
+  // Stop following a now stale patrol route. If the real route has
+  // no useful shadow strip, return to walking instead of dashing blind.
+  plan=shadowTravelPlan(game,g,waypoint,pace,false);
+  if(plan)travelPlans.set(g,plan);else {travelPlans.delete(g);return {cancel:true};}
+ }
  if(!plan?.steps.length&&waypoint) {
   plan=shadowTravelPlan(game,g,waypoint,pace,false);
   if(plan)travelPlans.set(g,plan);
@@ -245,7 +263,7 @@ export function shadowBotIntent(game,g,target,pace=BASE_SPEED,travelWaypoint=nul
  if(shadowBotTravelAllowed(game,g)){
    if(g.shadowRush)return {};
    if(!target||target.job&&!ghostCanSee(g,target,game))return shadowTravelIntent(game,g,travelWaypoint,pace);
-   travelPlans.delete(g);
+   travelPlans.delete(g);heardWork.delete(g);
  }
  if(!target||!Number.isFinite(target.x)||target.job&&!ghostCanSee(g,target,game))return {cancel:true};
  // Expert waits for the current legal rush to land. Cancelling early

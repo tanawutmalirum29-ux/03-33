@@ -70,20 +70,21 @@ export function fearSoundRange(kind,fear,perk){
  return kind==="heartbeat"?12*level*multiplier:kind==="fear"?9*multiplier:0;
 }
 const fearSound=kind=>kind==="heartbeat"||kind==="fear";
+export const questWorkRange=g=>g?.type==="shadow"&&g.perk==="shadowEcho"?(g.shadowActive===true?8:6.5):HEARING.questWork.range;
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
   if(!g||g.hearts===0||!profile||!point||!samePhotoDimension(g,point)||point.eliminated||point.escaped||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
   if(therapySilent(point,kind)||((kind==="walk"||kind==="run")&&silentNearMiss(game,point)))return 0;
   // A station fault is broadcast over the PA on every floor.
   if(kind==="questFail")return .9;
-  // Routine work is a strictly local 5m physical sound. Walls muffle,
+  // Routine work is a strictly local physical sound, normally 5m. Walls muffle,
   // rather than reveal a live player marker. No other-floor or photo
   // world hearing; loudness fades smoothly to zero at the boundary.
   if(kind==="questWork"){
     if(g.floor!==point.floor||g.transit||point.transit||point.hidden||point.hospitalHide||point.downed)return 0;
-    const d=distance(g,point);
-    if(!Number.isFinite(d)||d>=profile.range)return 0;
-    return Math.min(1,(1-d/profile.range)*(sight(g,point,game)?1:.55)*hearingMultiplier(g));
+    const d=distance(g,point),range=questWorkRange(g);
+    if(!Number.isFinite(d)||d>=range)return 0;
+    return Math.min(1,(1-d/range)*(sight(g,point,game)?1:.55)*hearingMultiplier(g));
   }
   const cabin=fearSound(kind)&&sameLiftTrip(g,point);
   const cover=(cabin||sight(g,point,game))&&(!fearSound(kind)||!point.hidden&&!point.hospitalHide);
@@ -134,7 +135,7 @@ function listenForNoise(game,point,kind,{slot=null,sourceSlot=slot,level=null,re
   // Hidden people suppress ordinary activity, but voice and real fear sounds
   // are still audible through the muffling above.
   if(point.hidden&&kind!=="voice"&&!fearSound(kind))return false;
-  const event={...dimensionPoint(point,{}),...(game.dorm?{v2:true}:{}),x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,...(sourceSlot!==slot?{sourceSlot}:{}),level:volume,ttl:profile.ttl,duration:profile.ttl,...(kind==="heartbeat"&&Number.isFinite(bpm)?{bpm}: {})};
+  const event={...dimensionPoint(point,{}),...(game.dorm?{v2:true}:{}),x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,...(sourceSlot!==slot?{sourceSlot}:{}),level:volume,ttl:profile.ttl,duration:profile.ttl,...(kind==="questWork"?{audibleRange:questWorkRange(g)}:{}),...(kind==="heartbeat"&&Number.isFinite(bpm)?{bpm}: {})};
   g.noiseSeq=event.id;
   g.noises=(g.noises||[]).filter(e=>e.ttl>0&&!(e.slot===slot&&e.kind===kind));
   g.noises.push(event);g.noises=g.noises.slice(-8);
@@ -186,7 +187,7 @@ function cueRange(g,e){
   if(Number.isFinite(e.rangeRatio))return clamp01(e.rangeRatio);
   if([g.x,g.z,e.x,e.z].every(Number.isFinite)){
     const dy=g.floor&&e.floor?height(g)-height(e):0;
-    return Math.round(clamp01(Math.hypot(g.x-e.x,g.z-e.z,dy)/(e.kind==="questWork"?HEARING.questWork.range:SOUND_ARROW_DISTANCE))*255)/255;
+    return Math.round(clamp01(Math.hypot(g.x-e.x,g.z-e.z,dy)/(e.kind==="questWork"?(e.audibleRange??questWorkRange(g)):SOUND_ARROW_DISTANCE))*255)/255;
   }
   // Old redacted snapshots have only loudness; never fabricate a nearby
   // source from a loud sound. A current host always supplies rangeRatio.

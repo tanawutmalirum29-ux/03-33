@@ -11,6 +11,7 @@ export const PERKS=Object.freeze({
  silent:{name:"ฝีเท้าไร้เสียง",detail:"ระยะได้ยินฝีเท้าผีลดลง 50%"},
  hearing:{name:"ประสาทหลอน",detail:"ระยะได้ยินเสียงคนเพิ่ม 30% ไม่เห็นพิกัดผ่านกำแพง"},
  revenge:{name:"ความแค้น",detail:"หลังฟื้นจากสตั้น เดินเร็วขึ้น 15% นาน 3 วิ · คูลดาวน์ 20 วิ"},
+ shadowEcho:{name:"เสียงลอดเงา",detail:"เฉพาะเวสเปอร์: ได้ยินเสียงทำภารกิจจริงไกลขึ้นจาก 5 เป็น 6.5 ม. และเป็น 8 ม. ขณะอยู่ในเงา · เสียงเบาลงตามระยะและผนัง ไม่ได้เห็นตำแหน่งผู้รอดชีวิต"},
  restless:{name:"วิญญาณไม่สงบ",detail:"คูลดาวน์สกิลประจำตัวลด 15% เฉพาะสกิลกดใช้"},
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
  trace:{name:"สะกดรอยอาถรรพ์",detail:"กดค้างแล้วลากเล็ง ปล่อยที่เป้าสีทองเพื่อวาร์ป ยกเลิกด้วย ✕ หรือ Esc · เตือนคนในรัศมี 3 ม. ล่วงหน้า 1.5 วิ · คูลดาวน์ 150 วิ",active:true},
@@ -19,7 +20,7 @@ export const PERKS=Object.freeze({
  flicker:{name:"พริบตา",detail:"พุ่งตรงไปข้างหน้าสูงสุด 4 ม. ใช้ระหว่างง้างตีได้ ข้ามช่องหน้าต่างหรือไม้พับได้ ไม่ทะลุกำแพงทึบ · คูลดาวน์ 120 วิ",active:true},
  hopeExtinguished:{name:"ความหวังดับสูญ",detail:"เมื่อภารกิจหลักครบและเข้าสู่ช่วงเตรียมเปิดทางหนี ดวงตาแดง การโจมตีจริงเสีย 2 หัวใจจนจบรอบ · ยังช่วยเหลือและสตั้นได้ตามปกติ"},
 });
-export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout","shadow"].includes(type)));
+export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout","shadow"].includes(type))&&(id!=="shadowEcho"||type==="shadow"));
 export function resolvePerk(id,type,rescue,random=Math.random){
  const allowed=eligiblePerks(type,rescue);
  return id==="random"?allowed[Math.min(allowed.length-1,Math.floor(random()*allowed.length))]:allowed.includes(id)?id:"lightborn";

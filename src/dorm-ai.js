@@ -874,6 +874,34 @@ export function dormHunt(game,team,dt,speed,goal=null){
       }
     }
   }
+  // A public gate waypoint can become an oscillating path near furniture.
+  // Check own net displacement, not a hidden survivor. Keep the same gate
+  // destination and take one measured, collision-clear lateral step.
+  if(!sensed&&!g.trail&&g.type==="shadow"&&g.perk==="shadowEcho"&&hunterLevel(game,g).rank>=2&&
+     game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&
+     done(game,"report")&&g.roam?.floor===g.floor&&gap(g,g.roam)>1.2&&!stairAt(g)){
+    const now=game.team.time,goal=g.roam,memory=mind.echoGateWalk;
+    if(!memory||memory.floor!==g.floor||gap(memory.goal,goal)>.6)mind.echoGateWalk={...point(g),at:now,goal:point(goal)};
+    else {
+      if(memory.detour&&now<memory.until&&gap(g,memory.detour)>.15){
+        const walk=directDormHuntInput(game,g,memory.detour,dt,speed);
+        if(walk)return walk;
+      }
+      if(gap(memory,g)>.35){Object.assign(memory,{...point(g),at:now});delete memory.detour;}
+      else if(now-memory.at>1.3){
+        const choices=[],bearing=Math.atan2(goal.z-g.z,goal.x-g.x);
+        for(const r of [.85,1.4])for(let i=0;i<12;i++){
+          const a=bearing+i*Math.PI/6,q={...point(g),x:g.x+r*Math.cos(a),z:g.z+r*Math.sin(a)};
+          if(!directDormHuntInput(game,g,q,dt,speed))continue;
+          const route=measuredRoute(game,q,goal);
+          if(Number.isFinite(route.length))choices.push({q,cost:route.length+.35*r});
+        }
+        choices.sort((a,b)=>a.cost-b.cost);
+        Object.assign(memory,{...point(g),at:now});
+        if(choices.length){memory.detour=choices[0].q;memory.until=now+1.2;return directDormHuntInput(game,g,memory.detour,dt,speed);}
+      }
+    }
+  }else delete mind.echoGateWalk;
   return direction(game,g,g.trail||g.roam,dt,speed);
 }
 

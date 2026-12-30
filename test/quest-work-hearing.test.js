@@ -42,3 +42,22 @@ test("ordinary quest opening/forged packets/cancellation silent; correct work pu
  const seq=g.ghost.noiseSeq;questAttempt(g,p,s,cmd);assert.equal(g.ghost.noiseSeq,seq);
  cancelQuestWork(g,p);g.team.time+=2;questAttempt(g,p,s,cmd);assert.equal(g.ghost.noiseSeq,seq);
 });
+test("Vesper echo perk extends only physical work sound; no coordinates, no floor/world bypass, no extra event from idle",()=>{
+ for(const controlled of [false,true]){
+  const game=world(controlled),g=game.ghost,p=game.players[0];
+  g.type="shadow";g.perk="shadowEcho";
+  const source=d=>({...p,z:g.z-d});
+  assert(noiseLevel(game,source(6),"questWork")>0);assert.equal(noiseLevel(game,source(6.5),"questWork"),0);
+  g.shadowActive=true;assert(noiseLevel(game,source(7),"questWork")>0);assert.equal(noiseLevel(game,source(8),"questWork"),0);
+  assert.equal(noiseLevel(game,{...source(3),floor:g.floor-1},"questWork"),0);
+  assert.equal(noiseLevel(game,{...source(3),worldId:999},"questWork"),0);
+  assert.equal(noiseLevel(game,{...source(3),hidden:true},"questWork"),0);
+  assert.equal(noiseLevel(game,{...source(3),therapyRemaining:1},"questWork"),0);
+  game.team.time=3;Object.assign(p,source(7));assert(pulseQuestWorkSound(game,p,"0"));
+  const c=heardDirections(g)[0];assert(c);assert(c.rangeRatio>.8&&c.rangeRatio<1);assert(!("x" in c)&&!("slot" in c)&&!("audibleRange" in c));
+  if(controlled){assert(!stateFor(game,0).ghost.noises.some(e=>e.kind==="questWork"));}
+  else {assert.equal(g.trail.kind,"questWork");assert.equal(g.trail.z,p.z);}
+  assert.equal(pulseQuestWorkSound(game,p,"0"),false);
+  g.type="warden";assert.equal(noiseLevel(game,source(6),"questWork"),0);
+ }
+});

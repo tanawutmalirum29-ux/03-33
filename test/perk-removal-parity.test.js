@@ -12,10 +12,10 @@ import { jobs } from "../src/abilities.js";
 import { addItem } from "../src/inventory.js";
 import { panel, north } from "../src/floor.js";
 
-test("24 perks available, random pools and stale lobby choices exclude retired IDs",()=>{
- assert.equal(Object.keys(PERKS).length,13);assert.equal(Object.keys(HUMAN_PERKS).length,12);
+test("26 registered perks, random pools and stale lobby choices exclude retired IDs",()=>{
+ assert.equal(Object.keys(PERKS).length,14);assert.equal(Object.keys(HUMAN_PERKS).length,12);
  assert(!Object.hasOwn(PERKS,"machine"));for(const id of ["mechanic","lastchance","endurance","recovery","bond"])assert(!Object.hasOwn(HUMAN_PERKS,id));assert(Object.hasOwn(HUMAN_PERKS,"teamspirit"));
- for(const type of ["warden","doll","blackout","cursedDoll"])for(const rescue of [false,true]){
+ for(const type of ["warden","doll","blackout","cursedDoll","shadow"])for(const rescue of [false,true]){
    const allowed=eligiblePerks(type,rescue);
    for(let i=0;i<allowed.length;i++)assert.equal(resolvePerk("random",type,rescue,()=>i/allowed.length+1e-9),allowed[i]);
    assert.equal(resolvePerk("machine",type,rescue),"lightborn");
@@ -80,7 +80,7 @@ test("actual Dorm V2 breaker board from serialized inputs has identical stages a
  const baseline=simulateBreaker("runner","composure","lightborn",0);
  assert(baseline.steps.length>15);assert(new Set(baseline.steps.map(s=>s[1])).size===3);
  for(const job of careers)for(const [i,perk] of ["mechanic",...Object.keys(HUMAN_PERKS)].entries()){
-   const ghostPerk=["machine",...Object.keys(PERKS)][i%13];
+   const ghostPerk=["machine",...Object.keys(PERKS)][i%(Object.keys(PERKS).length+1)];
    assert.deepEqual(simulateBreaker(job,perk,ghostPerk,5),baseline,job+" "+perk+" / "+ghostPerk);
  }
 });
