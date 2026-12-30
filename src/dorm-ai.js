@@ -473,6 +473,14 @@ function choose(game,p,b){
   }
   return standby.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at)+(focusGate?(Math.abs(estimate(a.at,anchor)-7)-Math.abs(estimate(b.at,anchor)-7))*.8:0))[0]||null;
 }
+// Estimation uses only a visible active pursuer, the survivor's own
+// remaining focus and the familiar base hunter speed; it does not affect
+// damage, flashlight charge or movement integration.
+export function pinnedRunnerBeamImpossible(game,p,g,free){
+ const charge=g.secondary?p.partnerCharge:p.beamCharge;
+ return !free&&survivorLevel(game).rank===3&&p.job==="runner"&&Object.keys(game.players).length===1&&p.lives===1&&!wardCount(p)&&
+   !g.attack&&!g.stun&&!g.frozen&&(2-(charge||0))>(distance(g,p)-1.8)/4.5+.6;
+}
 export function dormSurvivor(game,p,dt){
   clearDormBotIntent(p);
   const b=brainOf(p),now=game.team.time,idle=idleFor(p);
@@ -522,7 +530,12 @@ export function dormSurvivor(game,p,dt){
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};
       const free=usable(game,p,back);
-      return {...idle,light:true,yaw,forward:free?(level.rank>=2?-1:-.8):0,skill:level.rank>=1&&free&&p.job==="runner"&&!p.recharge};
+      // A fragile solo player pinned to a wall cannot charge two seconds
+      // of light while an active visible hunter closes in. Keep the
+      // ordinary safe retreat/ward/vault policies; in this specific case
+      // let the already-existing route escape try another direction.
+      const cannotFinish=pinnedRunnerBeamImpossible(game,p,g,free);
+      if(!cannotFinish)return {...idle,light:true,yaw,forward:free?(level.rank>=2?-1:-.8):0,skill:level.rank>=1&&free&&p.job==="runner"&&!p.recharge};
     }
   }
   if(dangerous){const obstacle=botChaseObstacleInput(game,p,g,dt);if(obstacle)return obstacle;}
