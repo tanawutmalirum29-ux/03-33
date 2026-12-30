@@ -23,3 +23,6 @@ Dorm2 ช่วงทางหนีติดอยู่กับ trail 26.75 �
 | Hospital2 | เสมอ/2/10 | เสมอ/2/12 |
 Dorm 1W3D2L→4W1D1L (66.7%, ยังต่ำกว่า >80%); คนหนี14→7 หัวใจที่ตี70→91. Dorm2 หัวใจที่ตีถอย 9→5 แม้ผลเดิม. Fresh3 เกม 2W1D0L ก่อน1W2D0L. Hospital 0W1D2L→0W2D1L แต่คนหนีรวม8เท่าเดิมและหัวใจที่ตี34→31 มี regression กลุ่ม1 จึงไม่รับ Hospital. รับเฉพาะ Expert Dorm.
 Source204 รวมเฉพาะ Dorm บนฐาน PR176 ก่อน Malphas. Focused14/14, รอทวนเกมจริงบน source204 และ full suite. Raw source202 อยู่ใน raw-velcross-202.tar.gz; diagnostics raw-velcross-201.tar.gz. ตัวละครยังไม่ผ่านเกณฑ์ความสมดุล ไม่อ้างผลรวมของ source ต่างกัน.
+
+### ตรวจ source204 หลังรวมเฉพาะ Dorm
+Focused final17/17 (เพิ่ม 3 assertions เงาร่างจริง, หันหลัง/ซ่อน/ต่างชั้น/ต่างโลก/ล้ม/ไกลเกิน, ขอบเขต tier/ท้ายเกม). ทวน fresh group0 และ group1 หลังแยก helper ผลดิบ byte-identical กับ source202 (ชนะหนี0/1 ตามลำดับ). Full exact 1,833/1,834 ผ่าน, fail เดิม test/game.test.js legacy water route mask2 (ไม่ข้าม/ไม่ผ่อนเกณฑ์), build ผ่าน. ยังไม่อนุมัติรวม main.
