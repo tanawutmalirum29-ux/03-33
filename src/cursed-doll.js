@@ -1,3 +1,4 @@
+import {movementSkillEnded} from "./hunter-minor-tactics.js";
 import {scoreEvent} from "./score-system.js";
 import {clear,distance,sight} from "./floor.js";
 import {onStair} from "./stairs.js";
@@ -123,6 +124,7 @@ export function advanceCursedSwap(game,g,dt){
  Object.assign(g,{x:d.x,z:d.z,floor:d.floor,motion:0,motionX:0,motionZ:0,trail:null,search:null,routeTo:null,destination:null,roam:null,cloakTravel:0,cloakStepAge:0});
  e.dolls[index]={id:d.id,...old};
  e.cooldown=CURSED_DOLL.swapCooldown;
+ movementSkillEnded(g,"recharge",()=>{e.cooldown*=.75;});
  g.cursedSwapSeq=(g.cursedSwapSeq||0)+1;
  if(Object.values(game.players).some(p=>!p.eliminated&&!p.downed&&!p.hidden&&p.floor===g.floor&&distance(g,p)<=5.4&&sight(g,p,game)))scoreEvent(game,g,"skill");
  return true;

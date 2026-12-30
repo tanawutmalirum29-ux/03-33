@@ -23,5 +23,5 @@ export function noteRemoteInput(received,slot,now){if(String(slot)!=="0"&&Number
 // and the first packet after reconnect always travel immediately.
 export function canCoalesceInput(input){
   return !!input&&!(input.use||input.ward||input.skill||input.drop||input.channel||
-    input.attack||input.perk||input.trace||input.dollAction||input.taskLink||input.work);
+    input.attack||input.perk||input.riftAction||input.trace||input.dollAction||input.taskLink||input.work);
 }

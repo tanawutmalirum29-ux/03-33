@@ -1,3 +1,4 @@
+import {runRavenNetwork} from "./raven-network-check.mjs";
 // --compact forces the offline prototype only for the local frame smoke test.
 // Neither the real lobby nor its signaling service selects a different map.
 import {hospitalCompact} from "../src/map-scope.js";
@@ -255,7 +256,9 @@ try{
   assert.equal(hospitalCaseProgress(h).total,10);
   assert.equal(hospitalEscapePlans(h).length,2);
  }
- if(process.argv.includes("--shadow")){
+ if(process.argv.includes("--raven")){
+  await runRavenNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
+ }else if(process.argv.includes("--shadow")){
   await runShadowNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
  }else if(process.argv.includes("--first-aid")){
   await runFirstAidNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});

@@ -1,3 +1,6 @@
+import {nearMissPoints,confirmNearMiss} from "./near-miss.js";
+import {ravenPerfectCandidate,perfectRaven} from "./raven.js";
+import {scoreEvent} from "./score-system.js";
 import {hasMinor} from "./minor-perks.js";
 import {echoEntries} from "./osman-world.js";
 import {chaseAt} from "./chase-plan.js";
@@ -12,6 +15,7 @@ import { distance, sight, together } from "./floor.js";
 // Authored reach (2.2/2/2.1 m), with a shared 130-degree total arc.
 // Literal metre/degree values avoid rounding artifacts in the HUD.
 export const GHOST_ATTACKS=Object.freeze({
+ velcross:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  osman:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  shadow:Object.freeze({reach:2.1,angle:130,windup:.30,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  warden:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
@@ -29,7 +33,7 @@ export const hitRecovery=g=>recoveringAttack(g)&&g.attack.outcome==="hit";
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
 // A shadow hunter may request a melee attack while still in shadow. The
 // host reforms first; actual beginAttack still refuses a shadow body.
-export const attackIntentReady=g=>!!g&&g.hearts!==0&&!g.vault&&!g.breakWall&&!g.cursedSwapRemaining&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.osmanExitRecovery&&!g.osmanPhoto&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
+export const attackIntentReady=g=>!!g&&g.hearts!==0&&!g.vault&&!g.breakWall&&!g.cursedSwapRemaining&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.osmanExitRecovery&&!g.osmanPhoto&&!g.velcrossRecovery&&!g.velcrossDash?.attackUsed&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
 export const attackReady=g=>attackIntentReady(g)&&!g.shadowActive;
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
 // Movement permitted during a committed swing. The AI also uses this
@@ -52,15 +56,43 @@ export function meleeBarrierBlocked(game,a,b){
   }
   return false;
 }
-export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false){
- const g=game.ghost,r=attackRules(g);
- if(g.hearts===0||!Number.isFinite(yaw))return null;
- return [...magicianDecoyEntries(game),...Object.entries(game.players),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0&&!p.echoDowned)].filter(([,p])=>{
-   if(!samePhotoDimension(g,p)||visibleOnly&&magicianInvisible(p)||p.vault?.hit||p.eliminated||p.echo!==true&&p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game)||meleeBarrierBlocked(game,g,p))return false;
-   const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
-   return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;
- }).sort(([,a],[,b])=>Number(!!a.shield)-Number(!!b.shield)||distance(g,a)-distance(g,b))[0]||null;
+function attackMatches(game,g,p,q,yaw,visibleOnly=false){
+ const r=attackRules(g);
+ if(!samePhotoDimension(g,q)||visibleOnly&&magicianInvisible(p)||p.vault?.hit||p.eliminated||p.echo!==true&&p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,q)||distance(g,q)>r.reach||!sight(g,q,game)||meleeBarrierBlocked(game,g,q))return false;
+ const dx=q.x-g.x,dz=q.z-g.z,len=Math.hypot(dx,dz);
+ return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;
 }
+export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false,contact=false){
+ const g=game.ghost;
+ if(g.hearts===0||!Number.isFinite(yaw))return null;
+ const entries=[...magicianDecoyEntries(game),...Object.entries(game.players),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0&&!p.echoDowned)];
+ const candidates=entries.flatMap(([id,p])=>{
+   if(attackMatches(game,g,p,p,yaw,visibleOnly))return [[id,p,p]];
+   // A perfect sidestep may already have moved out of the arc. Test the
+   // actual pre-dodge body position against the same authoritative strike.
+   const anchor=contact&&ravenPerfectCandidate(game,p);
+   return anchor&&attackMatches(game,g,p,{...p,...anchor},yaw,visibleOnly)?[[id,p,anchor]]:[];
+ }).sort(([,a,qa],[,b,qb])=>Number(!!a.shield)-Number(!!b.shield)||distance(g,qa)-distance(g,qb));
+ const candidate=candidates[0];
+ return candidate?[candidate[0],candidate[1]]:null;
+}
+// A failed probe during an actual strike can establish an ordinary
+// sidestep only from a host-recorded continuous walking sample.
+// Commit at the end of a missed swing; a subsequent hit cancels it.
+const missEvidence=new WeakMap();
+function rememberNearMiss(game,g){
+ if(!g.attack)return;
+ let best=missEvidence.get(g.attack);
+ for(const p of Object.values(game.players)){
+   const points=nearMissPoints(game,p);if(!points.length||attackMatches(game,g,p,p,g.attack.yaw))continue;
+   for(const q of points){
+     const d=distance(g,q);if((!best||d<best.d)&&attackMatches(game,g,p,{...p,...q},g.attack.yaw)){
+       best={p,d};missEvidence.set(g.attack,best);
+     }
+   }
+ }
+}
+function finishMiss(game,g){const row=missEvidence.get(g.attack);if(row)confirmNearMiss(game,row.p);recover(g,"miss");}
 // Cosmetic aim/readiness and windup head-tracking must not become an
 // invisibility detector for a local host. Physical strikes still use the
 // unrestricted attackTarget and can hit a hidden magician by contact.
@@ -100,7 +132,7 @@ function recover(g,outcome="interrupted"){
  // The authored ghost visual follow-through resumes at the exact contact point,
  // even if a survivor enters the arc late. No change to hit timing/rules.
  const strikeElapsed=outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;
- g.attack={phase:"recovery",outcome,remaining:duration,duration,...(g.attack.fromDash?{fromDash:true}:{}),...(strikeElapsed===undefined?{}:{strikeElapsed})};
+ g.attack={phase:"recovery",outcome,remaining:duration,duration,...(g.attack.fromDash?{fromDash:true}:{}),...(g.attack.rift?{rift:true}:{}),...(strikeElapsed===undefined?{}:{strikeElapsed})};
  g.windup=0;g.victim=null;
 }
 export function cancelAttack(g){
@@ -122,7 +154,7 @@ export function tickAttack(game,dt){
    const used=Math.min(time,g.attack.remaining);
    g.attack.remaining-=used;time-=used;
    g.windup=Math.max(.001,r.windup-g.attack.remaining);
-   const tracked=attackPreviewTarget(game,g.attack.yaw)?.[0];
+   const tracked=g.attack.rift?null:attackPreviewTarget(game,g.attack.yaw)?.[0];
    g.victim=tracked!=null&&!String(tracked).startsWith("@")?tracked:null;
    if(g.attack.remaining>1e-9)return null;
    g.attack.phase="strike";g.attack.remaining=r.strike;
@@ -133,16 +165,18 @@ export function tickAttack(game,dt){
  if(g.attack.fromDash){
    g.attack.remaining=Math.max(0,g.attack.remaining-time);
    if(r.strike-g.attack.remaining+1e-9>=DASH_STRIKE_CONTACT){
-     const target=attackTarget(game,g.attack.yaw);
-     if(target){if(hitMagicianDecoy(game,target[1])){recover(g,"miss");return null;}recover(g,"hit");return target;}
+     const target=attackTarget(game,g.attack.yaw,false,true);
+     if(target){if(!target[1].shield&&perfectRaven(game,target[1])){confirmNearMiss(game,target[1]);scoreEvent(game,target[1],"skill");recover(g,"miss");return null;}if(hitMagicianDecoy(game,target[1])){recover(g,"miss");return null;}recover(g,"hit");return target;}
+     rememberNearMiss(game,g);
    }
-   if(g.attack.remaining<=1e-9)recover(g,"miss");
+   if(g.attack.remaining<=1e-9)finishMiss(game,g);
    return null;
  }
- const target=attackTarget(game,g.attack.yaw);
- if(target){if(hitMagicianDecoy(game,target[1])){recover(g,"miss");return null;}recover(g,"hit");return target;}
+ const target=attackTarget(game,g.attack.yaw,false,true);
+ if(target){if(!target[1].shield&&perfectRaven(game,target[1])){confirmNearMiss(game,target[1]);scoreEvent(game,target[1],"skill");recover(g,"miss");return null;}if(hitMagicianDecoy(game,target[1])){recover(g,"miss");return null;}recover(g,"hit");return target;}
+ rememberNearMiss(game,g);
  g.attack.remaining-=time;
- if(g.attack.remaining<=1e-9)recover(g,"miss");
+ if(g.attack.remaining<=1e-9)finishMiss(game,g);
  return null;
 }
 

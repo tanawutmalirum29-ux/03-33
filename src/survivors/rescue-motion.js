@@ -23,6 +23,7 @@ const styles={
  magician:     {pull:.49,lean:.62,bank:.17,twist:.34,brace:"sweep"},
  engineer:     {pull:.55,lean:.68,bank:.08,twist:.14,brace:"lock"},
  roman:        {pull:.53,lean:.71,bank:.14,twist:.24,brace:"heave"},
+ raven:        {pull:.62,lean:.68,bank:.12,twist:.24,brace:"forearm"},
  kairos:       {pull:.56,lean:.64,bank:.09,twist:.21,brace:"forearm"}
 };
 

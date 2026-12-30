@@ -179,3 +179,9 @@ patterns.kairos={...jacketBase,stature:1.79,skin:0xc89779,hair:0xbcc6d0,shirt:0x
  [266,56,40,1],[290,51,37],[311,50,36],[326,53,38],[341,58,41],[355,63,44],[371,68,46]],
  leg:pantsLeg.map(([y,w,d,z])=>[y,w*.96,d*.98,z??0]),
  arm:jacketArm.map(([y,w,d])=>[y,w*.97,d])};
+
+// Raven: short fitted burgundy storm jacket, charcoal cargo trousers.
+patterns.raven={...jacketBase,stature:1.76,skin:0xb9937c,hair:0x24222b,shirt:0x713c49,lower:0x252832,shoe:0x24272c,hipX:35,armX:66,
+ torso:[[174,26,24],[183,48,30],[195,64,34],[207,70,38],[223,66,42],[245,59,43],
+ [269,55,40],[297,53,37],[319,55,39],[338,58,41],[348,59,41]],
+ leg:pantsLeg.map(([y,w,d,z])=>[y,w*1.02,d,z??0])};

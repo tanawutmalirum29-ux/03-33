@@ -135,3 +135,8 @@ export function kairosBotReady(g,p,input){
  if(p.lives<a.lives)return true;
  return ttl<1.2&&near.some(h=>distance(h,p)<3)&&Math.hypot(p.x-a.x,p.z-a.z)>5;
 }
+
+export function reduceKairosCooldown(g,p,fraction){
+ const r=personal(g,p),t=cooldown(g,r);if(!r||r.anchor||t<=EPS)return false;
+ r.cooldownUntil=clock(g)+t*(1-fraction);return true;
+}

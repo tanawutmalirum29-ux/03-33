@@ -7,7 +7,7 @@ import {completedWork} from "../src/dorm-quests.js";
 import {hospitalCaseProgress} from "../src/hospital.js";
 import {advanceRound} from "../src/team-round.js";
 const [map,index,expert]=process.argv.slice(2),i=Number(index);
-const humans=Object.keys(jobs),types=Object.keys(ghosts);
+const humans=Object.keys(jobs).filter(job=>job!=="raven"),types=Object.keys(ghosts).filter(type=>type!=="velcross");
 assert(["dorm","hospital"].includes(map)&&[0,1,2].includes(i)&&["survivors","hunter","control"].includes(expert));
 const seed=1413+i,roles=Array.from({length:8},(_,k)=>humans[(k+i*4)%humans.length]),pair=types.slice(i*2,i*2+2);
 const original=Math.random;let s=seed;

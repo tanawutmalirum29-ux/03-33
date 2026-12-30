@@ -7,9 +7,9 @@ export function traceBlockReason(g){
  if(g.frozen)return "frozen";
  if(g.attack?.phase==="recovery"&&g.attack.outcome==="hit"||g.rescueRecovery)return "wipe";
  if(g.attack)return "attack";
- if(g.delay)return "recovering";
+ if(g.delay||g.velcrossRecovery)return "recovering";
  if(g.transit)return "travel";
- if(g.shadowActive||g.shadowReform||g.cursedSwapRemaining||g.dash||g.listenTime||g.type==="blackout"&&g.power>0)return "skill";
+ if(g.shadowActive||g.shadowReform||g.cursedSwapRemaining||g.dash||g.velcrossDash||g.listenTime||g.type==="blackout"&&g.power>0)return "skill";
  if(g.wardrobeSearch||g.doorPush||g.vault||g.breakWall)return "interacting";
  if(hunterSkillLocked(g))return "spawn-lock";
  if(g.traceChannel)return "channel";

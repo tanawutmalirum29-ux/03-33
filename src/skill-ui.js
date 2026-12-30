@@ -1,3 +1,4 @@
+import {VELCROSS} from "./velcross-rift.js";
 import {romanUsesLeft} from "./roman-wall.js";
 import { JOURNALIST,photoUsesLeft } from "./journalist-rules.js";
 import { humanCooldownMultiplier } from "./survivor-perks.js";
@@ -10,6 +11,20 @@ export function skillPresentation(actor, blocked=false) {
   const ability=skillOf(actor);
   if(actor.type==="osman"&&actor.worldId>0)return {id:"osman",state:blocked?"blocked":"ready",seconds:Math.ceil(actor.osmanWorldRemaining||0),remaining:null,range:0,disabled:!!blocked,label:"กลับโลกจริง ณ จุดที่ยืน",title:"กลับโลกจริง ณ จุดที่ยืน · ไม่ปิดโลกภาพถ่าย",returnWorld:true};
   const id=actor.job||actor.type;
+  if(id==="raven"){
+    const charges=actor.ravenCharges??2,gap=actor.ravenGap||0,recovery=actor.ravenRecovery||0,active=actor.ravenActive;
+    const seconds=Math.ceil(gap||recovery),disabled=!!blocked||active||gap>0||charges<=0;
+    return {id,state:active?"active":disabled?(gap||charges<=0?"cooldown":"blocked"):"ready",seconds,remaining:charges,range:gap>0?gap/3:recovery/35,disabled,label:ability.skill+" · เหลือ "+charges+" ครั้ง"+(gap?" · รอ "+Math.ceil(gap)+" วิ":""),title:ability.detail};
+  }
+  if(id==="velcross"){
+    const r=actor.velcrossRift,dash=!!actor.velcrossDash,rec=actor.velcrossRecovery||0,cd=Math.max(actor.recharge||0,actor.skillLock||0);
+    const near=!!r?.a&&r.a.floor===actor.floor&&Math.hypot(r.a.x-actor.x,r.a.z-actor.z)<=VELCROSS.near;
+    const caption=dash?"พุ่งอยู่":rec?"ตั้งหลัก":cd?"รอ":r?.b?near?"พุ่ง A→B":"กลับไป A":r?"วาง B":"วาง A";
+    const time=rec||cd||r?.remaining||0;
+    return {id,caption,state:dash||r?"active":rec?"blocked":cd?"cooldown":blocked?"blocked":"ready",seconds:Math.ceil(time),remaining:null,
+      range:cd?Math.min(1,cd/Math.max(VELCROSS.cooldown,actor.skillLock||0)):0,disabled:!!blocked||dash||rec>0||cd>0||!!r?.b&&!near,
+      label:ability.skill+" · "+caption,title:ability.skill+" — "+ability.detail};
+  }
   if(id==="kairos"){
     const t=Math.max(0,actor.kairosRemaining||0),cd=Math.max(0,actor.kairosCooldown||0),seconds=Math.ceil(t||cd);
     return {id,state:t>0?"active":cd>0?"cooldown":blocked?"blocked":"ready",seconds,remaining:null,

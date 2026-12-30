@@ -1,3 +1,6 @@
+import {RAVEN} from "./raven-rules.js";
+import {VELCROSS} from "./velcross-rift-rules.js";
+import {interruptVelcrossDash} from "./velcross-rift.js";
 import {HUMAN_SCALE,HUMAN_WALK} from "./movement-speeds.js";
 import {scoreEvent,beginScoreSkill,scoreActiveSkill} from "./score-system.js";
 import {KAIROS} from "./kairos.js";
@@ -21,7 +24,8 @@ import { LIGHT_RESIST_SECONDS, clearBeamCharge } from "./light-rules.js";
 import { cancelListen, listening } from "./listen-perk.js";
 import { humanSpeedMultiplier, humanCooldownMultiplier, HIT_ESCAPE } from "./survivor-perks.js";
 import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
-import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
+import { DASH } from "./ghost-powers-rules.js";
+import { isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
 import { cancelAttack, recoveringAttack, swinging, hitRecovery, beginDashAttack } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
 import { distance, sight, clear } from "./floor.js";
@@ -52,6 +56,7 @@ export const jobs = {
     detail: "ส่งร่างลวงเดินล่อผู้ล่า ขณะที่ร่างจริงล่องหนชั่วคราว" },
   roman: { name:characterName("roman"), skill:"ตั้งกำแพง", cooldown:75, duration:0,
     detail: "กดสกิลเพื่อเล็ง แล้วกด “วางกำแพง” ผู้ล่าจะปีนข้ามได้ช้ากว่าคุณ" },
+  raven:{name:characterName("raven"),skill:"เสี้ยววินาทีแห่งความตาย",cooldown:RAVEN.recovery,duration:0,detail:"หลบตามทิศเคลื่อนที่ 1.6 ม. · 2 ครั้ง สะสมใหม่ทุก 35 วิ · หลบถูกจังหวะ 0.18 วิ ลดเวลาฟื้น 8 วิ · หลบพลาดชะงัก 0.65 วิ"},
   kairos:{name:characterName("kairos"),skill:"พันธะกาลเวลา",cooldown:KAIROS.cooldown,duration:0,
     detail:"กดครั้งแรกบันทึกตำแหน่ง หัวใจและสติ กดอีกครั้งก่อนหมดเวลาเพื่อย้อนกลับ · ใช้ไม่ได้เมื่อล้ม · ไม่คืนไอเทมหรือคะแนน"},
 };
@@ -64,6 +69,7 @@ export const ghosts = {
     detail: "วางตุ๊กตาไว้แล้วกดปุ่มเดิมเพื่อสลับที่กับตุ๊กตา ปุ่มจะสว่างเมื่อมีคนเข้าใกล้" },
   blackout: { name:characterName("blackout"), skill: "หายในความมืด", cooldown: 25, duration: 6,
     detail: "พรางตัวอัตโนมัติหลังอยู่นอกระยะหัวใจชั่วครู่ ค่อยเผยร่างเมื่อเข้าใกล้ · กดสกิลเพื่อฝ่าไฟฉายและล่องหน" },
+  velcross: {name:characterName("velcross"),skill:"รอยแยกมรณะ",cooldown:VELCROSS.cooldown,duration:0,custom:true,detail:"วางรอยแยกสองจุด · กลับจุดแรกเพื่อพุ่งไปจุดถัดไป · เล็งและโจมตีเองระหว่างพุ่ง"},
   shadow: {name:characterName("shadow"),skill:"เลื้อยตามเงา",cooldown:20,duration:0,
     detail: "กดสกิลใกล้กำแพงเพื่อเลื้อยตามผนังหรือพุ่งไปยังเงาถัดไป กดซ้ำเพื่อคืนร่าง" },
 };
@@ -166,7 +172,7 @@ export function stunGhost(game, seconds) {
   g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game));
   endShadow(g,"stun");
   clearBeamCharge(game);
-  cancelDash(g);
+  cancelDash(g);interruptVelcrossDash(g);
   cancelListen(g);cancelTrace(g,"stunned",true);
   cancelAttack(g);
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest, beamResisting:false});
@@ -177,11 +183,11 @@ export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
-  if(actor===g&&actor.type==="osman")return;
+  if(actor===g&&(actor.type==="osman"||actor.type==="velcross"))return;
   if(actor===g&&actor.type==="shadow"){useShadow(game,actor);return;}
   if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
   if(actor.job==="magician"&&!castMagician(game,actor))return;
-  if(actor.job==="medic"||actor.job==="journalist"||actor.job==="engineer"||actor.job==="roman"||actor.job==="kairos")return; // continuous host-owned action paths
+  if(actor.job==="medic"||actor.job==="journalist"||actor.job==="engineer"||actor.job==="roman"||actor.job==="kairos"||actor.job==="raven")return; // continuous host-owned action paths
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;
   const skill = skillOf(actor);

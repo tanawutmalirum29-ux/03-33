@@ -10,6 +10,7 @@ const strikes={
  blackout:  {hits:[.42,.85],wind:.26,drive:.125,recover:.145},
  cursedDoll:{hits:[.21,.39,.57,.88],wind:.097,drive:.059,recover:.072},
  shadow:    {hits:[.28,.55,.87],wind:.17,drive:.096,recover:.109},
+ velcross:  {hits:[.31,.84],wind:.23,drive:.100,recover:.12},
  osman:     {hits:[.34,.86],wind:.215,drive:.083,recover:.135}
 };
 

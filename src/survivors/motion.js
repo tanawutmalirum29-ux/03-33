@@ -260,6 +260,11 @@ export function poseHuman(group,state={},dt=1/60,t=0){
     treatmentArms(r,m);
   }
   if(m.assist)poseRescue(r,m.assist);
+  if(job==="raven"&&state.action==="ravenDodge"&&!state.downed&&!state.vault){
+    const w=Math.sin(Math.PI*clamp(state.actionProgress??.5,0,1));
+    spine.rotation.x+=.28*w;spine.rotation.z+=.16*w;
+    for(const l of r.limbs){l.upper.rotation.x-=.4*w;l.elbow.rotation.x-=.54*w;l.thigh.rotation.x-=.18*w;l.knee.rotation.x+=.25*w;}
+  }
   poseVault(r,state);
   if(r.photoCamera&&(state.vault||m.assist))follow(r,r.photoCamera,spine,0,(r.p.waist-r.p.shoulder)*r.p.unit-.19,.157);
   m.vaultTuck=vaultArc(state);m.vaultPhase=vaultPhase(state);

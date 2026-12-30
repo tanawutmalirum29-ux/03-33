@@ -24,6 +24,7 @@ const styles={
  doll:         {lead:-1,bank:.24,turn:.42,fold:.64,clear:.43},
  cursedDoll:   {lead: 1,bank:.23,turn:.38,fold:.81,clear:.34},
  shadow:       {lead: 1,bank:.14,turn:.14,fold:1.08,clear:.38,both:true},
+ velcross:     {lead:-1,bank:.22,turn:.46,fold:.91,clear:.44},
  osman:        {lead:-1,bank:.30,turn:.65,fold:.72,clear:.46},
 };
 

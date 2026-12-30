@@ -1,3 +1,6 @@
+import {ravenCanPress,ravenView} from "./raven.js";
+import {captureRiftAction,mergeRiftActions} from "./velcross-input.js";
+import {hunterMinorView} from "./hunter-minor-tactics.js";
 import {BotArena} from "./bot-arena.js";
 import {arenaHUD} from "./arena-ui.js";
 import {setupArena} from "./arena-setup.js";
@@ -190,7 +193,7 @@ const syncHunterLife=createHunterLifeHUD($("hud"));
 let wasSpectator = false;
 const keys = new Set();
 let kairosSeen=0,kairosTick=null;
-let osmanProtectPointer=null,seenOsmanCapture=null,seenOsmanNotice=0,seenOsmanWorld=0;
+let osmanProtectPointer=null,seenOsmanCapture=null,seenOsmanNotice=0,seenOsmanWorld=0,seenVelcrossNotice=0;
 const stick = { right: 0, forward: 0 };
 const held = (code) => Number(keys.has(code));
 const active = () => game && !paused && !finished && !playing() && !teamUI.open && !practiceUI.isOpen;
@@ -217,7 +220,7 @@ const explicitControlAim=()=>!!(view.traceAim||photoHeld()||romanAim||use==="rom
 const aimForControls=(moving=false)=>explicitControlAim()?{yaw:view.yaw,pitch:view.pitch}:controlAim(view,actor(),moving,motionAxes());
 const nextControlAim=()=>aimForControls(aimingWhileMoving(motionAxes()));
 const monitoring = () => !!game && !spectating() && watching(actor());
-const immobilised = () => hunting() && (deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
+const immobilised = () => hunting() && (actor()?.velcrossRecovery || deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
 const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||actor().stun||actor().frozen||actor().delay||hitRecovery(actor()));
 function teamReply(result){
   if(result?.rescue)return; // rescue cooldown is shown only on its action button
@@ -1155,8 +1158,15 @@ function openLobby(host, code, saved=null) {
           msg.input.ward ||= inputs[slot]?.ward;
           msg.input.drop ||= inputs[slot]?.drop;
           msg.input.channel ||= inputs[slot]?.channel;
-          msg.input.skill ||= inputs[slot]?.skill;
-          const remoteHunter=hunters(game).some(g=>g.slot===slot);
+          const hunterRecord=hunters(game).find(g=>g.slot===slot),remoteHunter=!!hunterRecord;
+          if(hunterRecord?.type==="velcross"){
+            // Preserve a staged edge and its original aim across newer
+            // movement frames. Never promote a repeated stale A to B.
+            const queue=mergeRiftActions(inputs[slot]?.riftActions,msg.input.riftAction);
+            if(queue.length)msg.input.riftActions=queue;
+            msg.input.skill=false;
+          }else msg.input.skill ||= inputs[slot]?.skill;
+          delete msg.input.riftAction;
           if(remoteHunter){msg.input.dollAction??=inputs[slot]?.dollAction;}else delete msg.input.dollAction;
           // Preserve a one-shot Task Link edge arriving ahead of an ordinary
           // motion frame. The host consumes and deduplicates its sequence.
@@ -1166,7 +1176,7 @@ function openLobby(host, code, saved=null) {
             const pending=mergeTraceCommands(inputs[slot]?.trace,msg.input.trace);
             if(pending.length)msg.input.trace=pending;else delete msg.input.trace;
           }else delete msg.input.trace;
-          msg.input.attack = msg.input.attack === true || inputs[slot]?.attack === true;
+          msg.input.attack = hunterRecord?.type==="velcross"&&hunterRecord.velcrossDash?false:msg.input.attack===true||inputs[slot]?.attack===true;
           inputs[slot] = msg.input;
         }
         return;
@@ -1239,10 +1249,10 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
-  teamUI.resetRoster();
+  riftAction=null;teamUI.resetRoster();
   // Offline retries skip the lobby and resetRound().
   if (finished) renderRoundSummary($("roundSummary"),null,me,null);
-  osmanProtectPointer=null;seenOsmanCapture=null;seenOsmanNotice=0;seenOsmanWorld=0;kairosSeen=0;kairosTick=null;$("kairosRewindFx").hidden=true;
+  osmanProtectPointer=null;seenOsmanCapture=null;seenOsmanNotice=0;seenOsmanWorld=0;seenVelcrossNotice=0;kairosSeen=0;kairosTick=null;$("kairosRewindFx").hidden=true;
   resetRomanAim();romanResultSeen=0;$("romanAimHint").hidden=$("romanBreak").hidden=true;
   practiceUI.close(false);
   liveMinimap.hide();stopExitOpeningSounds();
@@ -1700,10 +1710,24 @@ function syncCursedDollButtons(g){
 }
 function hunterSkillBlocked(g){
   return view.traceAim||g.traceChannel||(g.type!=="osman"&&g.skillLock>0)||!g.active||g.transit||shadowReforming(g)||
-    g.wardrobeSearch||g.doorPush||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
+    g.wardrobeSearch||g.doorPush||g.velcrossDash||g.velcrossRecovery||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
 function getOsmanStatus(){return game?(game.osman||localWorld()?.osman||osmanPublicStatus(game,actor())):null;}
 function osmanProtectHeld(){return !!(active()&&!hunting()&&!downed()&&getOsmanStatus()?.protectReady&&(osmanProtectPointer!=null||held("KeyH")));}
+function syncMinorTacticsUI(){
+ const cue=active()&&hunting()&&!spectating()&&!paused&&!finished?hunterMinorView(localWorld(),actor()):null;
+ const box=$("minorTacticsCue");
+ if(!cue?.predator){box.hidden=true;return;}
+ const relative=Math.round((cue.predator.direction*Math.PI/4-(view.yaw+Math.PI))/(Math.PI/4))&7;
+ box.textContent="อ่านเกมขาด · "+["↑","↖","←","↙","↓","↘","→","↗"][relative];box.hidden=false;
+}
+function syncVelcrossUI(){
+ const current=actor();
+ if(current?.type!=="velcross"||!current.velcrossNotice?.seq||current.velcrossNotice.seq===seenVelcrossNotice)return;
+ seenVelcrossNotice=current.velcrossNotice.seq;
+ const message={blocked:"วางรอยแยกไม่ได้ · พื้นหรือทางไม่ปลอดภัย", "near-a":"เข้าใกล้รอยแยก A ภายใน 1 ม. ก่อนพุ่ง",collision:"พุ่งติดสิ่งกีดขวาง",interrupted:"การพุ่งถูกขัดจังหวะ",expired:"รอยแยกหมดเวลา"}[current.velcrossNotice.kind];
+ if(message)notice(message,1800);
+}
 function syncOsmanUI(){
  const status=getOsmanStatus(),self=actor(),button=$("osmanProtect"),skillButton=$("skill"),arrow=$("osmanBearing");
  button.hidden=!status?.protectReady||!active()||hunting()||downed();button.disabled=button.hidden;
@@ -1739,6 +1763,7 @@ function syncKairosUI(){
 }
 function useSkill() {
   if(actor()?.guardDaze||actor()?.transit||actor()?.firstAidPose||actor()?.vault||actor()?.breakWall)return;
+  if(actor()?.job==="raven"){if(active()&&!spectating()&&!questUI.open&&ravenCanPress(game,actor()))skill=true;return;}
   if(actor()?.job==="kairos"){if(active()&&!spectating()&&!questUI.open&&kairosCanPress(game,actor()))skill=true;return;}
   if(actor()?.job==="roman"){if(romanAim){resetRomanAim();$("romanAimHint").hidden=true;}else if(active()&&romanReady(game,actor())&&!questUI.open){romanAim=true;romanPreviewKey="";refreshRomanAim(true);}return;}
   if(actor()?.job==="medic"){
@@ -1763,6 +1788,7 @@ function useSkill() {
   if(hunting()&&skillOf(actor()).passive)return;
   if (actor().job === "guard" && !guardDashReady(game,{...actor(),yaw:nextControlAim().yaw}))
     return notice("ยังพุ่งชนไม่ได้",1400);
+  if(actor()?.type==="velcross"){riftAction??=captureRiftAction(actor(),nextControlAim());return;}
   skill = true;
 }
 // Shadow controls are ordinary round intents. Debug never enters the
@@ -1888,7 +1914,12 @@ function postureBlocked(){
   return !!(immobilised()||g?.guardDash||g?.guardDaze||g?.transit||hunting()&&(shadowActive(g)||shadowReforming(g)||view.traceAim||g.traceChannel||g.cursedSwapRemaining||listening(g)||dashing(g)));
 }
 function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!postureBlocked())view.crouch=!view.crouch;}
-function requestAttack(){if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackIntentReady(actor()))attack=true;}
+function requestAttack(){
+ if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackIntentReady(actor())){
+   if(actor()?.type==="velcross"&&actor().velcrossDash)riftAction??=captureRiftAction(actor(),nextControlAim());
+   else attack=true;
+ }
+}
 function requestPerk(){if(active()&&hunting()&&actor()?.perk!=="trace"&&canUseHunterPerk(actor()))perk=true;}
 let traceSequence=0,traceCommands=[],traceHold=null,traceOutcomeSeen=0;
 const traceButton=$("perkAction"),traceCancel=$("traceCancel");
@@ -1980,7 +2011,7 @@ function refreshTaskLinkUI(force=false,wardTask){
   taskLinkUI.update(latestTaskLinkView,{enabled,hunter:hunting(),actor:actor(),slot:me,workId,dorm:!!game?.dorm,
     gestureBusy:taskLinkGuard.busy,pending:!!taskLinkAction,blocked:hunting()&&(view.traceAim||actor()?.traceChannel||immobilised()||swinging(actor())||dashing(actor()))});
 }
-let perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
+let riftAction=null,perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
   movement = null;
@@ -2021,7 +2052,7 @@ function clearControls() {
   closeLift({capture:false});
   traceGesture.cancel();
   if(traceCommands.length&&game&&lobby&&!hosting()&&lobby.send({type:"input",input:{...aimForControls(),forward:0,right:0,light:view.light,lightLife:view.lightLife,trace:traceCommands}}))traceCommands=[];
-  keys.clear();dollAction=null;
+  keys.clear();dollAction=null;riftAction=null;
   use = ward = skill = drop = channel = attack = perk = false;
   stopLook();
   stopMovement();
@@ -2338,7 +2369,7 @@ function checkEvents() {
   if (controlBlocked !== (events.controlBlocked||false)){
     // Keep the camera finger/pointer and arrow look active throughout the
     // hit wipe. The host still rejects movement, attacks and skills.
-    if(hitWipe||events.hitWipe||independentCamera(view.perspective)){for(const key of ["KeyW","KeyA","KeyS","KeyD"])keys.delete(key);stopMovement();use=ward=skill=drop=channel=attack=perk=false;}
+    if(hitWipe||events.hitWipe||independentCamera(view.perspective)){for(const key of ["KeyW","KeyA","KeyS","KeyD"])keys.delete(key);stopMovement();riftAction=null;use=ward=skill=drop=channel=attack=perk=false;}
     else clearControls();
   }
   if(rescueCue){
@@ -2487,7 +2518,7 @@ function refreshHUD() {
     hunters(game).filter(q=>q.active&&!isCloaked(q)&&sight(actor(),q,game))
       .sort((a,b)=>Number(b.victim===String(me))-Number(a.victim===String(me))||distance(actor(),a)-distance(actor(),b))[0]||game.ghost:game.ghost;
   syncSpectator();
-  syncAidPanel();syncShadowUI();syncOsmanUI();syncKairosUI();refreshRomanAim();syncRomanBreak();
+  syncAidPanel();syncShadowUI();syncOsmanUI();syncVelcrossUI();syncMinorTacticsUI();syncKairosUI();refreshRomanAim();syncRomanBreak();
   if(!spectating())checkEvents();
   work.update(game,!photoDimension(actor())&&game.dorm&&!practiceUI.isOpen&&!spectating()&&!hunting()&&!downed()?actor():null);
   refreshTaskLinkUI(false,wardTask);
@@ -2588,17 +2619,18 @@ function refreshHUD() {
   $("hud").classList.toggle("immobile", !!immobilised());
   syncCursedDollButtons(self);
   const skillButton=$("skill");
-  skillButton.hidden=!!self.hidden||!!self.hospitalHide||!!skillOf(self).passive||!!skillOf(self).custom||shadowActive(self);
+  skillButton.hidden=!!self.hidden||!!self.hospitalHide||!!skillOf(self).passive||!!skillOf(self).custom&&self.type!=="velcross"||shadowActive(self);
   const blocked=hunting()?(g.type==="osman"&&!getOsmanStatus()?.readyCamera&&!getOsmanStatus()?.returnReady)||hunterSkillBlocked(g)||(immobilised()&&!canBreakLight(g)):
     !!self.firstAidPose||self.job==="medic"&&(!validAidActor(self)||!!self.exitPose)||
     self.job==="psychologist"&&!therapyReady(game,self)||self.job==="journalist"&&!photoReady(self)||
     self.job==="magician"&&!magicianReady(game,self)||
-    self.job==="kairos"&&!kairosCanPress(game,self)||
+    self.job==="kairos"&&!kairosCanPress(game,self)||self.job==="raven"&&!ravenCanPress(game,self)||
     self.job==="guard"&&!guardDashReady(game,{...self,yaw:nextControlAim().yaw});
   const engineer=self.job==="engineer",linked=engineer&&taskLinkUI.active;
   const taskLinkCooldown=engineer?Number(latestTaskLinkView?.cooldown)||0:0;
   const timeStatus=self.job==="kairos"?kairosView(game,self)?.own:null;
-  const skillActor=self.job==="kairos"?{...self,kairosRemaining:timeStatus?.remaining||0,kairosCooldown:timeStatus?.cooldown||0}:engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self.job==="roman"?{...self,romanAiming:romanAim}:self.type==="osman"?{...self,osmanWorldRemaining:getOsmanStatus()?.remaining||0}:self;
+  const ravenStatus=self.job==="raven"?ravenView(game,self)?.own:null;
+  const skillActor=self.job==="raven"?{...self,ravenCharges:ravenStatus?.charges??2,ravenGap:ravenStatus?.gap,ravenRecovery:ravenStatus?.recovery,ravenActive:ravenStatus?.active}:self.job==="kairos"?{...self,kairosRemaining:timeStatus?.remaining||0,kairosCooldown:timeStatus?.cooldown||0}:engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self.job==="roman"?{...self,romanAiming:romanAim}:self.type==="osman"?{...self,osmanWorldRemaining:getOsmanStatus()?.remaining||0}:self;
   const info=syncSkillButton(skillButton,skillActor,engineer?(!!taskLinkAction||(!linked&&!taskLinkUI.selectable)):self.job==="roman"?!romanReady(game,self)&&!romanAim:blocked||!!self.vault||!!self.breakWall);
   syncSkillCaption(skillButton,info);
 
@@ -2611,6 +2643,7 @@ function refreshHUD() {
     : hunting()&&shadowActive(g)?(g.shadowRush?.entry?"กำลังพุ่งเข้ากำแพง":"ร่างเงา"+(g.shadowRush?" · กำลังพุ่ง":""))
     : hunting()&&g.type==="shadow"&&g.shadowReason==="no-near-wall"&&g.recharge>(g.perk==="restless"?15:18)?"ไม่พบกำแพงที่เข้าถึงได้ใน 1.5 ม.":hunting()&&shadowReforming(g)?"กำลังคืนร่าง"
     : hunting()&&isCloaked(g)?"ล่องหน "+Math.ceil(g.power)+" วิ"
+    : hunting()&&g.velcrossDash?"พุ่งรอยแยก · กดโจมตีเอง":hunting()&&g.velcrossRecovery?"พลาด · ตั้งหลัก "+g.velcrossRecovery.toFixed(1)+" วิ"
     : hunting()&&g.dash?.phase==="travel"?"พุ่ง · ต้านสตั้น"
     : g.dash?.phase==="impact"?"เสียจังหวะ"
     : (g.frozen||g.beamCharge>0) ? beamStatus(hunterWorld(game,g),self,hunting())
@@ -2627,7 +2660,7 @@ function refreshHUD() {
     button.hidden=false;
     button.disabled=!attackIntentReady(g)||view.traceAim||!!g.traceChannel;
     button.dataset.state=g.attack?.phase||(button.disabled?"blocked":"ready");
-    const targetHit=!button.disabled&&!!attackPreviewTarget(localWorld(),aim.yaw+Math.PI);
+    const targetHit=!button.disabled&&!g.velcrossDash&&!!attackPreviewTarget(localWorld(),aim.yaw+Math.PI);
     button.dataset.hit=String(targetHit);
     const reach=attackRules(g).reach;
     button.setAttribute("aria-label","โจมตี · ระยะ "+reach+" ม. · "+(targetHit?"อยู่ในระยะ":g.attack?.phase==="windup"?"กำลังง้าง":"เล็งเป้าหมาย"));
@@ -2836,6 +2869,7 @@ function update(now, dt) {
     ...(hunting()&&!view.traceAim&&view.perspective!==1?{viewMode:view.perspective,viewYaw:view.yaw,viewPitch:view.pitch}:{}),
     light: view.light, lightLife: view.lightLife,
     use, ward, skill, drop, channel, attack, perk,
+    ...(riftAction?{riftAction}:{}),
     ...(shadowActive(actor())&&(shadowDashHeld||held("KeyF"))&&use!=="shadow:cancel"?{shadowHold:true}:{}),
     ...(dollAction?{dollAction}:{}),
     ...(taskLinkAction?{taskLink:taskLinkAction}:{}),
@@ -2856,12 +2890,13 @@ function update(now, dt) {
   if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,light:false,use:!spectating()&&downed()&&game.selfRevive&&input.use==="self:toggle"?"self:toggle":false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed()){delete input.dollAction;delete input.shadowHold;}
+  if(practiceUI.isOpen||spectating()||downed()||priorDead||questUI.open||view.traceAim||actor()?.traceChannel||actor()?.vault||hitRecovery(actor()))delete input.riftAction;
   if(practiceUI.isOpen||spectating()||downed()||priorDead||questUI.open){delete input.photoProtect;delete input.taskLink;delete input.taskLinkBusy;}
   if (hosting()) {
     if((game.hospital||game.dorm)&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
-    if(dt>0){workInput=null;traceCommands=[];}
+    if(dt>0){workInput=null;traceCommands=[];riftAction=null;}
     use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
     advanceRound(game,inputs,dt);
     clearPhotoView();
@@ -2871,11 +2906,11 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || !!input.shadowHold!==lastShadowHoldSent || !!input.taskLinkBusy!==lastTaskLinkBusy || input.taskLink&&now-lastTaskLinkSent>50 || workInput || traceCommands.length || dollAction || use || ward || skill || drop || channel || attack || perk)) {
+    if (!spectating() && (now - lastSend > 50 || !!input.shadowHold!==lastShadowHoldSent || !!input.taskLinkBusy!==lastTaskLinkBusy || input.taskLink&&now-lastTaskLinkSent>50 || workInput || traceCommands.length || dollAction || riftAction || use || ward || skill || drop || channel || attack || perk)) {
       const sent=lobby.send({ type: "input", input });
       lastShadowHoldSent=!!input.shadowHold;lastTaskLinkBusy=!!input.taskLinkBusy;if(sent&&input.taskLink)lastTaskLinkSent=now;
       workInput=null;if(sent)traceCommands=[];
-      use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
+      use = ward = skill = drop = channel = attack = perk = false;dollAction=null;riftAction=null;
       lastSend = now;
     }
     follow(dt);

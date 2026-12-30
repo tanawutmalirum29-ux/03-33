@@ -1,3 +1,4 @@
+import {nearMissVaultTime} from "./near-miss.js";
 import {minorVaultTime,minorBreakTime} from "./minor-perks.js";
 import {windowSealed,sealCompletedWindow,tickWindowSeals} from "./window-seal.js";
 import {isCloaked,dashProtected} from "./ghost-powers.js";
@@ -237,7 +238,7 @@ export function botChaseObstacleInput(game,p,g,dt=.025,recoveryOnly=false){
   if(!same||approachDist>(recoveryOnly?2.8:2.4)||!clearPath(game,p,from))continue;
   // Worst-case straight-line arrival gives the hunter the benefit of
   // perfect pursuit. No vault if the actual lead cannot cover the crossing.
-  const crossTime=w.pallet?gap(from,to)/HUMAN_WALK:minorVaultTime(p,w,R.humanVault);
+  const crossTime=w.pallet?gap(from,to)/HUMAN_WALK:nearMissVaultTime(game,p,w,minorVaultTime(p,w,R.humanVault));
   const r=attackRules(g),recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
   const arrival=recovery+Math.max(0,gap(g,from)-r.reach)/(BASE_SPEED*1.3)+r.windup;
   const needed=approachDist/HUMAN_WALK+crossTime;
@@ -288,7 +289,7 @@ export function romanVaultAction(game,p,yaw=p?.yaw){
 }
 export function beginVault(game,p,wallId,yaw=p?.yaw){
  const v=nearestVault(game,p,yaw,wallId);if(!v)return false;
- const {to}=v.route,duration=minorVaultTime(p,v.wall,p.job?R.humanVault:R.hunterVault);
+ const {to}=v.route,duration=nearMissVaultTime(game,p,v.wall,minorVaultTime(p,v.wall,p.job?R.humanVault:R.hunterVault),true);
  const q=wallProjection(v.wall,p.x,p.z),start=Math.abs(q.side);
  const crest=start/(start+(v.wall.landing??R.landing));
  const facing=p.job?Math.atan2(p.x-to.x,p.z-to.z):Math.atan2(to.x-p.x,to.z-p.z);

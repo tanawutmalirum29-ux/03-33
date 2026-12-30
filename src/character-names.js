@@ -14,6 +14,7 @@ export const CHARACTER_NAMES=Object.freeze({
  magician:row("ลูเซียน","Lucian"),
  engineer:row("อีธาน","Ethan"),
  roman:row("โรมัน","Roman"),
+ raven:row("เรเวน","Raven"),
  kairos:row("ไครอส","Kairos"),
  warden:row("มอร์แกน","Morgan"),
  doll:row("เอเวลิน","Evelyn"),
@@ -21,6 +22,7 @@ export const CHARACTER_NAMES=Object.freeze({
  cursedDoll:row("ลิลิธ","Lilith"),
  shadow:row("เวสเปอร์","Vesper"),
  osman:row("ออสมัน","Osman"),
+ velcross:row("เวลครอส","Velcross"),
 });
 export function characterName(id){return Object.hasOwn(CHARACTER_NAMES,id)?CHARACTER_NAMES[id].th:"";}
 // Static Thai fallbacks in index.html remain readable without JavaScript.

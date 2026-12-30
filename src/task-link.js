@@ -304,3 +304,8 @@ export function resetTaskLinkPractice(g,slot=0,{what="all",station}={}){
  if(what==="all"){for(const h of s.detaches.keys()){delete h.taskLinkDetach;delete h.taskLinkDetachYaw;}s.detaches.clear();s.shocks.length=0;s.ended.length=0;s.history.length=0;}
  return ok();
 }
+
+export function reduceTaskLinkCooldown(g,p,fraction){
+ const s=round(g);if(!s)return false;const t=cooldown(s,p);if(t<=EPS)return false;
+ p.recharge=t*(1-fraction);s.cooldowns.set(p,s.time+p.recharge);return true;
+}

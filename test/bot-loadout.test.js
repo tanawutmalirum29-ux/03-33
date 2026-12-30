@@ -4,7 +4,7 @@ import {recommendedBotPerk,botRandomPerk} from "../src/bot-loadout.js";
 import {arenaPerks,arenaOptions} from "../src/arena-config.js";
 import {jobs,ghosts} from "../src/abilities.js";
 import {newGame} from "../src/game.js";
-test("all 18 role perks are ordinary eligible choices",()=>{
+test("all 20 role perks are ordinary eligible choices",()=>{
  for(const [team,roles] of [["survivors",jobs],["hunters",ghosts]])for(const role of Object.keys(roles)){
   const perk=recommendedBotPerk(team,role);
   assert(arenaPerks(team,role).includes(perk),role);

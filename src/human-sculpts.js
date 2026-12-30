@@ -10,6 +10,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  raven:{w:.94,d:1.03,jaw:1.1,chin:.93,cheek:1.13,nose:.93,brow:1.05,mouth:.96,age:.22,iris:0x957448},
   kairos:{w:.96,d:1.04,jaw:1.02,chin:1.08,cheek:1.18,nose:1.09,brow:1.16,mouth:1.02,age:.38,iris:0x428e96},
   roman:{w:1.02,d:1.02,jaw:1.13,chin:1.01,cheek:1.09,nose:1.08,brow:1.08,mouth:1.0,age:.42,iris:0x594331},
   engineer:{w:.90,d:.96,jaw:.96,chin:.91,cheek:1.04,nose:.89,brow:1.02,mouth:.96,age:.18,iris:0x5d4b39},
@@ -37,7 +38,7 @@ function shape(job){
     const py=y<.09?y+(1-s.chin)*(.09-y)*.37:y;
     return [py,w*s.w*jaw,d*s.d,z];
   });
-  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman"||job==="kairos";
+  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman"||job==="kairos"||job==="raven";
   // Extra contour lines around the eyelids, alae, lips and chin. The same
   // interpolant samples the surface for the lip and brow curves below.
   if(portrait){
@@ -236,7 +237,7 @@ function hairSculpt(b,p,job,s,zAt){
   const w=s.w, hair=p.hair;
   if(job==="kairos")return kairosHead(b,hair,zAt,sculpt);
   if(job==="journalist")return reporterHair(b,hair);
-  const long=job==="medic", thin=job==="blind",short=job==="guard"||job==="engineer";
+  const long=job==="medic", thin=job==="blind",short=job==="guard"||job==="engineer"||job==="raven";
   const height=long?.014:short?.004:.008;
   // A closed, sculpted cap rising above the scalp, with a swept uneven
   // hairline and real nape; different cut for all four roles.
@@ -298,6 +299,12 @@ function hairSculpt(b,p,job,s,zAt){
       b.ball(...at(.075,.151,.098),.0035,.0035,.003,0xdbb16b);
     }
     b.tube([[-.012,.149,.112],[0,.154,.114],[.012,.149,.112]],.0022,.0022,0x876346);
+  } else if(job==="raven"){
+    // Swept black fringe, cropped temples and a distinctive pale slash
+    // of eyebrow hair, not the service cap shared by old templates.
+    for(const side of SIDES)b.tube([[side*.092,.183,.030],[side*.098,.144,-.017],[side*.084,.096,-.027]],.012,.003,hair);
+    for(let i=0;i<5;i++){const x=-.065+i*.023;b.tube([[x,.246,-.03],[x+.011,.239,.046],[x+.026,.206,.095],[x+.035,.178+.012*i,.102]],.021,.002,i===3?0x51474b:hair);}
+    b.tube([[.042,.173,zAt(.042,.173)+.004],[.05,.165,zAt(.05,.165)+.004]],.002,.001,0xc5a694);
   } else if(job==="roman"){
     // Cropped temples and a moustache following the lip surface.
     for(const side of SIDES){

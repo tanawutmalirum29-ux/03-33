@@ -10,7 +10,8 @@ import { onStair } from "./stairs.js";
 import { cctvUnlocked } from "./power.js";
 import { ghostCanSee } from "./hearing.js";
 
-export const DASH=Object.freeze({distance:7,windup:.35,speed:6*HUNTER_SCALE,impact:.8});
+import {DASH} from "./ghost-powers-rules.js";
+export {DASH} from "./ghost-powers-rules.js";
 export const isCloaked=g=>!!g&&(g.cloaked===true||(g.type==="blackout"&&g.power>0));
 export const dashing=g=>!!g?.dash;
 // Fixed-distance dashes are not a short-range attack. A bot uses one only if

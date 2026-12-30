@@ -1,3 +1,4 @@
+import {movementSkillEnded} from "./hunter-minor-tactics.js";
 import {clear,distance,sight} from "./floor.js";
 import {onStair} from "./stairs.js";
 import {chaseAt} from "./chase-plan.js";
@@ -47,6 +48,7 @@ export function activateFlicker(game,g,yaw=g?.attack?.yaw??g?.yaw){
  if(!flickerReady(g))return false;
  const to=flickerLanding(game,g,yaw);if(!to)return false;
  Object.assign(g,{x:to.x,z:to.z,yaw:g.attack?.yaw??yaw,perkRecharge:FLICKER.cooldown,flickerSeq:(g.flickerSeq||0)+1,motion:0,motionX:0,motionZ:0,routeTo:null,destination:null,roam:null});
+ movementSkillEnded(g,"perkRecharge");
  // Keep the actual swing instance, its remaining time and locked bearing.
  // Damage is evaluated later through the ordinary host attack resolver.
  return true;

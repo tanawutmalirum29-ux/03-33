@@ -1,3 +1,4 @@
+import {silentNearMiss} from "./near-miss.js";
 import {scoreQuestUnit,scoreQuestComplete} from "./score-system.js";
 import {samePhotoDimension} from "./world-dimension.js";
 import {practiceSandbox} from "./practice-authority.js";
@@ -49,6 +50,7 @@ function localNoise(g,q,kind,slot=null){
   d.sounds=[...(d.sounds||[]).filter(e=>now-e.time<=DORM_SOUND_LIFETIME),d.sound].slice(-DORM_SOUND_LIMIT);
 }
 export function floorNoise(g,p,slot){
+  if(silentNearMiss(g,p))return;
   const surface=floorSounds.find(q=>dormAllowed(g.dorm,q)&&distance(q,p)<(q.kind==="water"?.92:.55));
   if(!surface||p.crouch||g.dorm.nextStepSound>g.team.time)return;
   localNoise(g,surface,surface.kind,slot);
