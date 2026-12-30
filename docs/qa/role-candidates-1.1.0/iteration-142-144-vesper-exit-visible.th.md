@@ -11,3 +11,5 @@
 |5 fresh|แพ้→แพ้|3→3|10→10|2171→2171|
 รวม 6 เกมจริง ชนะ0 เท่าเดิม เสมอ1→2, หนี18→17, ตี47→52, คะแนน10857→12120 (+11.63%), chase87→99s. ข้อจำกัด: block3 หนีเพิ่มหนึ่งคนและตีลดจาก9→6; ยังเป็นผลแพ้เหมือนเดิม. รับเฉพาะช่วงเตรียมหนีที่ทดสอบนี้เพราะผลรวมดีขึ้นและไม่มีเกมชนะ/เสมอเดิมกลายเป็นแพ้. 
 Source144 รวมกับ 137: runtime `46b714a5a2bb5c9a16d220e8117d7a5959b10bdb` tree `6780f905f6b2d3e24181de302adac5ad0bc7394b`. Actual replay 0/2/3 หลังรวมตรงทุกฟิลด์ (รวม observer). Focused65/65, ครอบคลุมไม่มี scan ก่อนจบเควส ไม่ใช้คนซ่อน/ด้านหลัง/ต่างชั้น/นอกกรวย และไม่เปลี่ยน combat vision. Build ZIP1781526 bytes CRC41 entries ผ่าน; full unit กำลังรัน. ไม่ใช่ผลครบ72/36 เกมล่าสุดหรือผล iPad จริง.
+
+11:50 ICT: source144 full unit1771/1772 ผ่าน, skip0, 230.074s; legacy classic `test/game.test.js:32` lost mask2 order310,311,308 water goal0,3.5 เดิม. [unit/build evidence](iteration-144-unit-build.tar.gz). ไม่ปรับ test.
