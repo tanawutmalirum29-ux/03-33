@@ -24,3 +24,26 @@ test("real retarget on flight A after public gate opens selects a route and walk
  assert(Math.hypot(g.x-at.x,g.z-at.z)>2,"physically leaves the flight without teleport");
  assert(dormClear(game,g.x,g.z,g.floor));
 });
+test("Warden lost trail on the first flight clears the dead end before the report is complete",()=>{
+ const game=createBotArena({map:"dorm",mapScope:"auto",survivorCount:4,hunterCount:1,huntersLevel:"expert",survivorsLevel:"hard",hunters:[{role:"warden",perk:"hearing"}]});
+ const g=game.ghost,at={x:-19.58,z:-9.13,floor:1,v2:true};
+ Object.assign(g,at,{active:true,delay:0,wakeRemaining:0,skillLock:120,roam:null,trail:null});
+ for(const p of Object.values(game.players))Object.assign(p,{x:18,z:10,floor:1,shield:10});
+ assert(!game.dorm.done.includes("report"));
+ assert.equal(stairAt(g).id,"A");assert(dormClear(game,g.x,g.z,g.floor));
+ assert.equal(dormRoute(game,g,target(game,"front").stand).length,0);
+ for(let n=0;n<120&&!game.result;n++)advanceRound(game,{},.025);
+ assert(Math.hypot(g.x-at.x,g.z-at.z)>2,"normal walking exits the flight");
+ assert(dormClear(game,g.x,g.z,g.floor));
+});
+test("Vesper with a recent own upward approach continues the same physical flight after trail expiry",()=>{
+ const game=createBotArena({map:"dorm",mapScope:"auto",survivorCount:4,hunterCount:1,huntersLevel:"expert",survivorsLevel:"hard",hunters:[{role:"shadow",perk:"fear"}]});
+ const g=game.ghost,at={x:-19.58,z:-8.05,floor:1,v2:true};
+ Object.assign(g,at,{active:true,delay:0,wakeRemaining:0,skillLock:120,roam:null,
+ trail:{x:-19.56,z:-9.28,floor:1,v2:true,ttl:1.5,slot:"0",score:1}});
+ for(const p of Object.values(game.players))Object.assign(p,{x:18,z:10,floor:1,shield:10});
+ assert(!game.dorm.done.includes("report"));
+ for(let n=0;n<90&&!game.result;n++)advanceRound(game,{},.025);
+ assert.equal(g.floor,2,"continue own upward travel when no legal patrol node is reachable");
+ assert(dormClear(game,g.x,g.z,g.floor));
+});

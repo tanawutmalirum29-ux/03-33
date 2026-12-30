@@ -696,6 +696,12 @@ export function dormHunt(game,team,dt,speed,goal=null){
     mind.last=null;mind.stuck=0;
     return direction(game,g,null,dt,speed);
   }
+  // Remember our own travel direction on a stair, not any unseen actor.
+  // On loss of a visible trail, completing the current flight may be
+  // more coherent than reversing to the same-floor landing.
+  const flight=stairAt(g);
+  if(g.type==="shadow"&&flight&&flight.id!=="C"&&mind.last&&stairAt(mind.last)===flight&&Math.abs(g.z-mind.last.z)>.003)
+    mind.flightTravel={id:flight.id,up:g.z<mind.last.z,at:game.team.time};
   mind.stuck=mind.last&&mind.last.floor===g.floor&&gap(mind.last,g)<.004?mind.stuck+dt:0;
   mind.last=point(g);
   if(mind.stuck>3){g.trail=null;g.roam=null;mind.stuck=0;}
@@ -743,15 +749,18 @@ export function dormHunt(game,team,dt,speed,goal=null){
       }
       g.roam=ranked.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
         ??ranked.find(q=>dormRoute(game,g,q).length)??null;
-      // If a public gate update invalidates a patrol while the body is
+      // If a public gate update (or Warden pursuit ending) leaves no patrol while the body is
       // already on a flight, its baked grid has no middle-flight cell.
       // Exit the current legal half-flight first; nextTurn already walks
       // ordinary stairs. Do not alter general route costs/assignments or
       // let the hunter use a hidden worker location.
-      if(!g.roam&&rank===3&&gates&&openGates.length&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4){
+      if(!g.roam&&rank===3&&(gates&&openGates.length||g.type==="warden"||g.type==="shadow")&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4){
         const s=stairAt(g);
         if(s){
-          const up=g.z<=s.z-run/2,foot=stairFoot(s,g.floor,!up);
+          const upper=g.z<=s.z-run/2,travel=mind.flightTravel;
+          const follow=g.type==="shadow"&&!gates&&travel?.id===s.id&&game.team.time-travel.at<2;
+          const lower=g.floor-Number(upper),up=follow?travel.up:upper;
+          const foot=stairFoot(s,lower+Number(up),!up);
           if(dormClear(game,foot.x,foot.z,foot.floor))g.roam=foot;
         }
       }

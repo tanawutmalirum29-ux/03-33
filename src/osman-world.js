@@ -51,10 +51,11 @@ export function cameraControl(c){const {fx,fz}=cameraAxes(c);return {...c,x:c.x-
 export function cameraPortal(c){const {fx,fz}=cameraAxes(c);return {...c,x:c.x+fx*OSMAN.portalOffset,z:c.z+fz*OSMAN.portalOffset};}
 // Press anywhere around the camera. A valid request and an actual shutter
 // are separate states. Only the host keeps the waypoints or chooses a path.
+const captureUnlocked=(s,hunter)=>!hunter.skillLock||s.initialReadyAt>0&&!hunter.respawnSeq&&s.clock+1e-9>=s.initialReadyAt;
 export function osmanCaptureReady(game,hunter,cameraId){
   const s=states.get(game),c=s?.cameras.find(c=>c.id===cameraId);
   return !!(s&&s.owner===hunter&&c&&standing(hunter)&&hunter.active&&
-    (!hunter.skillLock||s.initialReadyAt>0&&!hunter.respawnSeq&&s.clock+1e-9>=s.initialReadyAt)&&
+    captureUnlocked(s,hunter)&&
     !hunter.delay&&!hunter.stun&&!hunter.frozen&&!hunter.attack&&!hunter.vault&&!hunter.breakWall&&
     !hunter.traceAiming&&!hunter.traceChannel&&!hunter.wardrobeSearch&&!hunter.doorPush&&!hunter.listenTime&&
     !photoDimension(hunter)&&!s.world&&!s.channel&&s.clock+1e-9>=s.cooldownUntil&&
@@ -318,7 +319,13 @@ export function osmanBotGoal(game,hunter,visible=[]){
   if(!w){
     if(visible.length)return null;
     const opening=s.initialReadyAt>0&&s.seq===0&&!hunter.respawnSeq&&s.clock+1e-9<s.initialReadyAt;
-    if(!opening&&s.cooldownUntil>s.clock+1e-9)return null;
+    // The photo cooldown may reach zero during the separate respawn
+    // skill lock. The bot must patrol normally rather than park at a
+    // camera which the host refuses to operate. Preserve the special
+    // ten-second first-shutter approach and the host's existing gate.
+    // Expert reacts immediately; Hard keeps the earlier approach policy
+    // until its observed Dorm performance regression is resolved.
+    if(!opening&&(s.cooldownUntil>s.clock+1e-9||hunterLevel(game,hunter).rank===3&&!captureUnlocked(s,hunter)))return null;
     const c=[...s.cameras].sort((a,b)=>rank(cameraControl(a))-rank(cameraControl(b)))[0];
     return c?(opening?{point:cameraControl(c),waitAtCamera:true}:{point:cameraControl(c),capture:c.id}):null;
   }
