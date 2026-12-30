@@ -150,3 +150,16 @@ test("Hospital narrow F1 lab sighting uses an alternate legal connected anchor r
  const input=hospitalNavigateInput(game,p,{x:-67,z:-10,floor:11},.025);
  assert(Math.hypot(input.forward,input.right)>0);
 });
+
+test("Expert solo Full Osman can use ordinary rendered corridor sight but never photo or hidden data",async()=>{
+ const {newTeamRound}=await import("../src/team-round.js");
+ const slots=Array.from({length:9},(_,i)=>i);
+ const game=newTeamRound(slots,{map:"hospital",mapScope:"full",dormV2:true,botSlots:slots,ghostType:"osman",difficulty:"expert",huntersLevel:"expert"});
+ assert.equal(game.hospital.profileId,undefined);assert.equal(Object.keys(game.players).length,9);
+ const g=game.ghost,p=game.players[0];
+ Object.assign(g,{x:-23,z:2.1,floor:11,yaw:Math.PI/2});Object.assign(p,{x:0,z:2.1,floor:11,hidden:0,worldId:0});
+ assert(hunterVisible(g,p,game)&&sight(g,p,game)&&!ghostCanSee(g,p,game));
+ const target=hospitalVisibleSearch(game,g,[[0,p]]);assert.deepEqual(target,{x:p.x,z:p.z,floor:p.floor});
+ game.team.time+=.5;p.hidden=1;assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
+ game.team.time+=.5;p.hidden=0;g.worldId=1;p.worldId=1;assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
+});

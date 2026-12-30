@@ -863,8 +863,10 @@ export function hospitalVisibleSearch(game,g,team){
  // Expert Nox, Vesper and Osman scan one camera heading at a time while
  // moving. This reflects the ordinary independent third-person view.
  const sweep=rank===3&&["blackout","shadow","osman"].includes(g.type);
+ const standardSolo=game.hospital.profileId==="standard"&&Object.keys(game.players).length===4;
+ const fullOsman=rank===3&&g.type==="osman"&&(game.hospital.profileId??"full")==="full"&&Object.keys(game.players).length===9;
  if((!hard&&!expert&&!sweep&&(!nox&&!vesper||rank!==1))||g.worldId>0||
-    game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4)return null;
+    game.partner||(!standardSolo&&!fullOsman))return null;
  const now=game.team.time,last=visualSearch.get(g)??-Infinity;
  if(now-last<(sweep?.50:expert?.35:hard?.45:.65))return null;
  visualSearch.set(g,now);
