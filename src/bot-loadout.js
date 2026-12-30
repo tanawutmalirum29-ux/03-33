@@ -10,6 +10,7 @@ function hospitalChoice(side,role,context){
  if(role==="blackout"&&(context.level==="normal"||context.level==="hard"))return "fear";
  if(role==="warden"&&context.level==="hard")return "hearing";
  if(role==="shadow"&&context.level==="expert")return "fear";
+ if(role==="cursedDoll"&&context.level==="expert")return "revenge";
  return null;
 }
 function dormChoice(side,role,context){

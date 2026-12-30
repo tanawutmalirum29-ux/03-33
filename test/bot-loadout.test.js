@@ -29,10 +29,13 @@ test("verified role-specific hospital 4v1 defaults preserve explicit seats and e
  assert.equal(botRandomPerk("hunters","blackout","normal",ctx),"fear");
  assert.equal(botRandomPerk("hunters","shadow","hard",ctx),"restless");
  assert.equal(botRandomPerk("hunters","shadow","expert",ctx),"fear");
+ assert.equal(botRandomPerk("hunters","cursedDoll","expert",ctx),"revenge");
+ assert.equal(botRandomPerk("hunters","cursedDoll","hard",ctx),"hearing");
  assert.equal(botRandomPerk("hunters","warden","expert",ctx),"bloodlust");
  assert.equal(botRandomPerk("hunters","warden","normal",ctx),"random");
  for(const altered of [{...ctx,map:"dorm"},{...ctx,scope:"full"},{...ctx,survivors:3},{...ctx,hunters:2}]){
   assert.equal(botRandomPerk("hunters","shadow","expert",altered),"restless");
+  assert.equal(botRandomPerk("hunters","cursedDoll","expert",altered),"hearing");
   assert.equal(botRandomPerk("hunters","blackout","hard",altered),"silent");
   assert.equal(botRandomPerk("hunters","blackout","normal",altered),"random");
  }
@@ -41,6 +44,8 @@ test("verified role-specific hospital 4v1 defaults preserve explicit seats and e
  const manual=newGame([0,1,2,3],{...options,ghostPerk:"silent"});assert.equal(manual.ghost.perk,"silent");
  const human=newGame([0,1,2,3,4],{...options,ghostSlot:4,ghostPerk:"bloodlust"});assert.equal(human.ghost.perk,"bloodlust");
  const normal=newGame([0,1,2,3],{...options,difficulty:"normal",ghostType:"blackout"});assert.equal(normal.ghost.perk,"fear");
+ assert.equal(arenaOptions({map:"hospital",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role:"cursedDoll"}]}).hunters[0].perk,"revenge");
+ assert.equal(arenaOptions({map:"hospital",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role:"cursedDoll",perk:"hearing"}]}).hunters[0].perk,"hearing");
  assert.equal(arenaOptions({map:"hospital",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role:"shadow"}]}).hunters[0].perk,"fear");
  assert.equal(arenaOptions({map:"hospital",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role:"shadow",perk:"restless"}]}).hunters[0].perk,"restless");
  assert.equal(arenaOptions({map:"hospital",survivorCount:4,hunterCount:1,huntersLevel:"hard",hunters:[{role:"blackout"}]}).hunters[0].perk,"fear");

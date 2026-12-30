@@ -128,3 +128,5 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 08:12 ICT: source105 Hope ช่างไฟ Expert Dorm Standard 4v1 auto เท่านั้น. 4 คู่ชนะ3→4 หนี12→14, actual auto replay 2/2 ตรงทุกฟิลด์; focused40/40. [รายงาน](role-candidates-1.1.0/iteration-105-electrician-auto-replay.th.md). ไม่ใช้โรงพยาบาลเพราะ holdout ถดถอย; ไม่ใช้ข้อมูลฝ่ายตรงข้าม.
 
 08:31 ICT: source105 **fixed** ครบ 36/1,728/288 เกมจริง Expert คน9/12 (75%) ผี7/12 (58.3%), หอพักคน6/6 ผี5/6, โรงพยาบาลคน3/6 ผี2/6. [รายงานครบรายอาชีพ](role-candidates-1.1.0/iteration-105-fixed-full-report.th.md); fixed ไม่ปะปน auto. Source105 unit1750/1751 build ผ่าน, Full 8v2 11/18+ กำลังรัน. Lilith Revenge 4 คู่ชนะ0→1 เสมอ1 คงเดิม กำลังยืนยัน auto; Nara parallel ไม่รับเพราะ skill ไม่เพิ่มและถูกตี.
+
+08:33 ICT: source108 แนะนำ Revenge ลิลิธ Expert Standard Hospital 4v1 เท่านั้น ผ่าน initial+holdout 4 คู่ ชนะ0→1 (หนี12→9, ตี40→51) และ actual auto replay2/2 ตรงทุกฟิลด์สำคัญ. [รายงาน](role-candidates-1.1.0/iteration-108-lilith-auto-replay.th.md). ไม่เปลี่ยน Vesper/Osman ที่ผลทดลองถดถอย.
