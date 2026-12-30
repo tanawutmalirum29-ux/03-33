@@ -810,7 +810,14 @@ export function dormHunt(game,team,dt,speed,goal=null){
     // Once escape is announced, sweep the known gates between
     // sightings. Never consult which gate has a worker or their progress.
     const rank=hunterLevel(game,g).rank,openGates=dormRoutes(game).filter(id=>done(game,id));
-    const gates=rank>=1&&done(game,"report")&&(rank>=2||openGates.length>0);
+    // Normal Evelyn and Nox now notice the visible report completion after a modest
+    // delay on Standard. Hard/Expert react immediately; Easy does not
+    // coordinate public gates. No private preparation or worker read.
+    const report=done(game,"report");
+    if(report)mind.reportSeenAt??=game.team.time;
+    const normalReady=rank===1&&["doll","blackout"].includes(g.type)&&game.dorm.profileId==="standard"&&!game.partner&&
+      Object.keys(game.players).length===4&&game.team.time-(mind.reportSeenAt??Infinity)>=8;
+    const gates=rank>=1&&report&&(rank>=2||normalReady||openGates.length>0);
     const gateSignature=openGates.join(",");
     if(gates&&(!mind.gates||mind.gateSignature!==gateSignature)){
       mind.gates=true;mind.gateSignature=gateSignature;mind.gateVisited=new Set();g.roam=null;

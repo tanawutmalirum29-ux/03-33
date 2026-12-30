@@ -891,3 +891,24 @@ test("expert Large and Full sweep actual mapped rooms, never blocked ward or hid
   const solo=createBotArena({...config,hunterCount:1});assert.equal(hospitalRoomSweep(solo,solo.ghost),null);
  }
 });
+
+test("Normal Evelyn may check public escape gates eight seconds after report, without reading hidden workers",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {dormHunt}=await import("../src/dorm-ai.js");
+ const {dormRoutes,target}=await import("../src/dorm-quests.js");
+ const config={map:"dorm",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"normal",hunters:[{role:"doll",perk:"silent"}]};
+ const a=createBotArena(config,()=>.5),b=createBotArena(config,()=>.5);
+ for(const game of [a,b]){
+  const g=game.ghost;
+  Object.assign(g,{x:0,z:0,floor:1,roam:null,roamClock:0,roamSeed:42,active:true,delay:0,wakeRemaining:0,skillLock:0});
+  game.dorm.done.push("report");
+  dormHunt(game,[],.025,4);
+ }
+ for(const p of Object.values(b.players))Object.assign(p,{hidden:1,x:15,z:-15,floor:2});
+ const gate=(game,q)=>dormRoutes(game).some(id=>{let p=target(game,id).stand;return p.x===q?.x&&p.z===q?.z&&p.floor===q?.floor});
+ for(const game of [a,b]){
+  game.team.time+=7.99;game.ghost.roam=null;dormHunt(game,[],.025,4);assert(!gate(game,game.ghost.roam));
+  game.team.time+=.02;game.ghost.roam=null;dormHunt(game,[],.025,4);assert(gate(game,game.ghost.roam));
+ }
+ assert.deepEqual(a.ghost.roam,b.ghost.roam);
+});
