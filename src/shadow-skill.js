@@ -6,7 +6,7 @@ import {beginScoreSkill} from "./score-system.js";
 // the round host. Input is just a tap/direction, never a client destination.
 import {inShadowZone,shadowStep,inspectShadowDash,findShadowEntry,shadowBoundaryNormal,shadowRushStep,settleShadowLanding,SHADOW_DASH_DISTANCE,SHADOW_ENTRY_DISTANCE,SHADOW_STEP} from "./shadow-zone.js";
 import {skillCooldown} from "./ghost-perks.js";
-import {hunterSkillLocked} from "./hunter-skill-lock.js";
+import {shadowSkillLocked} from "./hunter-skill-lock.js";
 import {distance,sight} from "./floor.js";
 import {attackRules,attackYaw,meleeBarrierBlocked} from "./ghost-combat.js";
 import {pursuitLead,pursuitNote,shadowStrike} from "./bot-pursuit.js";
@@ -16,7 +16,7 @@ const travel=.30/HUNTER_SCALE;
 export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,entryDistance:SHADOW_ENTRY_DISTANCE,travel,gap:.10,cooldown:20,reform:.25,speed:SHADOW_DASH_DISTANCE/travel,walkEscape:.60,walkEscapeSeconds:.35});
 export const shadowActive=g=>g?.type==="shadow"&&g.shadowActive===true;
 export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;
-const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!hunterSkillLocked(g);
+const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!shadowSkillLocked(g);
 export function endShadow(g,reason="cancel",attack=false){
  if(!shadowActive(g))return false;
  g.shadowActive=false;delete g.shadowRush;delete g.shadowDashQueued;delete g.shadowBotWalk;delete g.shadowWalkOut;delete g.shadowWalkOutTime;delete g.shadowWalkDir;g.shadowGap=0;g.shadowReform=SHADOW.reform;

@@ -579,9 +579,9 @@ export function surface(map, mode, uniforms) {
             // Whole-body spectral fade. Every surface follows the same
             // time envelope, with a very faint cool edge at grazing angles.
             float amount=smoothstep(0.,1.,wholeVeil);
-            float rim=pow(1.-abs(dot(normalize(norm),normalize(cameraPosition-worldPos))),2.8);
-            float alpha=mix(1.,.035+.11*rim,amount);
-            vec3 spectral=vec3(.22,.29,.32)*(.3+.7*rim);
+            float veilRim=pow(1.-abs(dot(normalize(norm),normalize(cameraPosition-worldPos))),2.8);
+            float alpha=mix(1.,.035+.11*veilRim,amount);
+            vec3 spectral=vec3(.22,.29,.32)*(.3+.7*veilRim);
             gl_FragColor=vec4(mix(result*exposure,spectral,amount),alpha);
           #else
             gl_FragColor = vec4(result*exposure,1.);

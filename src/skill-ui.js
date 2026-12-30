@@ -1,3 +1,4 @@
+import {shadowSkillLocked} from "./hunter-skill-lock.js";
 import {VELCROSS} from "./velcross-rift.js";
 import {romanUsesLeft} from "./roman-wall.js";
 import { JOURNALIST,photoUsesLeft } from "./journalist-rules.js";
@@ -36,7 +37,8 @@ export function skillPresentation(actor, blocked=false) {
   if(id==="osman"&&actor.osmanPhoto?.remaining>0){const seconds=Math.ceil(actor.osmanPhoto.remaining);return {id,state:"active",seconds,remaining:null,range:0,disabled:true,label:ability.skill+" · กำลังถ่ายภาพ "+seconds+" วิ",title:ability.skill+" — "+ability.detail};}
   if(id==="osman"&&actor.osmanWorldRemaining>0)return {id,state:"active",seconds:Math.ceil(actor.osmanWorldRemaining),remaining:null,range:0,disabled:true,worldOpen:true,label:"โลกภาพถ่ายยังเปิดอยู่",title:ability.skill+" — "+ability.detail};
   const power=Math.max(0,Number(actor.power)||0);
-  const recharge=Math.max(0,Number(actor.recharge)||0,actor.type&&(actor.type!=="osman"||actor.respawnSeq)?Number(actor.skillLock)||0:0);
+  const lock=actor.type&&((actor.type==="shadow"&&shadowSkillLocked(actor))||(actor.type!=="shadow"&&(actor.type!=="osman"||actor.respawnSeq)))?Number(actor.skillLock)||0:0;
+  const recharge=Math.max(0,Number(actor.recharge)||0,lock);
   const remaining=actor.job==="guard"?guardUsesLeft(actor):actor.job==="novice"?noviceUsesLeft(actor):actor.job==="journalist"?photoUsesLeft(actor):actor.job==="roman"?romanUsesLeft(actor):null;
   blocked=blocked||remaining===0;
   const aiming=id==="journalist"&&!!actor.photoAiming&&!recharge;
@@ -46,7 +48,7 @@ export function skillPresentation(actor, blocked=false) {
   const state=aiming||shadowing||linking||wallAim?"active":ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
   const seconds=linking?0:Math.ceil(aiming?JOURNALIST.focus-(actor.photoProgress||0):power||recharge);
   const cooldown=id==="engineer"||id==="roman"?ability.cooldown:actor.job?ability.cooldown*humanCooldownMultiplier(actor):skillCooldown(actor,ability.cooldown);
-  const fraction=cooldown?Math.min(1,Math.max(0,recharge/Math.max(cooldown,actor.type&&actor.skillLock>0?30:0))):0;
+  const fraction=cooldown?Math.min(1,Math.max(0,recharge/Math.max(cooldown,lock>0?30:0))):0;
   const label=ability.skill+(wallAim?" · เล็งกำแพง · กดใช้เพื่อวาง":linking?" · ยกเลิกการเชื่อม":shadowing?" · คืนร่าง":aiming?" · เล็งอีก "+seconds+" วิ":ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
   return {id,state,seconds,remaining,range:fraction,disabled:linking?!!blocked:!!(!shadowing&&(recharge||blocked||ability.passive)),label:label+(remaining===null?"":" · เหลือ "+remaining+" ครั้ง"),title:ability.skill+" — "+ability.detail};
 }

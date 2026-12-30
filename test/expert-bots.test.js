@@ -86,9 +86,13 @@ test("wait for a viable future impact, re-evaluate a stop, and respect lockouts"
  assert(shadowStrike(game,g,p,.25,4.5)?.attack);
  p.x+=3;
  assert(shadowBotEnter(game,g,p));
+ // Vesper's own first-spawn lock is waived; respawn lock and the
+ // ordinary cast cooldown/stun continue to prohibit the skill.
+ g.skillLock=1;assert(shadowBotEnter(game,g,p));g.respawnSeq=1;
  for(const field of ["skillLock","recharge","stun"]){
   g[field]=1;assert.equal(shadowBotEnter(game,g,p),false);g[field]=0;
  }
+ g.respawnSeq=0;
  p.motionX=-5;
  p.x-=1;
  assert(!shadowBotEnter(game,g,p),"save a rush when a runner is coming back");

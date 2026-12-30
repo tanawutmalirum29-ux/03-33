@@ -82,6 +82,8 @@ import {osmanCameraBearing,syncOsmanBearing} from "./osman-hud.js";
 import { syncLoadout, syncUseButton, syncRescueCallButton,syncSelfReviveButton } from "./survivor-ui.js";
 import { canUseHunterPerk, syncHunterPerk, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
+import {shadowSkillLocked} from "./hunter-skill-lock.js";
+import {syncShadowDashButton} from "./shadow-dash-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed, nearGhostSignal } from "./echo.js";
@@ -1722,7 +1724,7 @@ function syncCursedDollButtons(g){
   syncCursedDollControls(controls,shown?cursedDollStatus(game,g):[],{shown,blocked:practiceUI.isOpen});
 }
 function hunterSkillBlocked(g){
-  return view.traceAim||g.traceChannel||(g.type!=="osman"&&g.skillLock>0)||!g.active||g.transit||shadowReforming(g)||
+  return view.traceAim||g.traceChannel||(g.type==="shadow"?shadowSkillLocked(g):(g.type!=="osman"&&g.skillLock>0))||!g.active||g.transit||shadowReforming(g)||
     g.wardrobeSearch||g.doorPush||g.malphasCharge||g.velcrossDash||g.velcrossRecovery||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
 function getOsmanStatus(){return game?(game.osman||localWorld()?.osman||osmanPublicStatus(game,actor())):null;}
@@ -1837,8 +1839,7 @@ const shadowFlags=()=>view.shadowDebug??={zones:false,audit:false,dash:false,col
 function syncShadowUI(){
  const g=actor(),own=active()&&hunting()&&g?.type==="shadow"&&!spectating()&&!deadHunter();
  $("shadowControls").hidden=!(own&&shadowActive(g));
- $("shadowDash").disabled=!own;
- $("shadowDash").dataset.busy=String(!!g?.shadowRush||g?.shadowGap>0);
+ syncShadowDashButton($("shadowDash"),g,own);
  const range=!!(own&&shadowActive(g)&&shadowDebugAllowed());
  const rangeInfo=$("shadowRangeInfo"),wasHidden=rangeInfo.hidden;rangeInfo.hidden=!range;
  if(!range)rangeInfo.textContent="";

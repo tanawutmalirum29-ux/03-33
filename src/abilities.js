@@ -15,7 +15,7 @@ import { castTherapy } from "./psychologist.js";
 import { JOURNALIST } from "./journalist-rules.js";
 import {hospitalStairStep,hospitalLiftDoorBlocks} from "./hospital-plan.js";
 import { animate } from "./actor-motion.js";
-import { hunterSkillLocked } from "./hunter-skill-lock.js";
+import { hunterSkillLocked,shadowSkillLocked } from "./hunter-skill-lock.js";
 import { cancelTrace } from "./trace-state.js";
 import { noviceReady, castNoviceField, noviceUsesLeft } from "./novice-field.js";
 import { NOVICE_FIELD } from "./novice-rules.js";
@@ -186,7 +186,7 @@ export const canBreakLight = g => g.type==="blackout" && g.active && !hunterSkil
 export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
-  if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
+  if (actor === g && (!g.active || (g.type==="shadow"?shadowSkillLocked(g):hunterSkillLocked(g)) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
   if(actor===g&&(actor.type==="osman"||actor.type==="velcross"||actor.type==="malphas"))return;
   if(actor===g&&actor.type==="shadow"){useShadow(game,actor);return;}
   if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
