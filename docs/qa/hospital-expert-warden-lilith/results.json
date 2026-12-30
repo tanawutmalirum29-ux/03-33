@@ -1,0 +1,802 @@
+[
+  {
+    "case": "expert-hospital-0-hunter-4",
+    "seed": 31091,
+    "roles": [
+      "guard",
+      "psychologist",
+      "kairos",
+      "engineer"
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "kairos",
+          "perk": "mastery",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "engineer",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "warden",
+          "perk": "golden",
+          "minorPerks": [
+            "alertEar",
+            "hunterVault"
+          ]
+        }
+      ]
+    },
+    "start": [
+      [
+        -38.75,
+        33.5,
+        11,
+        "mastery"
+      ],
+      [
+        -42.1,
+        5.4,
+        11,
+        "solidarity"
+      ],
+      [
+        -22.9,
+        5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -7,
+        34,
+        10,
+        "quiet"
+      ],
+      [
+        25.5,
+        -15.5,
+        11,
+        "golden"
+      ]
+    ],
+    "before": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 541.5,
+      "work": 15
+    },
+    "after": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 638.6,
+      "work": 15
+    }
+  },
+  {
+    "case": "expert-hospital-0-hunter-5",
+    "seed": 31111,
+    "roles": [
+      "journalist",
+      "roman",
+      "runner",
+      "novice"
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "journalist",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "roman",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "warden",
+          "perk": "golden",
+          "minorPerks": [
+            "alertEar",
+            "hunterVault"
+          ]
+        }
+      ]
+    },
+    "start": [
+      [
+        22.9,
+        -5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -23.5,
+        -33.5,
+        10,
+        "mastery"
+      ],
+      [
+        16.5,
+        -5.4,
+        11,
+        "adrenaline"
+      ],
+      [
+        -14,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        6.5,
+        34,
+        10,
+        "golden"
+      ]
+    ],
+    "before": {
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 605,
+      "work": 15
+    },
+    "after": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 521.775,
+      "work": 15
+    }
+  },
+  {
+    "case": "expert-hospital-0-hunter-6",
+    "seed": 31131,
+    "roles": [
+      "runner",
+      "medic",
+      "blind",
+      "guard"
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "warden",
+          "perk": "golden",
+          "minorPerks": [
+            "alertEar",
+            "hunterVault"
+          ]
+        }
+      ]
+    },
+    "start": [
+      [
+        -36,
+        -33.5,
+        10,
+        "adrenaline"
+      ],
+      [
+        -1.5,
+        -33.5,
+        10,
+        "solidarity"
+      ],
+      [
+        -35.7,
+        -5.4,
+        11,
+        "keen"
+      ],
+      [
+        -30,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        38.75,
+        33.5,
+        11,
+        "golden"
+      ]
+    ],
+    "before": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 649.175,
+      "work": 15
+    },
+    "after": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 506.15,
+      "work": 15
+    }
+  },
+  {
+    "case": "expert-hospital-0-hunter-7",
+    "seed": 31151,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "journalist",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "warden",
+          "perk": "golden",
+          "minorPerks": [
+            "alertEar",
+            "hunterVault"
+          ]
+        }
+      ]
+    },
+    "start": [
+      [
+        -22,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        35.75,
+        -33.5,
+        10,
+        "quiet"
+      ],
+      [
+        30.25,
+        33.5,
+        11,
+        "mastery"
+      ],
+      [
+        10.5,
+        -33.5,
+        10,
+        "solidarity"
+      ],
+      [
+        -32,
+        -15.5,
+        11,
+        "golden"
+      ]
+    ],
+    "before": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 484.025,
+      "work": 15
+    },
+    "after": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 479.2,
+      "work": 15
+    }
+  },
+  {
+    "case": "expert-hospital-2-hunter-4",
+    "seed": 31093,
+    "roles": [
+      "runner",
+      "medic",
+      "blind",
+      "guard"
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "cursedDoll",
+          "perk": "revenge",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "start": [
+      [
+        30.25,
+        33.5,
+        11,
+        "adrenaline"
+      ],
+      [
+        10.5,
+        -33.5,
+        10,
+        "solidarity"
+      ],
+      [
+        -38.75,
+        33.5,
+        11,
+        "keen"
+      ],
+      [
+        16.5,
+        -5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -29.3,
+        5.4,
+        11,
+        "revenge"
+      ]
+    ],
+    "before": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 520.35,
+      "work": 15
+    },
+    "after": {
+      "winner": "hunter",
+      "escaped": 0,
+      "seconds": 691.4,
+      "work": 15
+    }
+  },
+  {
+    "case": "expert-hospital-2-hunter-5",
+    "seed": 31113,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "journalist",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "cursedDoll",
+          "perk": "revenge",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "start": [
+      [
+        16.5,
+        5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -22,
+        34,
+        10,
+        "quiet"
+      ],
+      [
+        -30.25,
+        33.5,
+        11,
+        "mastery"
+      ],
+      [
+        -35.7,
+        -5.4,
+        11,
+        "solidarity"
+      ],
+      [
+        -21,
+        15,
+        11,
+        "revenge"
+      ]
+    ],
+    "before": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 529.625,
+      "work": 15
+    },
+    "after": {
+      "winner": "hunter",
+      "escaped": 0,
+      "seconds": 627.175,
+      "work": 15
+    }
+  },
+  {
+    "case": "expert-hospital-2-hunter-6",
+    "seed": 31133,
+    "roles": [
+      "engineer",
+      "magician",
+      "roman",
+      "kairos"
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "engineer",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "magician",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "roman",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "kairos",
+          "perk": "mastery",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "cursedDoll",
+          "perk": "revenge",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "start": [
+      [
+        10.5,
+        -33.5,
+        10,
+        "quiet"
+      ],
+      [
+        20,
+        -34,
+        11,
+        "mastery"
+      ],
+      [
+        -10.25,
+        33.5,
+        11,
+        "mastery"
+      ],
+      [
+        -42.1,
+        -5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -30,
+        34,
+        10,
+        "revenge"
+      ]
+    ],
+    "before": {
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 466.725,
+      "work": 15
+    },
+    "after": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 538.4,
+      "work": 15
+    }
+  },
+  {
+    "case": "expert-hospital-2-hunter-7",
+    "seed": 31153,
+    "roles": [
+      "magician",
+      "blind",
+      "electrician",
+      "medic"
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "magician",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "cursedDoll",
+          "perk": "revenge",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "start": [
+      [
+        -7,
+        15,
+        11,
+        "mastery"
+      ],
+      [
+        21.5,
+        15,
+        11,
+        "keen"
+      ],
+      [
+        39.5,
+        -15.5,
+        11,
+        "quiet"
+      ],
+      [
+        38.75,
+        33.5,
+        11,
+        "solidarity"
+      ],
+      [
+        22.9,
+        -5.4,
+        11,
+        "revenge"
+      ]
+    ],
+    "before": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 475.6,
+      "work": 15
+    },
+    "after": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 536.175,
+      "work": 15
+    }
+  }
+]

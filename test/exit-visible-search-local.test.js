@@ -91,3 +91,18 @@ test("Hard Evelyn can search a rendered forward silhouette without extending com
   assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
  }
 });
+
+
+test("Expert Warden and Lilith remember only a forward rendered silhouette",()=>{
+ for(const role of ["warden","cursedDoll","doll","blackout","shadow","osman"]){
+  const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role}]});
+  const g=game.ghost,p=game.players[0];
+  Object.assign(g,{x:-23,z:2.1,floor:11,yaw:Math.PI/2});
+  Object.assign(p,{x:-12,z:2.1,floor:11,hidden:0,worldId:0});
+  assert(hunterVisible(g,p,game)&&!ghostCanSee(g,p,game));
+  const expected=["warden","cursedDoll"].includes(role)?{x:p.x,z:p.z,floor:p.floor}:null;
+  assert.deepEqual(hospitalVisibleSearch(game,g,[[0,p]]),expected,role);
+  game.team.time+=.5;p.hidden=1;assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
+  p.hidden=0;game.team.time+=.5;g.yaw=-Math.PI/2;assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
+ }
+});
