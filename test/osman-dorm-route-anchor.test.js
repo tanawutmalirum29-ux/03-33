@@ -34,3 +34,13 @@ test("other hunter routes retain the original anchor",()=>{
  const g=fixture("warden"),p=g.ghost,path=dormRoute(g,p,target);
  assert.deepEqual(nextTurn(g,p,target),path[0]);
 });
+test("Lilith evacuation replan selects collision-clear next node rather than the repeated anchor",()=>{
+ const g=fixture("cursedDoll"),p=g.ghost;
+ Object.assign(p,{x:7.6915459267918065,z:10,floor:1,v2:true});
+ const q={x:10.64110427424264,z:11.142260936332631,floor:1,v2:true};
+ const path=dormRoute(g,p,q);
+ assert.deepEqual(path[0],{x:7.5,z:10,floor:1,v2:true});
+ assert.deepEqual(path[1],{x:8.5,z:10,floor:1,v2:true});
+ assert.deepEqual(nextTurn(g,p,q),path[1]);
+ for(let i=0;i<=20;i++)assert.ok(dormClear(g,p.x+(path[1].x-p.x)*i/20,p.z+(path[1].z-p.z)*i/20,1,.25));
+});

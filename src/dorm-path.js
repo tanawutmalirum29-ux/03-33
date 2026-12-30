@@ -261,11 +261,11 @@ export function nextTurn(game,p,to){
   // A live target can alternate the chosen path every tick. The nearest
   // grid anchor may be a short step behind the actual body, causing an
   // endless back-and-forth before the next node. For the reproduced
-  // Standard Dorm Osman round, discard that tiny anchor only when the
+  // Standard Dorm Osman/Lilith rounds, discard that tiny anchor only when the
   // entire direct link to the next same-floor node is collision-clear.
   // Door/stair/board collisions and movement speed remain authoritative.
   if(game.dorm.profileId==="standard"&&Object.keys(game.players??{}).length===4&&
-     !game.partner&&game.ghost?.type==="osman"&&entry.path.length>1){
+     !game.partner&&["osman","cursedDoll"].includes(game.ghost?.type)&&entry.path.length>1){
     const [anchor,after]=entry.path,d=length(p,after);
     if(anchor.floor===p.floor&&after.floor===p.floor&&length(p,anchor)<.35&&d>.09&&d<=18&&
        !stairAt(p)&&!stairAt(anchor)&&!stairAt(after)){
