@@ -41,3 +41,37 @@ test("no automatic visual search during ordinary objective phase",()=>{
  Object.assign(p,{x:-16,z:2.1,floor:11,hidden:0,worldId:0});
  assert(hunterVisible(g,p,game));assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
 });
+
+function noxSetup(override={}){
+ const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"normal",hunters:[{role:"blackout"}],...override});
+ const g=game.ghost,p=game.players[0];
+ Object.assign(g,{x:-23,z:2.1,floor:11,yaw:Math.PI/2});
+ Object.assign(p,{x:-8,z:2.1,floor:11,hidden:0,worldId:0});
+ return {game,g,p};
+}
+test("Normal Nox searches a genuinely rendered distant silhouette during work; no combat extension",()=>{
+ const {game,g,p}=noxSetup();
+ assert(hospitalClear(g.x,g.z,g.floor,game)&&hospitalClear(p.x,p.z,p.floor,game));
+ assert(hunterVisible(g,p,game)&&sight(g,p,game));assert(!ghostCanSee(g,p,game));
+ const old={x:p.x,z:p.z,floor:p.floor},target=hospitalVisibleSearch(game,g,[[0,p]]);
+ assert.deepEqual(target,old);p.x+=.5;assert.deepEqual(target,old);
+ assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null);
+ assert(!ghostCanSee(g,p,game));
+});
+test("Nox forward visual search does not use hidden, rear, other-floor, photo or over-25m targets",()=>{
+ for(const kind of ["hidden","behind","floor","photo","far"]){
+  const {game,g,p}=noxSetup();
+  if(kind==="hidden")p.hidden=1;
+  if(kind==="behind")g.yaw=-Math.PI/2;
+  if(kind==="floor")p.floor=10;
+  if(kind==="photo")p.worldId=2;
+  if(kind==="far"){p.x=3;assert(hunterVisible(g,p,game)&&sight(g,p,game));}
+  assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null,kind);
+ }
+});
+test("Nox candidate preserves Easy, Hard, Expert and other team sizes",()=>{
+ for(const config of [{huntersLevel:"easy"},{huntersLevel:"hard"},{huntersLevel:"expert"},{survivorCount:3},{survivorCount:5}]){
+  const {game,g,p}=noxSetup(config);
+  assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null,JSON.stringify(config));
+ }
+});

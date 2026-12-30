@@ -19,3 +19,6 @@
 - [Evelyn Expert Dorm (233)](evelyn-visible-233.th.md): 9 matched games, 3/9→7/9 (77.8%), full 1,879/1,880; ยังต่ำกว่า >80% และไม่รวม.
 
 - [Evelyn Expert Dorm + Hearing (235)](evelyn-hearing-235.th.md): ชนะ 10/12 (83.3%) เทียบเดิม 4/12, default replays 4/4 ตรง; เฉพาะ Standard 4v1, ยังไม่รวม.
+
+- [Legacy adjacent tiers source235](adjacent-tier-235.th.md): 72 เกม/24 paired sets, คน Normal/Easy และ Hard/Normal ชนะ 11/12 ทั้งคู่; ผีชนะ 2/12 และ 5/12 ยังไม่ผ่าน 60%.
+- [Nox Normal Hospital source258](nox-visible-258.th.md): 12 คู่ ชนะ 1/12→4/12, ตี100→158, ล้ม60→94; fresh 6 คู่ 0W2D4L→2W3D1L. ยังไม่ผ่าน 60%, คงขอบเขต Standard 4v1 และไม่รวม main.

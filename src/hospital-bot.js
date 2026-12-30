@@ -830,14 +830,18 @@ export function hospitalDirectTarget(game,g,target){
 // player position or through-wall projection is read.
 const visualSearch=new WeakMap();
 export function hospitalVisibleSearch(game,g,team){
- if(g.type!=="shadow"||hunterLevel(game,g).rank!==1||g.worldId>0||
-    game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||!hospitalCaseComplete(game.hospital))return null;
+ // Nox can notice a distant rendered silhouette in the forward view
+ // during patrol; unlike combat sensing, this only sets a last seen point.
+ // Vesper retains the tested short exit-only policy.
+ const nox=g.type==="blackout",vesper=g.type==="shadow"&&hospitalCaseComplete(game.hospital);
+ if((!nox&&!vesper)||hunterLevel(game,g).rank!==1||g.worldId>0||
+    game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4)return null;
  const now=game.team.time,last=visualSearch.get(g)??-Infinity;
  if(now-last<.65)return null;
  visualSearch.set(g,now);
  const f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)};
  const choices=team.map(([,p])=>({p,d:range(g,p)}))
-   .filter(({p,d})=>!p.echo&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=10&&
+   .filter(({p,d})=>!p.echo&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=(nox?25:10)&&
      ((p.x-g.x)*f.x+(p.z-g.z)*f.z)/d>=Math.cos(Math.PI/4)&&hunterVisible(g,p,game)&&sight(g,p,game))
    .sort((a,b)=>a.d-b.d);
  for(const {p} of choices){
