@@ -1,0 +1,3878 @@
+[
+  {
+    "block": 0,
+    "sharedTimeout": true,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 0,
+      "map": "dorm",
+      "seed": 31003,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -18,
+          -14,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          3,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          -9,
+          4,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "lost",
+      "reason": "timeout",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 12,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 508.333,
+            "quests": 5.083,
+            "skill": 1,
+            "stop": 2,
+            "delaySeconds": 4.75,
+            "rescue": 1
+          },
+          "score": 2651
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 350,
+            "quests": 3.5,
+            "stop": 2,
+            "skill": 3,
+            "delaySeconds": 1,
+            "rescue": 2
+          },
+          "score": 2238
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 475,
+            "quests": 4.75,
+            "skill": 2,
+            "stop": 1,
+            "rescue": 1
+          },
+          "score": 2508
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 1,
+            "delaySeconds": 0.75
+          },
+          "score": 2162
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 6.5,
+            "heartsHit": 12,
+            "skill": 1,
+            "downs": 8,
+            "deaths": 1
+          },
+          "score": 2793
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 0,
+      "map": "dorm",
+      "seed": 31003,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -18,
+          -14,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          3,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          -9,
+          4,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "lost",
+      "reason": "timeout",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 12,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 508.333,
+            "quests": 5.083,
+            "skill": 1,
+            "stop": 2,
+            "delaySeconds": 4.75,
+            "rescue": 1
+          },
+          "score": 2651
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 350,
+            "quests": 3.5,
+            "stop": 2,
+            "skill": 3,
+            "delaySeconds": 1,
+            "rescue": 2
+          },
+          "score": 2238
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 475,
+            "quests": 4.75,
+            "skill": 2,
+            "stop": 1,
+            "rescue": 1
+          },
+          "score": 2508
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 1,
+            "delaySeconds": 0.75
+          },
+          "score": 2162
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 6.5,
+            "heartsHit": 12,
+            "skill": 1,
+            "downs": 8,
+            "deaths": 1
+          },
+          "score": 2793
+        }
+      ]
+    },
+    "afterStalls": 93,
+    "afterSwaps": 3,
+    "afterAttackOutcomes": {
+      "miss": 4,
+      "hit": 12
+    }
+  },
+  {
+    "block": 1,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31023,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -2,
+          -9.5,
+          2,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 481.2,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "skill": 3,
+            "stop": 2,
+            "delaySeconds": 7.5,
+            "escaped": 1
+          },
+          "score": 2483,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 525,
+            "quests": 5.25,
+            "skill": 7,
+            "stop": 4,
+            "delaySeconds": 11.75,
+            "rescue": 1,
+            "escapeChase": 1
+          },
+          "score": 3448
+        },
+        {
+          "slot": 2,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 1,
+            "delaySeconds": 6.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 1930,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 675,
+            "quests": 6.75,
+            "stop": 3,
+            "rescue": 2,
+            "delaySeconds": 5,
+            "escaped": 1
+          },
+          "score": 3833,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 30.75,
+            "heartsHit": 12,
+            "skill": 1,
+            "downs": 7,
+            "deaths": 1
+          },
+          "score": 2692
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 1,
+      "map": "dorm",
+      "seed": 31023,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -2,
+          -9.5,
+          2,
+          "composure"
+        ],
+        [
+          -18,
+          -14,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 532.85,
+      "result": "won",
+      "winner": "hunter",
+      "escaped": 1,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 1,
+            "rescue": 2,
+            "skill": 1,
+            "delaySeconds": 2
+          },
+          "score": 2696
+        },
+        {
+          "slot": 1,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 375,
+            "quests": 3.75,
+            "skill": 7,
+            "stop": 3,
+            "delaySeconds": 12.5
+          },
+          "score": 2466
+        },
+        {
+          "slot": 2,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 550,
+            "quests": 5.5,
+            "stop": 1,
+            "delaySeconds": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3041,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 3,
+          "performance": {
+            "questPercent": 475,
+            "quests": 4.75,
+            "rescue": 2,
+            "stop": 2,
+            "delaySeconds": 14
+          },
+          "score": 2600
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 18,
+          "performance": {
+            "chaseSeconds": 30.5,
+            "heartsHit": 18,
+            "downs": 10,
+            "deaths": 3,
+            "skill": 1
+          },
+          "score": 4341
+        }
+      ]
+    },
+    "afterStalls": 1,
+    "afterSwaps": 3,
+    "afterAttackOutcomes": {
+      "hit": 18,
+      "miss": 8
+    },
+    "beforeSwaps": 3,
+    "firstSwapBefore": {
+      "time": 152.57500000001755,
+      "place": 2,
+      "swap": 1,
+      "pos": {
+        "x": -7.5124999999999975,
+        "z": -1,
+        "floor": 3
+      }
+    },
+    "firstSwapAfter": {
+      "time": 145.07500000001585,
+      "place": 2,
+      "swap": 1,
+      "pos": {
+        "x": -7.5124999999999975,
+        "z": -1,
+        "floor": 3
+      }
+    }
+  },
+  {
+    "block": 2,
+    "sharedTimeout": true,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 2,
+      "map": "dorm",
+      "seed": 31043,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          8,
+          -9.8,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "composure"
+        ],
+        [
+          9,
+          -4,
+          3,
+          "composure"
+        ],
+        [
+          19,
+          0,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          1,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "won",
+      "winner": "hunter",
+      "escaped": 1,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 566.667,
+            "quests": 5.667,
+            "stop": 2,
+            "skill": 1,
+            "delaySeconds": 1.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3255,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 3,
+            "delaySeconds": 1,
+            "rescue": 1,
+            "skill": 15
+          },
+          "score": 4233
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "stop": 1,
+            "delaySeconds": 1.25,
+            "quests": 3
+          },
+          "score": 1414
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 433.333,
+            "quests": 4.333,
+            "skill": 1,
+            "stop": 2,
+            "rescue": 1
+          },
+          "score": 2300
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 7,
+          "performance": {
+            "skill": 4,
+            "heartsHit": 7,
+            "chaseSeconds": 3.75,
+            "downs": 4
+          },
+          "score": 1628
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 2,
+      "map": "dorm",
+      "seed": 31043,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          8,
+          -9.8,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "composure"
+        ],
+        [
+          9,
+          -4,
+          3,
+          "composure"
+        ],
+        [
+          19,
+          0,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          1,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "won",
+      "winner": "hunter",
+      "escaped": 1,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 566.667,
+            "quests": 5.667,
+            "stop": 2,
+            "skill": 1,
+            "delaySeconds": 1.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3255,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 3,
+            "delaySeconds": 1,
+            "rescue": 1,
+            "skill": 15
+          },
+          "score": 4233
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "stop": 1,
+            "delaySeconds": 1.25,
+            "quests": 3
+          },
+          "score": 1414
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 433.333,
+            "quests": 4.333,
+            "skill": 1,
+            "stop": 2,
+            "rescue": 1
+          },
+          "score": 2300
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 7,
+          "performance": {
+            "skill": 4,
+            "heartsHit": 7,
+            "chaseSeconds": 3.75,
+            "downs": 4
+          },
+          "score": 1628
+        }
+      ]
+    },
+    "afterStalls": 119,
+    "afterSwaps": 4,
+    "afterAttackOutcomes": {
+      "hit": 7,
+      "miss": 3,
+      "interrupted": 3
+    }
+  },
+  {
+    "block": 3,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 3,
+      "map": "dorm",
+      "seed": 31063,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 423.325,
+      "result": "won",
+      "winner": "draw",
+      "escaped": 2,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 1,
+            "delaySeconds": 9,
+            "rescue": 1
+          },
+          "score": 2937
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 2,
+            "rescue": 4,
+            "skill": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2730,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 1,
+            "delaySeconds": 7.25,
+            "skill": 2,
+            "escapeChase": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2892,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 533.333,
+            "quests": 5.333,
+            "skill": 3,
+            "stop": 1,
+            "delaySeconds": 2.75,
+            "rescue": 1
+          },
+          "score": 2858
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "chaseSeconds": 19,
+            "heartsHit": 14,
+            "downs": 9,
+            "skill": 3,
+            "deaths": 2
+          },
+          "score": 3628
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 3,
+      "map": "dorm",
+      "seed": 31063,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 423.325,
+      "result": "won",
+      "winner": "draw",
+      "escaped": 2,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 1,
+            "delaySeconds": 9,
+            "rescue": 1
+          },
+          "score": 2937
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 2,
+            "rescue": 4,
+            "skill": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2730,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 1,
+            "delaySeconds": 7.25,
+            "skill": 2,
+            "escapeChase": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2892,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 533.333,
+            "quests": 5.333,
+            "skill": 3,
+            "stop": 1,
+            "delaySeconds": 2.75,
+            "rescue": 1
+          },
+          "score": 2858
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "chaseSeconds": 19,
+            "heartsHit": 14,
+            "downs": 9,
+            "skill": 3,
+            "deaths": 2
+          },
+          "score": 3628
+        }
+      ]
+    },
+    "afterStalls": 0,
+    "afterSwaps": 7,
+    "afterAttackOutcomes": {
+      "hit": 14,
+      "miss": 3
+    }
+  },
+  {
+    "block": 4,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 4,
+      "map": "dorm",
+      "seed": 31083,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          1,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 451.225,
+      "result": "won",
+      "winner": "draw",
+      "escaped": 2,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 775,
+            "quests": 7.75,
+            "stop": 2,
+            "rescue": 3,
+            "delaySeconds": 1.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 4563,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 200,
+            "quests": 2,
+            "stop": 2,
+            "delaySeconds": 4
+          },
+          "score": 1032
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 2,
+            "skill": 8,
+            "delaySeconds": 6,
+            "rescue": 1
+          },
+          "score": 3028
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 458.333,
+            "quests": 4.583,
+            "stop": 1,
+            "rescue": 1,
+            "skill": 1,
+            "delaySeconds": 0.25,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2853,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 13,
+          "performance": {
+            "skill": 4,
+            "heartsHit": 13,
+            "chaseSeconds": 11.75,
+            "downs": 7,
+            "deaths": 2
+          },
+          "score": 3294
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 4,
+      "map": "dorm",
+      "seed": 31083,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          1,
+          "composure"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 451.225,
+      "result": "won",
+      "winner": "draw",
+      "escaped": 2,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 775,
+            "quests": 7.75,
+            "stop": 2,
+            "rescue": 3,
+            "delaySeconds": 1.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 4563,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 200,
+            "quests": 2,
+            "stop": 2,
+            "delaySeconds": 4
+          },
+          "score": 1032
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 2,
+            "skill": 8,
+            "delaySeconds": 6,
+            "rescue": 1
+          },
+          "score": 3028
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 458.333,
+            "quests": 4.583,
+            "stop": 1,
+            "rescue": 1,
+            "skill": 1,
+            "delaySeconds": 0.25,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2853,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 13,
+          "performance": {
+            "skill": 4,
+            "heartsHit": 13,
+            "chaseSeconds": 11.75,
+            "downs": 7,
+            "deaths": 2
+          },
+          "score": 3294
+        }
+      ]
+    },
+    "afterStalls": 0,
+    "afterSwaps": 5,
+    "afterAttackOutcomes": {
+      "interrupted": 2,
+      "hit": 13,
+      "miss": 3
+    }
+  },
+  {
+    "block": 5,
+    "sharedTimeout": true,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 5,
+      "map": "dorm",
+      "seed": 31103,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -19,
+          0,
+          2,
+          "composure"
+        ],
+        [
+          8,
+          -9.8,
+          3,
+          "composure"
+        ],
+        [
+          8,
+          -9.8,
+          1,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          2,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          1,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "won",
+      "winner": "hunter",
+      "escaped": 1,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "skill": 3,
+            "stop": 1,
+            "delaySeconds": 2.75,
+            "rescue": 1
+          },
+          "score": 2708
+        },
+        {
+          "slot": 1,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 283.333,
+            "quests": 2.833,
+            "stop": 3,
+            "delaySeconds": 5.75,
+            "rescue": 1
+          },
+          "score": 1622
+        },
+        {
+          "slot": 2,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 666.667,
+            "quests": 6.667,
+            "rescue": 1,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3710,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 450,
+            "quests": 4.5,
+            "stop": 2,
+            "delaySeconds": 2.5,
+            "rescue": 2,
+            "skill": 2
+          },
+          "score": 2613
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "skill": 5,
+            "chaseSeconds": 11,
+            "heartsHit": 12,
+            "downs": 7,
+            "deaths": 1
+          },
+          "score": 2972
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 5,
+      "map": "dorm",
+      "seed": 31103,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -19,
+          0,
+          2,
+          "composure"
+        ],
+        [
+          8,
+          -9.8,
+          3,
+          "composure"
+        ],
+        [
+          8,
+          -9.8,
+          1,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          2,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          1,
+          "silent"
+        ]
+      ],
+      "seconds": 933.025,
+      "result": "won",
+      "winner": "hunter",
+      "escaped": 1,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "skill": 3,
+            "stop": 1,
+            "delaySeconds": 2.75,
+            "rescue": 1
+          },
+          "score": 2708
+        },
+        {
+          "slot": 1,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 283.333,
+            "quests": 2.833,
+            "stop": 3,
+            "delaySeconds": 5.75,
+            "rescue": 1
+          },
+          "score": 1622
+        },
+        {
+          "slot": 2,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 666.667,
+            "quests": 6.667,
+            "rescue": 1,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3710,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "not-escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 450,
+            "quests": 4.5,
+            "stop": 2,
+            "delaySeconds": 2.5,
+            "rescue": 2,
+            "skill": 2
+          },
+          "score": 2613
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "skill": 5,
+            "chaseSeconds": 11,
+            "heartsHit": 12,
+            "downs": 7,
+            "deaths": 1
+          },
+          "score": 2972
+        }
+      ]
+    },
+    "afterStalls": 0,
+    "afterSwaps": 9,
+    "afterAttackOutcomes": {
+      "hit": 12,
+      "unresolved": 1,
+      "interrupted": 1,
+      "miss": 3
+    }
+  },
+  {
+    "block": 6,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 6,
+      "map": "dorm",
+      "seed": 31123,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          3,
+          14,
+          1,
+          "composure"
+        ],
+        [
+          8,
+          9.8,
+          1,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 559.6,
+      "result": "won",
+      "winner": "draw",
+      "escaped": 2,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 2,
+            "delaySeconds": 4.75
+          },
+          "score": 1934
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "skill": 3,
+            "stop": 2,
+            "rescue": 1,
+            "delaySeconds": 1.5,
+            "escaped": 1
+          },
+          "score": 2165,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "skill": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3360,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 3,
+            "delaySeconds": 8
+          },
+          "score": 2904
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 10,
+          "performance": {
+            "chaseSeconds": 14.25,
+            "heartsHit": 10,
+            "skill": 3,
+            "downs": 5,
+            "deaths": 2
+          },
+          "score": 2619
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 6,
+      "map": "dorm",
+      "seed": 31123,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          2,
+          9.5,
+          1,
+          "composure"
+        ],
+        [
+          3,
+          14,
+          1,
+          "composure"
+        ],
+        [
+          8,
+          9.8,
+          1,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 559.6,
+      "result": "won",
+      "winner": "draw",
+      "escaped": 2,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 2,
+            "delaySeconds": 4.75
+          },
+          "score": 1934
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "skill": 3,
+            "stop": 2,
+            "rescue": 1,
+            "delaySeconds": 1.5,
+            "escaped": 1
+          },
+          "score": 2165,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "skill": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3360,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 3,
+            "delaySeconds": 8
+          },
+          "score": 2904
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 10,
+          "performance": {
+            "chaseSeconds": 14.25,
+            "heartsHit": 10,
+            "skill": 3,
+            "downs": 5,
+            "deaths": 2
+          },
+          "score": 2619
+        }
+      ]
+    },
+    "afterStalls": 1,
+    "afterSwaps": 5,
+    "afterAttackOutcomes": {
+      "hit": 10,
+      "miss": 4,
+      "interrupted": 1
+    }
+  },
+  {
+    "block": 7,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 7,
+      "map": "dorm",
+      "seed": 31143,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -2,
+          -9.5,
+          1,
+          "composure"
+        ],
+        [
+          3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          1,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          3,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 421.825,
+      "result": "won",
+      "winner": "hunter",
+      "escaped": 1,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 283.333,
+            "quests": 2.833,
+            "skill": 4,
+            "stop": 3,
+            "delaySeconds": 14,
+            "rescue": 1
+          },
+          "score": 1967
+        },
+        {
+          "slot": 1,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 541.667,
+            "quests": 5.417,
+            "skill": 6,
+            "stop": 3,
+            "delaySeconds": 11.5,
+            "rescue": 2
+          },
+          "score": 3433
+        },
+        {
+          "slot": 2,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 750,
+            "quests": 7.5,
+            "stop": 2,
+            "delaySeconds": 5.75,
+            "rescue": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 4312,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 325,
+            "quests": 3.25,
+            "stop": 1,
+            "delaySeconds": 5.75
+          },
+          "score": 1540
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 17,
+          "performance": {
+            "chaseSeconds": 37,
+            "heartsHit": 17,
+            "downs": 10,
+            "skill": 2,
+            "deaths": 3
+          },
+          "score": 4334
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 7,
+      "map": "dorm",
+      "seed": 31143,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -2,
+          -9.5,
+          1,
+          "composure"
+        ],
+        [
+          3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          1,
+          "composure"
+        ],
+        [
+          -2,
+          9.5,
+          3,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 421.825,
+      "result": "won",
+      "winner": "hunter",
+      "escaped": 1,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 283.333,
+            "quests": 2.833,
+            "skill": 4,
+            "stop": 3,
+            "delaySeconds": 14,
+            "rescue": 1
+          },
+          "score": 1967
+        },
+        {
+          "slot": 1,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 541.667,
+            "quests": 5.417,
+            "skill": 6,
+            "stop": 3,
+            "delaySeconds": 11.5,
+            "rescue": 2
+          },
+          "score": 3433
+        },
+        {
+          "slot": 2,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 750,
+            "quests": 7.5,
+            "stop": 2,
+            "delaySeconds": 5.75,
+            "rescue": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 4312,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 325,
+            "quests": 3.25,
+            "stop": 1,
+            "delaySeconds": 5.75
+          },
+          "score": 1540
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 17,
+          "performance": {
+            "chaseSeconds": 37,
+            "heartsHit": 17,
+            "downs": 10,
+            "skill": 2,
+            "deaths": 3
+          },
+          "score": 4334
+        }
+      ]
+    },
+    "afterStalls": 0,
+    "afterSwaps": 4,
+    "afterAttackOutcomes": {
+      "miss": 5,
+      "hit": 17
+    }
+  },
+  {
+    "block": 8,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 8,
+      "map": "dorm",
+      "seed": 31163,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -19,
+          0,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "composure"
+        ],
+        [
+          8,
+          -9.8,
+          2,
+          "composure"
+        ],
+        [
+          8,
+          9.8,
+          1,
+          "silent"
+        ]
+      ],
+      "seconds": 416.75,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 425,
+            "quests": 4.25,
+            "stop": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2423,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "stop": 1,
+            "delaySeconds": 4.25,
+            "questPercent": 375,
+            "quests": 3.75,
+            "skill": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2341,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3350,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 2,
+            "delaySeconds": 2.75,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2828,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "chaseSeconds": 7,
+            "heartsHit": 8,
+            "downs": 5
+          },
+          "score": 1564
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 8,
+      "map": "dorm",
+      "seed": 31163,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -19,
+          0,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "composure"
+        ],
+        [
+          8,
+          -9.8,
+          2,
+          "composure"
+        ],
+        [
+          8,
+          9.8,
+          1,
+          "silent"
+        ]
+      ],
+      "seconds": 416.75,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 425,
+            "quests": 4.25,
+            "stop": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2423,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "stop": 1,
+            "delaySeconds": 4.25,
+            "questPercent": 375,
+            "quests": 3.75,
+            "skill": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2341,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3350,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 2,
+            "delaySeconds": 2.75,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2828,
+          "escapeRoute": "rear"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "chaseSeconds": 7,
+            "heartsHit": 8,
+            "downs": 5
+          },
+          "score": 1564
+        }
+      ]
+    },
+    "afterStalls": 0,
+    "afterSwaps": 5,
+    "afterAttackOutcomes": {
+      "hit": 8
+    }
+  },
+  {
+    "block": 9,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 9,
+      "map": "dorm",
+      "seed": 31183,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          0,
+          14,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          1,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          1,
+          "composure"
+        ],
+        [
+          8,
+          -9.8,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 394.675,
+      "result": "lost",
+      "reason": "lives",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 11,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 250,
+            "stop": 4,
+            "delaySeconds": 11.5,
+            "skill": 1,
+            "quests": 2.5,
+            "rescue": 3
+          },
+          "score": 1930
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 450,
+            "quests": 4.5,
+            "stop": 1,
+            "rescue": 2,
+            "skill": 2,
+            "delaySeconds": 6.75
+          },
+          "score": 2565
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 516.667,
+            "quests": 5.167,
+            "stop": 1,
+            "delaySeconds": 7.25,
+            "skill": 2,
+            "rescue": 1
+          },
+          "score": 2717
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 308.333,
+            "quests": 2.833,
+            "skill": 3,
+            "delaySeconds": 8.5,
+            "stop": 1,
+            "rescue": 1
+          },
+          "score": 1826
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 20,
+          "performance": {
+            "chaseSeconds": 34,
+            "heartsHit": 20,
+            "skill": 1,
+            "downs": 12,
+            "deaths": 4
+          },
+          "score": 5148
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 9,
+      "map": "dorm",
+      "seed": 31183,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -3,
+          14,
+          3,
+          "composure"
+        ],
+        [
+          0,
+          14,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          1,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          1,
+          "composure"
+        ],
+        [
+          8,
+          -9.8,
+          2,
+          "silent"
+        ]
+      ],
+      "seconds": 394.675,
+      "result": "lost",
+      "reason": "lives",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 11,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 250,
+            "stop": 4,
+            "delaySeconds": 11.5,
+            "skill": 1,
+            "quests": 2.5,
+            "rescue": 3
+          },
+          "score": 1930
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 450,
+            "quests": 4.5,
+            "stop": 1,
+            "rescue": 2,
+            "skill": 2,
+            "delaySeconds": 6.75
+          },
+          "score": 2565
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 516.667,
+            "quests": 5.167,
+            "stop": 1,
+            "delaySeconds": 7.25,
+            "skill": 2,
+            "rescue": 1
+          },
+          "score": 2717
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 308.333,
+            "quests": 2.833,
+            "skill": 3,
+            "delaySeconds": 8.5,
+            "stop": 1,
+            "rescue": 1
+          },
+          "score": 1826
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 20,
+          "performance": {
+            "chaseSeconds": 34,
+            "heartsHit": 20,
+            "skill": 1,
+            "downs": 12,
+            "deaths": 4
+          },
+          "score": 5148
+        }
+      ]
+    },
+    "afterStalls": 0,
+    "afterSwaps": 1,
+    "afterAttackOutcomes": {
+      "hit": 20,
+      "miss": 11
+    }
+  },
+  {
+    "block": 10,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 10,
+      "map": "dorm",
+      "seed": 31203,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          3,
+          14,
+          2,
+          "composure"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 492.075,
+      "result": "lost",
+      "reason": "lives",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 13,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 641.667,
+            "quests": 6.417,
+            "stop": 2,
+            "rescue": 2,
+            "delaySeconds": 13.5,
+            "skill": 1
+          },
+          "score": 3429
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 3,
+          "performance": {
+            "questPercent": 608.333,
+            "quests": 6.083,
+            "rescue": 2,
+            "stop": 2,
+            "delaySeconds": 17.25
+          },
+          "score": 3209
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 1,
+            "skill": 4,
+            "delaySeconds": 1
+          },
+          "score": 2183
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 250,
+            "quests": 2.5,
+            "stop": 3,
+            "delaySeconds": 9.75,
+            "skill": 1,
+            "escapeChase": 1
+          },
+          "score": 1514
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 20,
+          "performance": {
+            "heartsHit": 20,
+            "skill": 5,
+            "chaseSeconds": 41.5,
+            "downs": 12,
+            "deaths": 4
+          },
+          "score": 5483
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 10,
+      "map": "dorm",
+      "seed": 31203,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          3,
+          14,
+          2,
+          "composure"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "composure"
+        ],
+        [
+          18,
+          -14,
+          1,
+          "composure"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "composure"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 492.075,
+      "result": "lost",
+      "reason": "lives",
+      "winner": "hunter",
+      "escaped": 0,
+      "work": 13,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 641.667,
+            "quests": 6.417,
+            "stop": 2,
+            "rescue": 2,
+            "delaySeconds": 13.5,
+            "skill": 1
+          },
+          "score": 3429
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 3,
+          "performance": {
+            "questPercent": 608.333,
+            "quests": 6.083,
+            "rescue": 2,
+            "stop": 2,
+            "delaySeconds": 17.25
+          },
+          "score": 3209
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 1,
+            "skill": 4,
+            "delaySeconds": 1
+          },
+          "score": 2183
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 250,
+            "quests": 2.5,
+            "stop": 3,
+            "delaySeconds": 9.75,
+            "skill": 1,
+            "escapeChase": 1
+          },
+          "score": 1514
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 20,
+          "performance": {
+            "heartsHit": 20,
+            "skill": 5,
+            "chaseSeconds": 41.5,
+            "downs": 12,
+            "deaths": 4
+          },
+          "score": 5483
+        }
+      ]
+    },
+    "afterStalls": 0,
+    "afterSwaps": 7,
+    "afterAttackOutcomes": {
+      "interrupted": 2,
+      "hit": 20,
+      "miss": 2
+    }
+  },
+  {
+    "block": 11,
+    "sharedTimeout": false,
+    "before": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 11,
+      "map": "dorm",
+      "seed": 31223,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -9,
+          -4,
+          2,
+          "composure"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          1,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          3,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 342.375,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 700,
+            "quests": 7,
+            "rescue": 3,
+            "skill": 2,
+            "stop": 1,
+            "escaped": 1
+          },
+          "score": 4120,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 1,
+            "delaySeconds": 1.25,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2364,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 2,
+            "delaySeconds": 9.25,
+            "escaped": 1
+          },
+          "score": 1798,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "delaySeconds": 0.75,
+            "stop": 1,
+            "skill": 1,
+            "escaped": 1
+          },
+          "score": 2692,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 7,
+          "performance": {
+            "chaseSeconds": 11.25,
+            "heartsHit": 7,
+            "downs": 4,
+            "skill": 1
+          },
+          "score": 1403
+        }
+      ]
+    },
+    "after": {
+      "higher": "expert",
+      "lower": "hard",
+      "block": 11,
+      "map": "dorm",
+      "seed": 31223,
+      "i": 2,
+      "expert": "hunter",
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "cursedDoll",
+      "start": [
+        [
+          -9,
+          -4,
+          2,
+          "composure"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "composure"
+        ],
+        [
+          18,
+          10,
+          1,
+          "composure"
+        ],
+        [
+          -19,
+          0,
+          3,
+          "composure"
+        ],
+        [
+          -3,
+          14,
+          3,
+          "silent"
+        ]
+      ],
+      "seconds": 342.375,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 14,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 700,
+            "quests": 7,
+            "rescue": 3,
+            "skill": 2,
+            "stop": 1,
+            "escaped": 1
+          },
+          "score": 4120,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 1,
+            "delaySeconds": 1.25,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2364,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 2,
+            "delaySeconds": 9.25,
+            "escaped": 1
+          },
+          "score": 1798,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "composure",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "delaySeconds": 0.75,
+            "stop": 1,
+            "skill": 1,
+            "escaped": 1
+          },
+          "score": 2692,
+          "escapeRoute": "front"
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 7,
+          "performance": {
+            "chaseSeconds": 11.25,
+            "heartsHit": 7,
+            "downs": 4,
+            "skill": 1
+          },
+          "score": 1403
+        }
+      ]
+    },
+    "afterStalls": 0,
+    "afterSwaps": 4,
+    "afterAttackOutcomes": {
+      "hit": 7
+    }
+  }
+]

@@ -1,3 +1,4 @@
+import {hunterLevel} from "./bot-level.js";
 import {movementSkillEnded} from "./hunter-minor-tactics.js";
 import {scoreEvent} from "./score-system.js";
 import {clear,distance,sight} from "./floor.js";
@@ -154,19 +155,34 @@ export function botCursedDoll(game,g,visibleTarget=false){
  const state=ensure(game),e=owner(game,g);
  if(state.elapsed<(e.nextBotDecision||0))return false;
  e.nextBotDecision=state.elapsed+1.5;
+ const prior=e.botPosition;
+ const stuck=prior&&prior.floor===g.floor&&state.elapsed-prior.at<=3.2&&distance(g,prior)<.5;
+ e.botPosition={x:g.x,z:g.z,floor:g.floor,at:state.elapsed};
  if(visibleTarget)return false;
  const controls=status(game,g);
  // Leaving a marker requires one legal host action; if the current spot
  // is unsuitable, normal pathfinding continues and the AI retries later.
  const placement=controls.findIndex(s=>s.ready&&!s.placed);
  if(placement>=0)return cursedDollAction(game,g,{index:placement,seq:e.seq+1});
- if(g.trail?.ttl>0||g.search||(g.noises||[]).some(q=>q.ttl>0))return false;
+ const following=!!(g.trail?.ttl>0||g.search||(g.noises||[]).some(q=>q.ttl>0));
  // Avoid short same-floor swaps and bouncing to weak signals. These are
  // useful ambush opportunities, not a reason to abandon every patrol.
  const candidates=controls.map((s,index)=>({s,index,d:e.dolls[index]}))
    .filter(({s,d})=>s.ready&&s.placed&&s.signal>=.45&&(d.floor!==g.floor||distance(g,d)>8))
    .sort((a,b)=>b.s.signal-a.s.signal);
  if(!candidates.length)return false;
+ if(following){
+   // An Expert stalled beside a weak ordinary noise can choose the same
+   // very strong owned-doll signal a player sees. Never abandon a direct
+   // sighting, quest/exit notice or strong chase for speculative travel.
+   const weak=new Set(["walk","storage","heartbeat","fear"]),top=candidates[0];
+   const alternative=game.dorm?.profileId==="standard"&&Object.keys(game.players??{}).length===4&&
+      !game.partner&&hunterLevel(game,g).rank===3&&stuck&&top.s.signal>=.78&&
+      (top.d.floor!==g.floor||distance(g,top.d)>12)&&!g.search&&
+      (!g.trail||g.trail.ttl<=0||weak.has(g.trail.kind))&&
+      !(g.noises||[]).some(q=>q.ttl>0&&!weak.has(q.kind));
+   if(!alternative)return false;
+ }
  return cursedDollAction(game,g,{index:candidates[0].index,seq:e.seq+1});
 }
 
