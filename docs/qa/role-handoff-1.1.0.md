@@ -120,3 +120,5 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 07:51 ICT: source94 auto Expert 36/36 เกม 6/12 คน (50%) ผี 2/12 (16.7%) ไม่ถึงเป้า; [รายงานรายอาชีพ](role-candidates-1.1.0/iteration-94-auto-loadout.th.md). การปรับ Nox Hard ทำให้เกม Expert คนโรงพยาบาลหนึ่งชุดจากชนะเป็นเสมอ; ไม่ลดความสามารถกลับเพื่อให้เปอร์เซ็นต์ผ่าน. Vesper source98 ยังอยู่คนละชุด. [แก้ fixture สติ](role-candidates-1.1.0/iteration-100-sanity-fixture.th.md) โดยไม่แก้ runtime หรือเกณฑ์; full source100 กำลังรัน.
 
 07:56 ICT: แยกรูปร่าง pin ตำแหน่งนาฬิกาอาถรรพ์จากเควสพลาดโดยไม่เปลี่ยนเกม [รายงานและภาพ geometry ก่อน/หลัง](role-candidates-1.1.0/iteration-103-pin-silhouette.th.md); focused9/9. Browser/iPad จริงยังไม่ได้ตรวจ.
+
+08:00 ICT: source94 auto ระดับล่างครบ 72 เกม: Normal/Easy คน11/12 (91.7%), ผี4/12 (33.3%); Hard/Normal คน9/12 (75%), ผี4/12 (33.3%) โดยหอพักผี Hard 4/6 (66.7%) โรงพยาบาล 0/6. [รายงานและ raw](role-candidates-1.1.0/iteration-94-lower-auto-loadout.th.md). เป้าระดับล่างฝั่งคนผ่าน แต่ผียังไม่ผ่าน; ไม่ถือเสมอเป็นชนะ. source100 unit 1748/1749, skip0, sanity fixture ผ่าน, legacy route เดิมยัง fail; source100 เริ่ม suite ก่อนล็อก RNG รอบที่สอง; focused ของ revision ใหม่ 4/4.
