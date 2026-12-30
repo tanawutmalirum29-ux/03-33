@@ -1,3 +1,4 @@
+import {hunterVisible} from "./hearing.js";
 import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
@@ -821,6 +822,30 @@ export function hospitalDirectTarget(game,g,target){
  if(!hospitalPassable(g,target,closedDoors(game,g.floor),game.hospital))return null;
  return target;
 }
+// A controlled hunter receives the same visible body projection at
+// ordinary rendering distance. A Normal Vesper may occasionally spot
+// a silhouette in the current forward view and walk to the last observed
+// point. This is navigation only: ghostCanSee, attacks, skills, hearing
+// and all mechanical ranges remain unchanged. No camera peek, hidden
+// player position or through-wall projection is read.
+const visualSearch=new WeakMap();
+export function hospitalVisibleSearch(game,g,team){
+ if(g.type!=="shadow"||hunterLevel(game,g).rank!==1||g.worldId>0||
+    game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4||!hospitalCaseComplete(game.hospital))return null;
+ const now=game.team.time,last=visualSearch.get(g)??-Infinity;
+ if(now-last<.65)return null;
+ visualSearch.set(g,now);
+ const f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)};
+ const choices=team.map(([,p])=>({p,d:range(g,p)}))
+   .filter(({p,d})=>!p.echo&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=10&&
+     ((p.x-g.x)*f.x+(p.z-g.z)*f.z)/d>=Math.cos(Math.PI/4)&&hunterVisible(g,p,game)&&sight(g,p,game))
+   .sort((a,b)=>a.d-b.d);
+ for(const {p} of choices){
+   const q={x:p.x,z:p.z,floor:g.floor};
+   if(hospitalWaypoint({...g},q,game))return q;
+ }
+ return null;
+}
 export function hospitalHunt(game,team,dt,scale,goal=null){
   const g=game.ghost;
   const sensed=selectPursuitTarget(game,team);
@@ -837,7 +862,9 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   }
   const idlePing=!goal&&!sensed&&!g.trail?inactivityPatrolChoice(game,g,q=>!!leg(game,g,q).at):null;
   if(idlePing){g.roam=idlePing;g.roamClock=24;}
-  if(!idlePing&&!isEnd&&!goal&&!sensed&&!g.trail){
+  const scan=!idlePing&&!goal&&!sensed&&!g.trail?hospitalVisibleSearch(game,g,team):null;
+  if(scan){g.roam=scan;g.roamClock=4;}
+  if(!scan&&!idlePing&&!isEnd&&!goal&&!sensed&&!g.trail){
     const points=floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)
       .filter(q=>hospitalClear(q.x,q.z,q.floor,game)),reachable=q=>!!leg(game,g,q).at;
     const area=recoveredSiteChoice(game,g,points,reachable)||bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);
