@@ -12,7 +12,8 @@ import {HUNTER_VISUAL_RANGE} from "./hunter-vision-range.js";
 import {survivorLevel} from "./bot-level.js";
 import {attackRules} from "./ghost-combat.js";
 
-export const KAIROS=Object.freeze({duration:10,cooldown:120,fallback:.9});
+import {KAIROS} from "./kairos-rules.js";
+export {KAIROS} from "./kairos-rules.js";
 const records=new WeakMap(),EPS=1e-8;
 const clock=g=>g?.team?.time||0;
 const personal=(g,p)=>records.get(g)?.get(p);

@@ -11,7 +11,8 @@ import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { hunters } from "./hunters.js";
 import { cctvUnlocked } from "./power.js";
 
-export const MAGICIAN=Object.freeze({duration:5,cooldown:45,walk:HUMAN_WALK});
+import {MAGICIAN} from "./magician-rules.js";
+export {MAGICIAN} from "./magician-rules.js";
 const records=new WeakMap(),eps=1e-8;
 export const magicianInvisible=p=>p?.job==="magician"&&p.power>eps&&!p.eliminated&&!p.escaped&&!p.downed;
 export const magicianReady=(game,p)=>!!game&&!game.result&&p?.job==="magician"&&Object.values(game.players).includes(p)&&
