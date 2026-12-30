@@ -240,7 +240,11 @@ export function dormRoute(game,from,to,avoidWall=null){
 export function nextTurn(game,p,to){
   const s=stairAt(p);
   if(s){
-    if(stairAt(to)===s&&p.floor===to.floor&&Math.abs(p.z-to.z)<3.6)return to;
+    // Equal logical floor can mean two different physical half-flights.
+    // A direct crossing of the midpoint changes floor, so take the
+    // proper landing when the destination is on the other half.
+    if(stairAt(to)===s&&p.floor===to.floor&&
+      (p.z<=s.z-run/2)===(to.z<=s.z-run/2)&&Math.abs(p.z-to.z)<3.6)return to;
     const lower=p.floor-Number(p.z<=s.z-run/2);
     const up=to.floor>lower;
     return stairFoot(s,lower+Number(up),!up);
@@ -248,7 +252,8 @@ export function nextTurn(game,p,to){
   if(to.floor===p.floor&&length(p,to)<.35)return to;
   // Leave a landing on the same side of the shaft as a moving target.
   const dest=stairAt(to);
-  if(dest&&p.floor===to.floor&&Math.abs(p.x-dest.x)<.5&&Math.abs(p.z-to.z)<4.2)return to;
+  if(dest&&p.floor===to.floor&&Math.abs(p.x-dest.x)<.5&&
+    (p.z<=dest.z-run/2)===(to.z<=dest.z-run/2)&&Math.abs(p.z-to.z)<4.2)return to;
   let entry=cache.get(p);
   if(!entry||length(entry.goal,to)>.85||entry.goal.floor!==to.floor||entry.num!==game.dorm.done.length||
     length(entry.at,p)>.45||entry.stuck>12){

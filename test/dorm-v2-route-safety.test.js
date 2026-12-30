@@ -120,3 +120,15 @@ test("all 50 station stands, front/rear/exterior yard circuits, and closed/open 
     assert.equal(dormClear(g,prop.x,prop.z,Number(f)),false,"solid furniture "+prop.kind);
   }
 });
+
+test("stair target with same X/Z but one flight lower is approached from its own landing",()=>{
+ const g=fixture(true),ghost=g.ghost;
+ Object.assign(ghost,P(19.98,-9.51,3));
+ const q=P(19.98,-9.51,2);
+ follow(g,ghost,1,q,"B midpoint one full flight lower",.045);
+});
+test("two opposite stair halves on the same logical floor require the legal landing route",()=>{
+ const g=fixture(),p=g.players[0];
+ Object.assign(p,P(20,-9.4,2));
+ follow(g,p,0,P(20,-9.6,2),"B separate half-flights",.045);
+});

@@ -1,0 +1,1302 @@
+[
+  {
+    "case": "expert-dorm-0-hunter-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 368.7,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 3,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 368.7,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 3,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-0-survivors-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 434.7,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 8,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 434.7,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 8,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-1-hunter-7.json",
+    "seed": 31142,
+    "roles": [
+      "engineer",
+      "magician",
+      "roman",
+      "kairos"
+    ],
+    "old": {
+      "winner": "hunter",
+      "seconds": 745.325,
+      "escaped": 1,
+      "work": 14,
+      "result": "won",
+      "catches": 16,
+      "stalls": [
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "until": 68.49999999999844,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 68.49999999999844,
+          "until": 73.49999999999957,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 73.49999999999957,
+          "until": 78.50000000000071,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 78.50000000000071,
+          "until": 83.50000000000185,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 83.50000000000185,
+          "until": 88.50000000000298,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 88.50000000000298,
+          "until": 93.50000000000412,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 93.50000000000412,
+          "until": 98.50000000000526,
+          "near": 2.49
+        }
+      ]
+    },
+    "new": {
+      "winner": "hunter",
+      "seconds": 745.325,
+      "escaped": 1,
+      "work": 14,
+      "result": "won",
+      "catches": 16,
+      "stalls": [
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "until": 68.49999999999844,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 68.49999999999844,
+          "until": 73.49999999999957,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 73.49999999999957,
+          "until": 78.50000000000071,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 78.50000000000071,
+          "until": 83.50000000000185,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 83.50000000000185,
+          "until": 88.50000000000298,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 88.50000000000298,
+          "until": 93.50000000000412,
+          "near": 2.49
+        },
+        {
+          "at": 65.49999999999775,
+          "mode": "visible",
+          "pos": {
+            "x": 15.5,
+            "z": -10.5,
+            "floor": 1
+          },
+          "roam": null,
+          "trail": {
+            "x": 17.73,
+            "z": -11.61,
+            "floor": 1
+          },
+          "last": 93.50000000000412,
+          "until": 98.50000000000526,
+          "near": 2.49
+        }
+      ]
+    }
+  },
+  {
+    "case": "expert-dorm-1-survivors-7.json",
+    "seed": 31142,
+    "roles": [
+      "engineer",
+      "magician",
+      "roman",
+      "kairos"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 404.2,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 9,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 404.2,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 9,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-2-hunter-7.json",
+    "seed": 31143,
+    "roles": [
+      "magician",
+      "blind",
+      "electrician",
+      "medic"
+    ],
+    "old": {
+      "winner": "hunter",
+      "seconds": 479.025,
+      "escaped": 0,
+      "work": 13,
+      "result": "lost",
+      "catches": 19,
+      "stalls": []
+    },
+    "new": {
+      "winner": "hunter",
+      "seconds": 479.025,
+      "escaped": 0,
+      "work": 13,
+      "result": "lost",
+      "catches": 19,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-2-survivors-7.json",
+    "seed": 31143,
+    "roles": [
+      "magician",
+      "blind",
+      "electrician",
+      "medic"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 378.25,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 378.25,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-3-hunter-7.json",
+    "seed": 31144,
+    "roles": [
+      "guard",
+      "psychologist",
+      "kairos",
+      "engineer"
+    ],
+    "old": {
+      "winner": "hunter",
+      "seconds": 406.075,
+      "escaped": 0,
+      "work": 13,
+      "result": "lost",
+      "catches": 19,
+      "stalls": []
+    },
+    "new": {
+      "winner": "hunter",
+      "seconds": 406.075,
+      "escaped": 0,
+      "work": 13,
+      "result": "lost",
+      "catches": 19,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-3-survivors-7.json",
+    "seed": 31144,
+    "roles": [
+      "guard",
+      "psychologist",
+      "kairos",
+      "engineer"
+    ],
+    "old": {
+      "winner": "draw",
+      "seconds": 381.4,
+      "escaped": 2,
+      "work": 14,
+      "result": "won",
+      "catches": 17,
+      "stalls": []
+    },
+    "new": {
+      "winner": "draw",
+      "seconds": 381.4,
+      "escaped": 2,
+      "work": 14,
+      "result": "won",
+      "catches": 17,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-4-hunter-7.json",
+    "seed": 31145,
+    "roles": [
+      "journalist",
+      "roman",
+      "runner",
+      "novice"
+    ],
+    "old": {
+      "winner": "hunter",
+      "seconds": 933.025,
+      "escaped": 1,
+      "work": 14,
+      "result": "won",
+      "catches": 9,
+      "stalls": []
+    },
+    "new": {
+      "winner": "hunter",
+      "seconds": 933.025,
+      "escaped": 1,
+      "work": 14,
+      "result": "won",
+      "catches": 9,
+      "stalls": []
+    }
+  },
+  {
+    "case": "expert-dorm-4-survivors-7.json",
+    "seed": 31145,
+    "roles": [
+      "journalist",
+      "roman",
+      "runner",
+      "novice"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 384.65,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": [
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 282.0000000000174,
+          "near": 13.01
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 282.0000000000174,
+          "until": 287.2500000000126,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 287.2500000000126,
+          "until": 292.50000000000784,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 292.50000000000784,
+          "until": 297.75000000000307,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 297.75000000000307,
+          "until": 302.9999999999983,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 302.9999999999983,
+          "until": 308.2499999999935,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 308.2499999999935,
+          "until": 313.49999999998875,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 313.49999999998875,
+          "until": 318.74999999998397,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 318.74999999998397,
+          "until": 323.9999999999792,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 323.9999999999792,
+          "until": 329.2499999999744,
+          "near": 5.6
+        }
+      ]
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 384.65,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": [
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 282.0000000000174,
+          "near": 13.01
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 282.0000000000174,
+          "until": 287.2500000000126,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 287.2500000000126,
+          "until": 292.50000000000784,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 292.50000000000784,
+          "until": 297.75000000000307,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 297.75000000000307,
+          "until": 302.9999999999983,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 302.9999999999983,
+          "until": 308.2499999999935,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 308.2499999999935,
+          "until": 313.49999999998875,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 313.49999999998875,
+          "until": 318.74999999998397,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 318.74999999998397,
+          "until": 323.9999999999792,
+          "near": 5.6
+        },
+        {
+          "at": 278.75000000002035,
+          "mode": "patrol",
+          "pos": {
+            "x": 0,
+            "z": -21.78,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 323.9999999999792,
+          "until": 329.2499999999744,
+          "near": 5.6
+        }
+      ]
+    }
+  },
+  {
+    "case": "expert-dorm-5-hunter-7.json",
+    "seed": 31146,
+    "roles": [
+      "runner",
+      "medic",
+      "blind",
+      "guard"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 339.225,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 5,
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 16.75,
+            "z": 9.05,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": null
+        }
+      ]
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 339.225,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 5,
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 16.75,
+            "z": 9.05,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": null
+        }
+      ]
+    }
+  },
+  {
+    "case": "expert-dorm-5-survivors-7.json",
+    "seed": 31146,
+    "roles": [
+      "runner",
+      "medic",
+      "blind",
+      "guard"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 312.1,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 16.75,
+            "z": 9.05,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": null
+        },
+        {
+          "at": 67.74999999999827,
+          "mode": "idle",
+          "pos": {
+            "x": -7.51,
+            "z": -7.74,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 70.74999999999895,
+          "near": null
+        },
+        {
+          "at": 282.50000000001694,
+          "mode": "patrol",
+          "pos": {
+            "x": -9.5,
+            "z": -1.17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 285.750000000014,
+          "near": 5.2
+        },
+        {
+          "at": 291.50000000000875,
+          "mode": "patrol",
+          "pos": {
+            "x": -9.5,
+            "z": -1.17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 294.7500000000058,
+          "near": null
+        },
+        {
+          "at": 291.50000000000875,
+          "mode": "patrol",
+          "pos": {
+            "x": -9.5,
+            "z": -1.17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 294.7500000000058,
+          "until": 300.000000000001,
+          "near": null
+        }
+      ]
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 312.1,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 16.75,
+            "z": 9.05,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": null
+        },
+        {
+          "at": 67.74999999999827,
+          "mode": "idle",
+          "pos": {
+            "x": -7.51,
+            "z": -7.74,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 70.74999999999895,
+          "near": null
+        },
+        {
+          "at": 282.50000000001694,
+          "mode": "patrol",
+          "pos": {
+            "x": -9.5,
+            "z": -1.17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 285.750000000014,
+          "near": 5.2
+        },
+        {
+          "at": 291.50000000000875,
+          "mode": "patrol",
+          "pos": {
+            "x": -9.5,
+            "z": -1.17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 294.7500000000058,
+          "near": null
+        },
+        {
+          "at": 291.50000000000875,
+          "mode": "patrol",
+          "pos": {
+            "x": -9.5,
+            "z": -1.17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": -22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 294.7500000000058,
+          "until": 300.000000000001,
+          "near": null
+        }
+      ]
+    }
+  },
+  {
+    "case": "hard-dorm-0-hunter-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 688.425,
+      "escaped": 3,
+      "work": 14,
+      "result": "won",
+      "catches": 9,
+      "stalls": [
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "until": 244.00000000003834,
+          "near": null
+        },
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "last": 244.00000000003834,
+          "until": 249.00000000003948,
+          "near": 35.83
+        },
+        {
+          "at": 241.00000000003766,
+          "mode": "patrol",
+          "pos": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 3
+          },
+          "roam": {
+            "x": 19.98,
+            "z": -9.51,
+            "floor": 2
+          },
+          "trail": null,
+          "last": 249.00000000003948,
+          "until": 254.00000000004061,
+          "near": 35.34
+        }
+      ]
+    },
+    "new": {
+      "winner": "hunter",
+      "seconds": 933.025,
+      "escaped": 1,
+      "work": 14,
+      "result": "won",
+      "catches": 13,
+      "stalls": []
+    }
+  },
+  {
+    "case": "hard-dorm-0-survivors-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 457.3,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 457.3,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": []
+    }
+  },
+  {
+    "case": "normal-dorm-0-hunter-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 426.275,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 6,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 426.275,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 6,
+      "stalls": []
+    }
+  },
+  {
+    "case": "normal-dorm-0-survivors-7.json",
+    "seed": 31141,
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "old": {
+      "winner": "survivors",
+      "seconds": 363.225,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": []
+    },
+    "new": {
+      "winner": "survivors",
+      "seconds": 363.225,
+      "escaped": 4,
+      "work": 14,
+      "result": "won",
+      "catches": 4,
+      "stalls": []
+    }
+  }
+]
