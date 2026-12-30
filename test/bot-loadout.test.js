@@ -31,10 +31,11 @@ test("verified role-specific hospital 4v1 defaults preserve explicit seats and e
  assert.equal(botRandomPerk("hunters","shadow","expert",ctx),"fear");
  assert.equal(botRandomPerk("hunters","cursedDoll","expert",ctx),"revenge");
  assert.equal(botRandomPerk("hunters","cursedDoll","hard",ctx),"hearing");
- assert.equal(botRandomPerk("hunters","warden","expert",ctx),"bloodlust");
+ assert.equal(botRandomPerk("hunters","warden","expert",ctx),"golden");
  assert.equal(botRandomPerk("hunters","warden","normal",ctx),"hearing");
  for(const altered of [{...ctx,map:"dorm"},{...ctx,scope:"full"},{...ctx,survivors:3},{...ctx,hunters:2}]){
   assert.equal(botRandomPerk("hunters","shadow","expert",altered),"restless");
+  assert.equal(botRandomPerk("hunters","warden","expert",altered),"bloodlust");
   assert.equal(botRandomPerk("hunters","cursedDoll","expert",altered),"hearing");
   assert.equal(botRandomPerk("hunters","blackout","hard",altered),"silent");
   assert.equal(botRandomPerk("hunters","blackout","normal",altered),"random");
@@ -121,4 +122,12 @@ test("Expert Dorm Evelyn recommends ordinary Hearing only in the verified 4v1 sc
  const {createRoom,syncMembers,addGhostBot,roundHunters,chooseAbilities}=await import("../src/room.js");
  const room=createRoom("expert","host","dorm");syncMembers(room,[1,2,3]);assert(addGhostBot(room));chooseAbilities(room,0,null,"doll",8);
  assert.equal(roundHunters(room).ghostPerk,"hearing");room.difficulty="hard";assert.equal(roundHunters(room).ghostPerk,"hopeExtinguished");
+});
+
+test("Expert Hospital Warden defaults to real Golden only in automatic standard 4v1 loadouts",()=>{
+ const config={map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role:"warden"}]};
+ assert.equal(arenaOptions(config).hunters[0].perk,"golden");
+ assert.equal(arenaOptions({...config,hunters:[{role:"warden",perk:"silent"}]}).hunters[0].perk,"silent");
+ const game=newGame([0,1,2,3],{map:"hospital",mapScope:"auto",difficulty:"expert",ghostType:"warden",ghostPerk:"random"});
+ assert.equal(game.ghost.perk,"golden");
 });
