@@ -6,9 +6,9 @@ import {hospitalEscapePlans} from "../src/hospital.js";
 import {hospitalClear} from "../src/hospital-plan.js";
 import {completeCaseFixture} from "./hospital-case-fixture.js";
 
-test("normal Lilith sweeps known physical hardware only in the public early exit interval",()=>{
- for(const level of ["normal"]){
-  const cfg={map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:level,hunters:[{role:"cursedDoll",perk:"silent"}]};
+test("Normal Lilith and Warden sweep known physical hardware only in the public early exit interval",()=>{
+ for(const type of ["cursedDoll","warden"]){const level="normal";
+  const cfg={map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:level,hunters:[{role:type,perk:"silent"}]};
   const a=createBotArena(cfg,()=>.5),b=createBotArena(cfg,()=>.5);
   for(const g of [a,b]){
    assert.equal(hospitalEarlyExitSearch(g,g.ghost),null);
@@ -28,7 +28,7 @@ test("normal Lilith sweeps known physical hardware only in the public early exit
  }
 });
 test("early exit sweep does not change easy, expert, compact or photo world",()=>{
- for(const [level,scope,count,world,type] of [["easy","standard",4,0,"cursedDoll"],["expert","standard",4,0,"cursedDoll"],["hard","standard",4,0,"cursedDoll"],["normal","compact",2,0,"cursedDoll"],["normal","standard",4,1,"cursedDoll"],["normal","standard",4,0,"warden"],["normal","standard",3,0,"cursedDoll"]]){
+ for(const [level,scope,count,world,type] of [["easy","standard",4,0,"cursedDoll"],["expert","standard",4,0,"cursedDoll"],["hard","standard",4,0,"cursedDoll"],["normal","compact",2,0,"cursedDoll"],["normal","standard",4,1,"cursedDoll"],["easy","standard",4,0,"warden"],["hard","standard",4,0,"warden"],["expert","standard",4,0,"warden"],["normal","standard",3,0,"cursedDoll"]]){
   const g=createBotArena({map:"hospital",mapScope:scope,survivorCount:count,hunterCount:1,huntersLevel:level,hunters:[{role:type,perk:"silent"}]},()=>.5);
   completeCaseFixture(g.hospital);g.installed=2;g.ghost.worldId=world;
   assert.equal(hospitalEarlyExitSearch(g,g.ghost),null);

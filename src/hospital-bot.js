@@ -739,11 +739,11 @@ export function hospitalRoomSweep(game,g){
 // of making a long trip to an empty gate. No actual preparation progress,
 // worker, randomized assignment, hidden inventory or unseen actor is read.
 // Standard has fixed map hardware; stop as soon as a public gate opens.
-// Restricted to Normal Lilith after paired matched-game evidence.
+// Normal Lilith and Normal Warden use public early hardware after matched evidence.
 const earlyExitSearch=new WeakMap();
 export function hospitalEarlyExitSearch(game,g){
  const rank=hunterLevel(game,g).rank,h=game.hospital;
- if(rank!==1||g.type!=="cursedDoll"||h.profileId!=="standard"||Object.keys(game.players).length!==4||game.partner||g.worldId>0||!h.questMode||!hospitalCaseComplete(h))return null;
+ if(rank!==1||!["cursedDoll","warden"].includes(g.type)||h.profileId!=="standard"||Object.keys(game.players).length!==4||game.partner||g.worldId>0||!h.questMode||!hospitalCaseComplete(h))return null;
  const plans=hospitalEscapePlans({...h,routeSearchRooms:undefined});
  if(plans.some((_,i)=>exitIsOpen(h,i)))return null;
  const now=game.team.time;
@@ -859,7 +859,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   const rank=hunterLevel(game,g).rank;
   const isEnd=rank>=1&&!(g.worldId>0)&&game.hospital.questMode&&hospitalCaseComplete(game.hospital);
-  if(isEnd&&rank===1&&g.type==="cursedDoll"&&game.hospital.profileId==="standard"&&Object.keys(game.players).length===4&&!game.partner&&!earlyExitSearch.has(g))earlyExitSearch.set(g,{at:game.team.time,seen:new Set()});
+  if(isEnd&&rank===1&&["cursedDoll","warden"].includes(g.type)&&game.hospital.profileId==="standard"&&Object.keys(game.players).length===4&&!game.partner&&!earlyExitSearch.has(g))earlyExitSearch.set(g,{at:game.team.time,seen:new Set()});
   if(isEnd&&!goal&&!sensed&&!g.trail){
     const publicOpen=patrolSignature(game,g,hospitalEscapePlans(game.hospital).filter(p=>exitIsOpen(game.hospital,p.exit.route)).map(p=>p.exit.route));
     const early=g.roam?.earlyExit&&game.team.time-(earlyExitSearch.get(g)?.at??-Infinity)<50&&!hospitalEscapePlans(game.hospital).some(p=>exitIsOpen(game.hospital,p.exit.route));

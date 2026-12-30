@@ -329,8 +329,30 @@ export function osmanBotGoal(game,hunter,visible=[]){
     const c=[...s.cameras].sort((a,b)=>rank(cameraControl(a))-rank(cameraControl(b)))[0];
     return c?(opening?{point:cameraControl(c),waitAtCamera:true}:{point:cameraControl(c),capture:c.id}):null;
   }
-  const c=nearestPortal(s.cameras,hunter),q=cameraPortal(c),{fx,fz}=cameraAxes(c);
   const rankLevel=hunterLevel(game,hunter).rank;
+  let c=nearestPortal(s.cameras,hunter);
+  // A Hard Dorm Osman may spend the entire useful photograph walking in
+  // place toward one public portal. Observe own movement between actual
+  // host decisions (not hidden echo positions), then patrol briefly and
+  // try a different authored camera if the portal approach stopped.
+  if(rankLevel===2&&game.dorm?.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&!photoDimension(hunter)&&!visible.length){
+    if(w.botPortalPauseUntil>s.clock)return null;
+    const avoid=w.botPortalAvoid;
+    if(avoid?.until>s.clock)c=nearestPortal(s.cameras.filter(q=>q.id!==avoid.id),hunter)||c;
+    const old=w.botPortalProgress,now=s.clock;
+    if(!old||old.id!==c.id||old.floor!==hunter.floor||now-old.checked>.35||distance2(old,hunter)>.35)
+      w.botPortalProgress={...point(hunter),id:c.id,at:now,checked:now};
+    else {
+      old.checked=now;
+      if(now-old.at>6){
+        w.botPortalAvoid={id:c.id,until:now+8};
+        w.botPortalPauseUntil=now+2;
+        delete w.botPortalProgress;
+        return null;
+      }
+    }
+  }else delete w.botPortalProgress;
+  const q=cameraPortal(c),{fx,fz}=cameraAxes(c);
   // Real-world quest pings are now explicitly visible to Osman in both
   // worlds. An expert only spends Flip Back on a nearby fresh event after
   // verifying that no observed echo or other visible pursuit is available.

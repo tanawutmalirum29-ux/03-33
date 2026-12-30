@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {createBotArena} from "../src/bot-arena.js";
+import {cameraControl} from "../src/osman-world.js";
 import assert from 'node:assert/strict';
 import {OSMAN,initOsmanWorld,osmanState,beginOsmanCapture,advanceOsmanWorld,osmanBoundary,crossOsmanPortal,echoEntries,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,closeOsmanWorld,osmanRecovering,samePhotoDimension,nearestPhotoReturn,osmanReturnSkill,osmanBotGoal} from '../src/osman-world.js';
 const cam={id:'classic-3-a',floor:3,x:0,z:-5,yaw:0};
@@ -182,4 +184,18 @@ test("hard Standard 4v1 Osman leaves a fruitless photo later than Expert using o
   assert.equal(h.worldId,w.id);assert(osmanReturnSkill(game,h,{valid:()=>true}));
   assert.equal(osmanBotGoal(game,h,[]),null);
  }
+});
+
+test("Hard Standard Dorm Osman stops a genuinely stalled public portal approach, then retries without tracking hidden echoes",()=>{
+ const game=createBotArena({map:"dorm",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"hard",hunters:[{role:"osman",perk:"silent"}]});
+ const h=game.ghost,c=osmanState(game).cameras[0];
+ Object.assign(h,cameraControl(c),{active:true,delay:0,wakeRemaining:0,skillLock:0});
+ advanceOsmanWorld(game,10);assert(beginOsmanCapture(game,h,c.id));advanceOsmanWorld(game,1.5);
+ const w=osmanState(game).world;assert(w);
+ assert(osmanBotGoal(game,h,[])?.portal);
+ for(let i=0;i<24;i++){advanceOsmanWorld(game,.25);assert(osmanBotGoal(game,h,[])?.portal);}
+ advanceOsmanWorld(game,.25);assert.equal(osmanBotGoal(game,h,[]),null);
+ assert(w.botPortalPauseUntil>osmanState(game).clock);assert.equal(h.worldId,0);
+ advanceOsmanWorld(game,2.1);assert(osmanBotGoal(game,h,[])?.portal);
+ assert.equal(h.worldId,0);
 });
