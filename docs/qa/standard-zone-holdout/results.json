@@ -1,0 +1,4161 @@
+[
+  {
+    "case": "expert-hospital-0-hunter-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31191,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "warden",
+      "expert": "hunter",
+      "start": [
+        [
+          -10.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "keen"
+        ],
+        [
+          -20.75,
+          33.5,
+          11,
+          "quiet"
+        ],
+        [
+          -12.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          20.75,
+          33.5,
+          11,
+          "golden"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 605.275,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "golden",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 16.5,
+            "heartsHit": 12,
+            "downs": 8,
+            "skill": 6,
+            "deaths": 2
+          },
+          "score": 3513
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "golden",
+            "minorPerks": [
+              "alertEar",
+              "hunterVault"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31191,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "warden",
+      "expert": "hunter",
+      "start": [
+        [
+          -21,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          -7,
+          15,
+          11,
+          "keen"
+        ],
+        [
+          37.25,
+          15,
+          11,
+          "quiet"
+        ],
+        [
+          -12.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          30.25,
+          33.5,
+          11,
+          "golden"
+        ]
+      ],
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 573.05,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "golden",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "heartsHit": 14,
+            "skill": 4,
+            "downs": 8,
+            "chaseSeconds": 9.75,
+            "deaths": 3
+          },
+          "score": 3840
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "golden",
+            "minorPerks": [
+              "alertEar",
+              "hunterVault"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31191,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "warden",
+      "expert": "hunter",
+      "start": [
+        [
+          -36,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          39,
+          34,
+          10,
+          "keen"
+        ],
+        [
+          -21,
+          15,
+          11,
+          "quiet"
+        ],
+        [
+          -12.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          -29.3,
+          -5.4,
+          11,
+          "golden"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 477.55,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "golden",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "chaseSeconds": 14,
+            "heartsHit": 11,
+            "downs": 7,
+            "skill": 5,
+            "deaths": 1
+          },
+          "score": 2878
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "golden",
+            "minorPerks": [
+              "alertEar",
+              "hunterVault"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-0-survivors-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31191,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "warden",
+      "expert": "survivors",
+      "start": [
+        [
+          -10.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "keen"
+        ],
+        [
+          -20.75,
+          33.5,
+          11,
+          "quiet"
+        ],
+        [
+          -12.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          20.75,
+          33.5,
+          11,
+          "hearing"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 528.325,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 10,
+          "performance": {
+            "heartsHit": 10,
+            "skill": 5,
+            "chaseSeconds": 24,
+            "downs": 6,
+            "deaths": 2
+          },
+          "score": 2948
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "bloodhound"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31191,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "warden",
+      "expert": "survivors",
+      "start": [
+        [
+          -21,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          -7,
+          15,
+          11,
+          "keen"
+        ],
+        [
+          37.25,
+          15,
+          11,
+          "quiet"
+        ],
+        [
+          -12.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          30.25,
+          33.5,
+          11,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 440.925,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 4,
+          "performance": {
+            "heartsHit": 4,
+            "skill": 3,
+            "chaseSeconds": 7.5,
+            "downs": 2
+          },
+          "score": 955
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "bloodhound"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31191,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "warden",
+      "expert": "survivors",
+      "start": [
+        [
+          -36,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          39,
+          34,
+          10,
+          "keen"
+        ],
+        [
+          -21,
+          15,
+          11,
+          "quiet"
+        ],
+        [
+          -12.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          -29.3,
+          -5.4,
+          11,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 432.45,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "heartsHit": 8,
+            "skill": 4,
+            "chaseSeconds": 8.75,
+            "downs": 4
+          },
+          "score": 1738
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "bloodhound"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-1-hunter-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31192,
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "doll",
+      "expert": "hunter",
+      "start": [
+        [
+          35.75,
+          -33.5,
+          10,
+          "mastery"
+        ],
+        [
+          -42.1,
+          5.4,
+          11,
+          "solidarity"
+        ],
+        [
+          42.1,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "quiet"
+        ],
+        [
+          7.25,
+          15,
+          11,
+          "hopeExtinguished"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 570.775,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "doll",
+          "bot": true,
+          "perk": "hopeExtinguished",
+          "status": "active",
+          "disconnected": false,
+          "catches": 10,
+          "performance": {
+            "heartsHit": 11,
+            "chaseSeconds": 24.25,
+            "downs": 7,
+            "deaths": 2
+          },
+          "score": 2799
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "doll",
+            "perk": "hopeExtinguished",
+            "minorPerks": [
+              "swiftBreak",
+              "windowSeal"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31192,
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "doll",
+      "expert": "hunter",
+      "start": [
+        [
+          -30,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          -42.1,
+          5.4,
+          11,
+          "solidarity"
+        ],
+        [
+          42.1,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          21.5,
+          15,
+          11,
+          "quiet"
+        ],
+        [
+          -20,
+          -34,
+          11,
+          "hopeExtinguished"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 653.925,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "doll",
+          "bot": true,
+          "perk": "hopeExtinguished",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 45.25,
+            "heartsHit": 13,
+            "downs": 7,
+            "deaths": 2
+          },
+          "score": 3041
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "doll",
+            "perk": "hopeExtinguished",
+            "minorPerks": [
+              "swiftBreak",
+              "windowSeal"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31192,
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "doll",
+      "expert": "hunter",
+      "start": [
+        [
+          22.5,
+          -33.5,
+          10,
+          "mastery"
+        ],
+        [
+          -22.9,
+          5.4,
+          11,
+          "solidarity"
+        ],
+        [
+          42.1,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -14.1,
+          -15.5,
+          11,
+          "quiet"
+        ],
+        [
+          -36,
+          15,
+          11,
+          "hopeExtinguished"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 495.875,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "doll",
+          "bot": true,
+          "perk": "hopeExtinguished",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 39.5,
+            "heartsHit": 14,
+            "downs": 9,
+            "deaths": 2
+          },
+          "score": 3429
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "doll",
+            "perk": "hopeExtinguished",
+            "minorPerks": [
+              "swiftBreak",
+              "windowSeal"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-1-survivors-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31192,
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "doll",
+      "expert": "survivors",
+      "start": [
+        [
+          35.75,
+          -33.5,
+          10,
+          "mastery"
+        ],
+        [
+          -42.1,
+          5.4,
+          11,
+          "solidarity"
+        ],
+        [
+          42.1,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "quiet"
+        ],
+        [
+          7.25,
+          15,
+          11,
+          "hopeExtinguished"
+        ]
+      ],
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 504.15,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "doll",
+          "bot": true,
+          "perk": "hopeExtinguished",
+          "status": "active",
+          "disconnected": false,
+          "catches": 15,
+          "performance": {
+            "heartsHit": 16,
+            "chaseSeconds": 32.75,
+            "downs": 9,
+            "deaths": 3
+          },
+          "score": 3916
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "doll",
+            "perk": "hopeExtinguished",
+            "minorPerks": [
+              "swiftBreak",
+              "windowSeal"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31192,
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "doll",
+      "expert": "survivors",
+      "start": [
+        [
+          -30,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          -42.1,
+          5.4,
+          11,
+          "solidarity"
+        ],
+        [
+          42.1,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          21.5,
+          15,
+          11,
+          "quiet"
+        ],
+        [
+          -20,
+          -34,
+          11,
+          "hopeExtinguished"
+        ]
+      ],
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 606.925,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "doll",
+          "bot": true,
+          "perk": "hopeExtinguished",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "chaseSeconds": 23.75,
+            "heartsHit": 14,
+            "downs": 9,
+            "deaths": 3
+          },
+          "score": 3698
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "doll",
+            "perk": "hopeExtinguished",
+            "minorPerks": [
+              "swiftBreak",
+              "windowSeal"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31192,
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "doll",
+      "expert": "survivors",
+      "start": [
+        [
+          22.5,
+          -33.5,
+          10,
+          "mastery"
+        ],
+        [
+          -22.9,
+          5.4,
+          11,
+          "solidarity"
+        ],
+        [
+          42.1,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -14.1,
+          -15.5,
+          11,
+          "quiet"
+        ],
+        [
+          -36,
+          15,
+          11,
+          "hopeExtinguished"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 522.275,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "doll",
+          "bot": true,
+          "perk": "hopeExtinguished",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "heartsHit": 12,
+            "chaseSeconds": 49.75,
+            "downs": 8,
+            "interrupt": 1,
+            "deaths": 2
+          },
+          "score": 3150
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "doll",
+            "perk": "hopeExtinguished",
+            "minorPerks": [
+              "swiftBreak",
+              "windowSeal"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-2-hunter-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31193,
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "expert": "hunter",
+      "start": [
+        [
+          -16.5,
+          -5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -21,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          -20,
+          -34,
+          11,
+          "adrenaline"
+        ],
+        [
+          10.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          22.5,
+          -33.5,
+          10,
+          "revenge"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 544.925,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "revenge",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "chaseSeconds": 42.5,
+            "heartsHit": 11,
+            "skill": 2,
+            "downs": 6,
+            "deaths": 2
+          },
+          "score": 2845
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "cursedDoll",
+            "perk": "revenge",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31193,
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "expert": "hunter",
+      "start": [
+        [
+          -22.9,
+          -5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -36,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          -32,
+          -15.5,
+          11,
+          "adrenaline"
+        ],
+        [
+          30.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          22.5,
+          -33.5,
+          10,
+          "revenge"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 507.025,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "revenge",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 32.25,
+            "heartsHit": 12,
+            "downs": 8,
+            "skill": 3,
+            "deaths": 2
+          },
+          "score": 3305
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "cursedDoll",
+            "perk": "revenge",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31193,
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "expert": "hunter",
+      "start": [
+        [
+          -22.9,
+          -5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -36,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          -32,
+          -15.5,
+          11,
+          "adrenaline"
+        ],
+        [
+          30.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          -7,
+          34,
+          10,
+          "revenge"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 484.675,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "revenge",
+          "status": "active",
+          "disconnected": false,
+          "catches": 9,
+          "performance": {
+            "chaseSeconds": 26.5,
+            "heartsHit": 9,
+            "skill": 2,
+            "downs": 6,
+            "deaths": 1
+          },
+          "score": 2313
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "cursedDoll",
+            "perk": "revenge",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-2-survivors-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31193,
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "expert": "survivors",
+      "start": [
+        [
+          -16.5,
+          -5.4,
+          11,
+          "quiet"
+        ],
+        [
+          -21,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          -20,
+          -34,
+          11,
+          "adrenaline"
+        ],
+        [
+          10.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          22.5,
+          -33.5,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 462,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 10,
+          "performance": {
+            "heartsHit": 10,
+            "downs": 7,
+            "chaseSeconds": 26.5,
+            "deaths": 1
+          },
+          "score": 2403
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "cursedDoll",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31193,
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "expert": "survivors",
+      "start": [
+        [
+          -22.9,
+          -5.4,
+          11,
+          "quiet"
+        ],
+        [
+          -36,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          -32,
+          -15.5,
+          11,
+          "adrenaline"
+        ],
+        [
+          30.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          22.5,
+          -33.5,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 443.65,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 9,
+          "performance": {
+            "heartsHit": 9,
+            "chaseSeconds": 37.75,
+            "downs": 5,
+            "skill": 2,
+            "deaths": 1
+          },
+          "score": 2186
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "cursedDoll",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31193,
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "type": "cursedDoll",
+      "expert": "survivors",
+      "start": [
+        [
+          -22.9,
+          -5.4,
+          11,
+          "quiet"
+        ],
+        [
+          -36,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          -32,
+          -15.5,
+          11,
+          "adrenaline"
+        ],
+        [
+          30.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          -7,
+          34,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 443.8,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "cursedDoll",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 4,
+          "performance": {
+            "chaseSeconds": 3.5,
+            "heartsHit": 5,
+            "downs": 3
+          },
+          "score": 957
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "cursedDoll",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-3-hunter-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31194,
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "blackout",
+      "expert": "hunter",
+      "start": [
+        [
+          -7,
+          34,
+          10,
+          "adrenaline"
+        ],
+        [
+          10.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          -16.5,
+          -5.4,
+          11,
+          "keen"
+        ],
+        [
+          16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -22.9,
+          5.4,
+          11,
+          "silent"
+        ]
+      ],
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 496.05,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "chaseSeconds": 19.25,
+            "heartsHit": 14,
+            "downs": 10,
+            "skill": 4,
+            "deaths": 3
+          },
+          "score": 4159
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "blackout",
+            "perk": "silent",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31194,
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "blackout",
+      "expert": "hunter",
+      "start": [
+        [
+          -7,
+          34,
+          10,
+          "adrenaline"
+        ],
+        [
+          10.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          -29.3,
+          -5.4,
+          11,
+          "keen"
+        ],
+        [
+          16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -22.9,
+          5.4,
+          11,
+          "silent"
+        ]
+      ],
+      "winner": "hunter",
+      "escaped": 0,
+      "seconds": 445.525,
+      "work": 14,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 19,
+          "performance": {
+            "chaseSeconds": 36.75,
+            "heartsHit": 19,
+            "downs": 11,
+            "skill": 6,
+            "deaths": 4
+          },
+          "score": 5304
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "blackout",
+            "perk": "silent",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31194,
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "blackout",
+      "expert": "hunter",
+      "start": [
+        [
+          -7,
+          34,
+          10,
+          "adrenaline"
+        ],
+        [
+          10.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          -22.9,
+          -5.4,
+          11,
+          "keen"
+        ],
+        [
+          16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -35.7,
+          5.4,
+          11,
+          "silent"
+        ]
+      ],
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 550.85,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "silent",
+          "status": "active",
+          "disconnected": false,
+          "catches": 15,
+          "performance": {
+            "chaseSeconds": 7.5,
+            "heartsHit": 15,
+            "skill": 5,
+            "downs": 9,
+            "deaths": 3
+          },
+          "score": 4165
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "blackout",
+            "perk": "silent",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-3-survivors-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31194,
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "blackout",
+      "expert": "survivors",
+      "start": [
+        [
+          -7,
+          34,
+          10,
+          "adrenaline"
+        ],
+        [
+          10.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          -16.5,
+          -5.4,
+          11,
+          "keen"
+        ],
+        [
+          16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -22.9,
+          5.4,
+          11,
+          "fear"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 533.275,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "fear",
+          "status": "active",
+          "disconnected": false,
+          "catches": 15,
+          "performance": {
+            "skill": 11,
+            "chaseSeconds": 28.25,
+            "heartsHit": 15,
+            "downs": 8,
+            "deaths": 2
+          },
+          "score": 4237
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "blackout",
+            "perk": "fear",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31194,
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "blackout",
+      "expert": "survivors",
+      "start": [
+        [
+          -7,
+          34,
+          10,
+          "adrenaline"
+        ],
+        [
+          10.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          -29.3,
+          -5.4,
+          11,
+          "keen"
+        ],
+        [
+          16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -22.9,
+          5.4,
+          11,
+          "fear"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 482.9,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "fear",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "skill": 13,
+            "chaseSeconds": 34.75,
+            "heartsHit": 14,
+            "downs": 10,
+            "deaths": 2
+          },
+          "score": 4610
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "blackout",
+            "perk": "fear",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31194,
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "blackout",
+      "expert": "survivors",
+      "start": [
+        [
+          -7,
+          34,
+          10,
+          "adrenaline"
+        ],
+        [
+          10.5,
+          -33.5,
+          10,
+          "solidarity"
+        ],
+        [
+          -22.9,
+          -5.4,
+          11,
+          "keen"
+        ],
+        [
+          16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -35.7,
+          5.4,
+          11,
+          "fear"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 492.8,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "blackout",
+          "bot": true,
+          "perk": "fear",
+          "status": "active",
+          "disconnected": false,
+          "catches": 9,
+          "performance": {
+            "skill": 9,
+            "chaseSeconds": 26.5,
+            "heartsHit": 9,
+            "downs": 5,
+            "deaths": 1
+          },
+          "score": 2723
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "blackout",
+            "perk": "fear",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-4-hunter-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31195,
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "shadow",
+      "expert": "hunter",
+      "start": [
+        [
+          -16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -22.9,
+          -5.4,
+          11,
+          "quiet"
+        ],
+        [
+          35.75,
+          -33.5,
+          10,
+          "mastery"
+        ],
+        [
+          39,
+          34,
+          10,
+          "solidarity"
+        ],
+        [
+          -30.25,
+          31.3,
+          11,
+          "fear"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 530.125,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "fear",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "chaseSeconds": 47.25,
+            "heartsHit": 8,
+            "downs": 4,
+            "skill": 2
+          },
+          "score": 1655
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "fear",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31195,
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "shadow",
+      "expert": "hunter",
+      "start": [
+        [
+          -16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -22.9,
+          -5.4,
+          11,
+          "quiet"
+        ],
+        [
+          -38,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          -7,
+          34,
+          10,
+          "solidarity"
+        ],
+        [
+          40,
+          -31.3,
+          11,
+          "fear"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 387.525,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "fear",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "chaseSeconds": 20.25,
+            "heartsHit": 8,
+            "skill": 2,
+            "downs": 5,
+            "deaths": 1
+          },
+          "score": 2051
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "fear",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31195,
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "shadow",
+      "expert": "hunter",
+      "start": [
+        [
+          22.9,
+          -5.4,
+          11,
+          "mastery"
+        ],
+        [
+          38.75,
+          33.5,
+          11,
+          "quiet"
+        ],
+        [
+          22.5,
+          -33.5,
+          10,
+          "mastery"
+        ],
+        [
+          -14,
+          34,
+          10,
+          "solidarity"
+        ],
+        [
+          -16.5,
+          -3.9000000000000004,
+          11,
+          "fear"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 547.675,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "fear",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "chaseSeconds": 40.5,
+            "heartsHit": 14,
+            "downs": 9,
+            "deaths": 2,
+            "skill": 2
+          },
+          "score": 3591
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "fear",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-4-survivors-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31195,
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "shadow",
+      "expert": "survivors",
+      "start": [
+        [
+          -16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -22.9,
+          -5.4,
+          11,
+          "quiet"
+        ],
+        [
+          35.75,
+          -33.5,
+          10,
+          "quiet"
+        ],
+        [
+          39,
+          34,
+          10,
+          "solidarity"
+        ],
+        [
+          -30.25,
+          31.3,
+          11,
+          "restless"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 391.9,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 5,
+          "performance": {
+            "heartsHit": 5,
+            "chaseSeconds": 1.75,
+            "skill": 1,
+            "downs": 2
+          },
+          "score": 884
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31195,
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "shadow",
+      "expert": "survivors",
+      "start": [
+        [
+          -16.5,
+          5.4,
+          11,
+          "mastery"
+        ],
+        [
+          -22.9,
+          -5.4,
+          11,
+          "quiet"
+        ],
+        [
+          -38,
+          34,
+          10,
+          "quiet"
+        ],
+        [
+          -7,
+          34,
+          10,
+          "solidarity"
+        ],
+        [
+          40,
+          -31.3,
+          11,
+          "restless"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 515.3,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "heartsHit": 11,
+            "chaseSeconds": 35.5,
+            "skill": 3,
+            "downs": 7,
+            "deaths": 1
+          },
+          "score": 2761
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31195,
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "shadow",
+      "expert": "survivors",
+      "start": [
+        [
+          22.9,
+          -5.4,
+          11,
+          "mastery"
+        ],
+        [
+          38.75,
+          33.5,
+          11,
+          "quiet"
+        ],
+        [
+          22.5,
+          -33.5,
+          10,
+          "quiet"
+        ],
+        [
+          -14,
+          34,
+          10,
+          "solidarity"
+        ],
+        [
+          -16.5,
+          -3.9000000000000004,
+          11,
+          "restless"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 446.175,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 12,
+          "performance": {
+            "chaseSeconds": 13.25,
+            "heartsHit": 12,
+            "downs": 7,
+            "deaths": 2
+          },
+          "score": 2877
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-5-hunter-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31196,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "osman",
+      "expert": "hunter",
+      "start": [
+        [
+          -35.7,
+          5.4,
+          11,
+          "quiet"
+        ],
+        [
+          -36,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "mastery"
+        ],
+        [
+          -30,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          29.05,
+          -2,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 486.7,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 9,
+          "performance": {
+            "chaseSeconds": 44,
+            "heartsHit": 9,
+            "downs": 6,
+            "deaths": 1
+          },
+          "score": 2188
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31196,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "osman",
+      "expert": "hunter",
+      "start": [
+        [
+          -35.7,
+          5.4,
+          11,
+          "quiet"
+        ],
+        [
+          10.6,
+          -15.5,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "mastery"
+        ],
+        [
+          -30,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          29.05,
+          -2,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 546.625,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 10,
+          "performance": {
+            "chaseSeconds": 36.75,
+            "heartsHit": 10,
+            "downs": 7,
+            "deaths": 1
+          },
+          "score": 2424
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31196,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "osman",
+      "expert": "hunter",
+      "start": [
+        [
+          -35.7,
+          5.4,
+          11,
+          "quiet"
+        ],
+        [
+          10.6,
+          -15.5,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "mastery"
+        ],
+        [
+          -30,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          29.05,
+          -2,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 546.625,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 10,
+          "performance": {
+            "chaseSeconds": 36.75,
+            "heartsHit": 10,
+            "downs": 7,
+            "deaths": 1
+          },
+          "score": 2424
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "expert-hospital-5-survivors-9.json",
+    "current": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31196,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "osman",
+      "expert": "survivors",
+      "start": [
+        [
+          -35.7,
+          5.4,
+          11,
+          "quiet"
+        ],
+        [
+          -36,
+          15,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "mastery"
+        ],
+        [
+          -30,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          29.05,
+          -2,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 452.525,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 9,
+          "performance": {
+            "chaseSeconds": 28.5,
+            "heartsHit": 10,
+            "downs": 5,
+            "deaths": 1
+          },
+          "score": 2107
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterOnly": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31196,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "osman",
+      "expert": "survivors",
+      "start": [
+        [
+          -35.7,
+          5.4,
+          11,
+          "quiet"
+        ],
+        [
+          10.6,
+          -15.5,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "mastery"
+        ],
+        [
+          -30,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          29.05,
+          -2,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 496.275,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "heartsHit": 10,
+            "downs": 5,
+            "skill": 2,
+            "chaseSeconds": 26,
+            "deaths": 1
+          },
+          "score": 2262
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    },
+    "shutterAndSpawn": {
+      "higher": "expert",
+      "lower": "hard",
+      "seed": 31196,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "osman",
+      "expert": "survivors",
+      "start": [
+        [
+          -35.7,
+          5.4,
+          11,
+          "quiet"
+        ],
+        [
+          10.6,
+          -15.5,
+          11,
+          "mastery"
+        ],
+        [
+          20,
+          -34,
+          11,
+          "mastery"
+        ],
+        [
+          -30,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          29.05,
+          -2,
+          10,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 496.275,
+      "work": 15,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "osman",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "heartsHit": 10,
+            "downs": 5,
+            "skill": 2,
+            "chaseSeconds": 26,
+            "deaths": 1
+          },
+          "score": 2262
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      }
+    }
+  }
+]
