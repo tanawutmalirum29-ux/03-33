@@ -2,6 +2,7 @@
 // Complete actual autonomous matches; fixed public loadout/seed, no scripted
 // attacks, movement, hidden information or forced wins.
 import assert from "node:assert/strict";
+import {ghosts} from "../src/abilities.js";
 import {createBotArena} from "../src/bot-arena.js";
 import {advanceRound} from "../src/team-round.js";
 import {recommendedMinorPerks} from "../src/minor-perks.js";
@@ -11,7 +12,7 @@ import {ravenAuditView} from "../src/raven.js";
 const [map,side,foe,groupRaw="0",blockRaw="0"]=process.argv.slice(2),group=Number(groupRaw),block=Number(blockRaw);
 const foes=["warden","doll","cursedDoll","blackout","shadow","osman","malphas","velcross"];
 const teams=[["runner","medic","guard","journalist"],["blind","electrician","psychologist","engineer"],["novice","magician","roman","kairos"]];
-assert(["dorm","hospital"].includes(map)&&["hunter","survivors"].includes(side)&&foes.includes(foe)&&teams[group]&&Number.isInteger(block));
+assert(["dorm","hospital"].includes(map)&&["hunter","survivors"].includes(side)&&foes.includes(foe)&&Object.hasOwn(ghosts,foe)&&teams[group]&&Number.isInteger(block));
 const roles=[...teams[group]];if(side==="survivors")roles[0]="raven";
 const seed=92001+block*100+group*20+foes.indexOf(foe)*2+Number(map==="hospital");
 const old=Math.random;let s=seed;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
