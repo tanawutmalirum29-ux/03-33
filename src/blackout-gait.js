@@ -99,7 +99,7 @@ export function advanceBlackout(r,state,dt,t,rootYaw){
    spark.position.set(g.tailX*(.61+j*.08),.72+.045*Math.sin(phase),g.tailZ*(.61+j*.08));
    spark.scale.setScalar(.85+.10*Math.cos(phase*2.2)+.06*Number(!!state.power));
  }
- if(r.ash)driftAsh(r.ash,g,run);
+ if(r.ash)driftAsh(r.ash,g,run,1-.82*Math.max(0,Math.min(1,state.autoVeil||0)));
  return {clock:a,pulse,weight:g.weight,run,localX:g.localX,localZ:g.localZ,tailX:g.tailX,tailZ:g.tailZ,
    leanX:(.15+.16*run)*g.localZ,leanZ:-.19*g.localX};
 }

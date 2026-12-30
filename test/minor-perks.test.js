@@ -1,0 +1,71 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {normalizeMinorPerks,validMinorPerks,minorExposure,applyMinorPerks,recommendedMinorPerks} from "../src/minor-perks.js";
+import {newGame,stateFor} from "../src/game.js";
+import {createRoom,syncMembers,chooseRole,chooseMinorPerks,roomFor,roundHunters,resolveHumanMinorPerks,addGhostBot} from "../src/room.js";
+import {batteryMultiplier,helpSeconds,playerFootstepMultiplier,ghostListeningMultiplier,fearShadeMultiplier} from "../src/survivor-perks.js";
+import {hearingMultiplier,footstepMultiplier,stunMultiplier} from "../src/ghost-perks.js";
+import {createPracticeGame} from "../src/practice.js";
+import {createBotArena} from "../src/bot-arena.js";
+import {readFileSync} from "node:fs";
+test("only two distinct side-appropriate minor perks",()=>{
+ assert.deepEqual(normalizeMinorPerks("survivors",["nightEyes","nightEyes","silentStep","spareCharge","steadyHands"]),["nightEyes","spareCharge"]);
+ assert.equal(validMinorPerks("hunters",["nightEyes"]),false);
+ assert.equal(validMinorPerks("hunters",["resilient","resilient"]),false);
+ assert.equal(validMinorPerks("hunters",["resilient","alertEar","silentStep"]),false);
+ assert.equal(validMinorPerks("hunters",[]),true);
+});
+test("minor effects modest and multiply the major perk without changing base",()=>{
+ const p={perk:"economy"};applyMinorPerks(p,["spareCharge","nightEyes"]);
+ assert.equal(batteryMultiplier(p),.75*.94);assert.equal(minorExposure(p),1.07);
+ applyMinorPerks(p,["steadyHands","softStep"]);p.perk="solidarity";
+ assert.equal(helpSeconds(p,5),5/(1.3*1.05));assert.equal(playerFootstepMultiplier(p),.94);
+ applyMinorPerks(p,["sharpEar","calmMind"]);p.perk="composure";
+ assert.equal(ghostListeningMultiplier(p),1.06);assert.equal(fearShadeMultiplier(p),.5*.92);
+ const g={type:"warden",perk:"hearing"};applyMinorPerks(g,["alertEar","silentStep"]);
+ assert.equal(hearingMultiplier(g),1.3*1.05);assert.equal(footstepMultiplier(g),.94);
+ applyMinorPerks(g,["nightSight","resilient"]);assert.equal(minorExposure(g),1.06);
+ assert.equal(stunMultiplier(g,{}),.95);
+ applyMinorPerks(g,[]);assert.equal(stunMultiplier(g,{}),1);assert.equal(minorExposure(g),1);
+});
+test("host validates selection and protects opposite team's choices",()=>{
+ const room=createRoom("normal","", "hospital");syncMembers(room,[1,2]);
+ addGhostBot(room);assert.equal(chooseRole(room,2,"ghost"),true);
+ assert.equal(chooseMinorPerks(room,0,["nightEyes","steadyHands"]),true);
+ assert.equal(chooseMinorPerks(room,2,["nightSight","resilient"]),true);
+ assert.equal(chooseMinorPerks(room,0,["resilient"]),false);
+ assert.equal(chooseMinorPerks(room,99,["nightEyes"]),false);
+ assert.deepEqual(roomFor(room,1).humanMinorPerks[0],["nightEyes","steadyHands"]);
+ assert.equal(roomFor(room,1).ghostMinorPerks,undefined);
+ assert.equal(roomFor(room,2).humanMinorPerks,undefined);
+ assert.deepEqual(roundHunters(room).ghostMinorPerks,["nightSight","resilient"]);
+ assert.deepEqual(resolveHumanMinorPerks(room)[0],["nightEyes","steadyHands"]);
+ syncMembers(room,[1]);assert.equal(room.ghostMinorPerks,undefined);
+});
+test("live model and network projections preserve only own/team loadout",()=>{
+ const game=newGame([0,1,2],{map:"hospital",ghostSlot:2,ghostMinorPerks:["nightSight","resilient"],humanMinorPerks:{0:["nightEyes","steadyHands"],1:["spareCharge"]}});
+ assert.deepEqual(game.players[0].minorPerks,["nightEyes","steadyHands"]);
+ assert.deepEqual(game.ghost.minorPerks,["nightSight","resilient"]);
+ const survivor=stateFor(game,0),hunter=stateFor(game,2);
+ assert.deepEqual(survivor.players[0].minorPerks,["nightEyes","steadyHands"]);
+ assert.equal(survivor.ghost.minorPerks,undefined);
+ assert.deepEqual(hunter.ghost.minorPerks,["nightSight","resilient"]);
+ assert.equal(hunter.players[0]?.minorPerks,undefined);
+ const vanilla=newGame([0,1,2],{map:"hospital",ghostSlot:2});
+ assert.equal(game.players[0].lives,vanilla.players[0].lives);
+ assert.equal(game.flashlightStunLimit,vanilla.flashlightStunLimit);
+ assert.equal(vanilla.players[0].minorPerks,undefined);
+});
+test("practice and spectator arena pass selections into the same simulation",()=>{
+ const p=createPracticeGame({side:"ghost",count:2,minorPerks:["nightSight"],opponentMinorPerks:["softStep"]});
+ assert.deepEqual(p.ghost.minorPerks,["nightSight"]);
+ assert.deepEqual(p.players[1].minorPerks,["softStep"]);
+ const a=createBotArena({map:"hospital",survivorCount:2,hunterCount:2,survivors:[{role:"runner",minorPerks:["nightEyes"]}],hunters:[{role:"warden",minorPerks:["resilient"]},{role:"shadow",minorPerks:["alertEar"]}]});
+ assert.deepEqual(a.players[0].minorPerks,["nightEyes"]);assert.deepEqual(a.ghost.minorPerks,["resilient"]);assert.deepEqual(a.partner.minorPerks,["alertEar"]);
+ for(const [side,role] of [["hunters","warden"],["survivors","medic"]])assert(validMinorPerks(side,recommendedMinorPerks(side,role)));
+});
+test("each setup exposes a minor selector and host message uses own slot",()=>{
+ const html=readFileSync(new URL("../public/index.html",import.meta.url),"utf8"),main=readFileSync(new URL("../src/main.js",import.meta.url),"utf8");
+ for(const id of ["soloMinorPerks","soloGhostMinorPerks","practiceMinorPerks","practiceOpponentMinorPerks","seatMinorPerk","botMinor"])assert(html.includes(id),id);
+ assert(main.includes('msg.type==="minor-perk-choice"&&chooseMinorPerks(room,slot,msg.ids)'));
+});

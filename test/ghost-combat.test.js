@@ -147,3 +147,23 @@ test("each ghost has exact 2.8s hit recovery, shorter misses and unchanged inter
  }
 });
 function rtime(type){return GHOST_ATTACKS[type].windup+.025;}
+
+test("hit wipe keeps body facing and position locked while third-person optical origin moves independently",async()=>{
+ const {hunterLens}=await import("../src/player-camera.js");
+ for(const type of ["warden","blackout","osman"]){
+  const g=world(type),h=g.ghost,p=g.players[0],r=attackRules(h);
+  p.z=h.z+r.reach+RULES.ghostSpeed*r.windup;p.lives=1;p.hits=1;
+  const movement={...idle,forward:1};
+  step(g,{2:{...movement,attack:true}},.025);
+  for(let i=0;i<40&&!h.catches;i++)step(g,{2:{...movement}},.025);
+  assert.equal(h.attack.outcome,"hit",type);
+  const body={x:h.x,z:h.z,yaw:h.yaw,pitch:h.pitch};
+  const lenses=[];
+  for(const angle of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+   step(g,{2:{...idle,yaw:angle,pitch:.3,forward:1,viewMode:3,viewYaw:angle,viewPitch:0}},.025);
+   assert.deepEqual({x:h.x,z:h.z,yaw:h.yaw,pitch:h.pitch},body);
+   const lens=hunterLens(g,h);if(lens)lenses.push([lens.x,lens.z]);
+  }
+  assert(new Set(lenses.map(q=>q.join(":"))).size>=2,"camera can rotate without rotating the hunter");
+ }
+});

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import {newGame,step,stateFor,removePlayer} from "../src/game.js";
 import {jobs,activate} from "../src/abilities.js";
-import {JOURNALIST,photoUsesLeft,photoFrontFacing,photoReady} from "../src/journalist.js";
+import {JOURNALIST,photoUsesLeft,photoFrontFacing,photoReady,journalistBotAim} from "../src/journalist.js";
+import {setBotLevels} from "../src/bot-level.js";
 import {attackYaw,beginAttack} from "../src/ghost-combat.js";
 import {F1,F2} from "../src/hospital-plan.js";
 import {distance,sight} from "../src/floor.js";
@@ -107,4 +108,23 @@ test("reference-inspired model has actual articulated camera, flash and finite m
  assert(r.photoFlash.visible);
  poseHuman(model,{},.1,2);assert(!r.photoFlash.visible);
  model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model,true);assert(b.min.y>-.15&&b.max.y<2.1);
+});
+
+test("expert Nara preserves exposure for a distant visible swing facing away, never a near windup",()=>{
+ for(const map of ["dorm","hospital"]){
+  const {g,p,h,partner}=setup(map);
+  setBotLevels(g,{survivorsLevel:"expert",huntersLevel:"hard"});
+  p.bot=true;
+  const at=map==="dorm"?{floor:1,x:-5,z:-19}:{floor:11,x:-6,z:0};
+  Object.assign(p,at,{x:at.x+6});Object.assign(h,at,{yaw:-Math.PI/2,motionX:0,motionZ:0});
+  partner.floor=map==="dorm"?3:F2;
+  h.attack={phase:"windup",remaining:.2,yaw:h.yaw};
+  assert(sight(p,h,g),map);
+  const value=journalistBotAim(g,p,idle({forward:1}));
+  assert.equal(value.photoHold,true,map);
+  assert.equal(value.forward,0,map);
+  h.x=p.x-3.5;h.yaw=Math.PI/2;
+  const original=idle({forward:1});
+  assert.equal(journalistBotAim(g,p,original),original,map);
+ }
 });

@@ -254,7 +254,7 @@ export function trackedMission(game,p){
 export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const g=game.dorm,ghost=who===game.ghost||who===game.partner;
   const levels=dormLevelsFor(g),routes=dormRoutes(game),pages=dormPages(g),cameras=dormFeedsFor(g);
-  const completions=ghost?questMarkers(game):[];
+  const completions=ghost?questMarkers(game,who):[];
   if(opened||!levels.includes(selected)){selected=completions.at(-1)?.floor??who.floor;previous=null;}
   const task=trackedMission(game,who),list=recommendationObjectives(game);
   const claims=dormTaskClaims(game,id=>available(game,id));
@@ -266,11 +266,11 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const {X,Z,viewBox:full}=projection;
   const label=(x,z,text,cls="")=>svg("text",{x:X(x),y:Z(z)+3,class:"dormLabel "+cls},text);
   const dot=(p,fill,r=3)=>svg("circle",{cx:X(p.x),cy:Z(p.z),r,fill,stroke:"#06110f","stroke-width":1});
-  const version=[palletKey(game),g.profileId,completions.map(q=>(q.failed?"!":"")+q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),JSON.stringify([...owners]),g.done.join(),routeStates.map(r=>r.id+":"+r.open+":"+r.owner),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
+  const version=[palletKey(game),g.profileId,completions.map(q=>q.inactive?"◇"+q.seq+":"+q.floor+":"+q.x.toFixed(1)+":"+q.z.toFixed(1):(q.failed?"!":"")+q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),JSON.stringify([...owners]),g.done.join(),routeStates.map(r=>r.id+":"+r.open+":"+r.owner),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
   if(previous!==version){
     previous=version;
     $("pauseTitle").textContent="ผัง"+levelName(f);
-    $("mapHint").textContent=ghost?(completions.length?"! งานพลาด · ● งานสำเร็จ":"ตามเสียงที่ได้ยิน"):task.title+" · "+task.hint;
+    $("mapHint").textContent=ghost?(completions.length?"! งานพลาด · ● งานสำเร็จ · ◇ ไม่ช่วยงาน":"ตามเสียงที่ได้ยิน"):task.title+" · "+task.hint;
     $("legend").textContent=ghost?(game.partner?"▲ ตัวคุณ · ◉ เพื่อนชั้นเดียวกัน · แตะเพื่อขยาย":"ลูกศรขาวคือตัวคุณ · แตะผังเพื่อขยาย"):"ทอง • งาน　เขียว • ทางเปิด　ฟ้า • ของ　ขาว • คุณ";
     $("legend").textContent+=" · "+chaseLegend;
     if(plan.shortcuts)$("legend").textContent+=" · ↔ ทางลัด";

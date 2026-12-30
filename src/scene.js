@@ -1,3 +1,4 @@
+import {minorExposure} from "./minor-perks.js";
 import {watchAction} from "./survivors/kairos-motion.js";
 import {createKairosVisual} from "./kairos-visual.js";
 import {createOsmanVisual} from "./osman-visual.js";
@@ -49,9 +50,10 @@ import {speechEchoes} from "./voice-activity.js";
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
 import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible, crossingVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
-import { thirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, cameraOrigin } from "./player-camera.js";
+import { thirdPersonCamera, independentThirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, cameraOrigin } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
+import {createInactivityClock} from "./inactivity-clock.js";
 import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
 import { treatmentPair } from "./survivors/first-aid-motion.js";
 import { makeHuman, poseHuman, firstPersonQuestArms } from "./human-models.js";
@@ -347,7 +349,7 @@ export function createScene(canvas) {
   const obstacleArms=createObstacleArms(scene);
   const taskLinkVisual=createTaskLinkVisual(scene),taskLinkDetachArms=createTaskLinkDetachView(camera);
   const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene),traceVisual=createTraceVisual(scene);
-  const questCompletionMarkers=createQuestCompletionMarkers(scene),hospitalQuestMarkers=createHospitalQuestMarkers(scene),romanWallVisual=createRomanWallVisual(scene,materials),kairosVisual=createKairosVisual(scene,materials);
+  const questCompletionMarkers=createQuestCompletionMarkers(scene),inactivityClock=createInactivityClock(scene),hospitalQuestMarkers=createHospitalQuestMarkers(scene),romanWallVisual=createRomanWallVisual(scene,materials),kairosVisual=createKairosVisual(scene,materials);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
   let aimWasOffset=false;
@@ -505,7 +507,7 @@ export function createScene(canvas) {
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     for(const model of magicianModels.values())model.visible=false;
-    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();hospitalQuestMarkers.hide();romanWallVisual.hide();kairosVisual.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();inactivityClock.hide();hospitalQuestMarkers.hide();romanWallVisual.hide();kairosVisual.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(hospitalLiftCabins)hospitalLiftCabins.root.visible=false;
@@ -680,7 +682,7 @@ export function createScene(canvas) {
     }
     const traceAim=!!(view.traceAim&&hunting&&!spectating&&!feed);
     const freeOrbit=!traceAim&&!spectating&&!feed&&view.perspective===FREE_ORBIT;
-    const aim=freeOrbit?controlAim(view,self):{yaw:view.yaw,pitch:view.pitch};
+    const aim=(view.perspective===3||freeOrbit)&&!view.explicitAim&&!traceAim?controlAim(view,self):{yaw:view.yaw,pitch:view.pitch};
     showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,...aim}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
     if(!hunting&&!spectating&&!feed)hospitalQuestMarkers.update(game,self,t,view.questMarkerTask);
     romanWallVisual.update(game,self,view.romanPreview,!hunting&&!feed&&!spectating&&self?.job==="roman",dt);
@@ -699,11 +701,11 @@ export function createScene(canvas) {
       previousBoom.me===me&&t>previousBoom.t&&t-previousBoom.t<.25&&
       Math.hypot(self.x-previousBoom.x,self.z-previousBoom.z)<1.5;
     const limit=continuous?previousBoom.length+dt*6:Infinity;
-    const shoulder=freeOrbit?freeOrbitCamera:thirdPersonCamera;
+    const shoulder=freeOrbit?freeOrbitCamera:view.explicitAim?thirdPersonCamera:independentThirdPersonCamera;
     const lens3=self&&!traceAim&&!spectating&&!feed&&!self.hidden&&!self.downed&&!shelter&&(view.perspective===3||freeOrbit)
       ?shoulder(game,self,view.yaw,view.pitch,limit):null;
     previousBoom=lens3?.extension!=null?{me,t,x:self.x,z:self.z,mode:view.perspective,length:lens3.extension}:null;
-    const third=!!lens3?.third;
+    const third=!!lens3?.third;let shoulderAimVisible=true;
     const origin=hunting?cameraOrigin(lens3,self):null;
     if(third){
       u.playerView.value=1;
@@ -712,7 +714,7 @@ export function createScene(canvas) {
     }
     vision.update(spectating ? null : self,echoes,third,game?.hospital,game?.dorm);
     scene.background.setHex(game?.hospital&&self?.floor===ROOF?0x182d43:0x101d1e);
-    u.exposure.value = view.exposure * (feed ? 1.65 : 1);
+    u.exposure.value = view.exposure * (feed ? 1.65 : 1) * (!feed&&!spectating?minorExposure(self):1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && canIlluminate(self) ? (spectating?.64:1)*(usableLight(self)?1:.55) : 0;
     if(u.lamp.value>0)u.lampRange.value=lightRange(self);
     u.power.value = self ? 1 : 1.4;
@@ -739,9 +741,9 @@ export function createScene(canvas) {
       camera.updateMatrixWorld();
       aimScreen.set(lens3.aim.x,lens3.aim.y,lens3.aim.z).project(camera);
       if(dot&&!freeOrbit){
-        dot.style.left=(50+50*aimScreen.x).toFixed(2)+"%";
-        dot.style.top=(50-50*aimScreen.y).toFixed(2)+"%";
-        aimWasOffset=true;
+        const inFrame=aimScreen.z>=-1&&aimScreen.z<=1&&Math.abs(aimScreen.x)<=1&&Math.abs(aimScreen.y)<=1;
+        shoulderAimVisible=inFrame;
+        if(inFrame){dot.style.left=(50+50*aimScreen.x).toFixed(2)+"%";dot.style.top=(50-50*aimScreen.y).toFixed(2)+"%";aimWasOffset=true;}
       }
     } else if(shelter) {
       const y=height(self)+shelter.eye;
@@ -779,7 +781,7 @@ export function createScene(canvas) {
       );
     }
     if((!third||freeOrbit)&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
-    if(dot)dot.style.visibility=third&&freeOrbit?"hidden":"";
+    if(dot)dot.style.visibility=third&&(freeOrbit||!shoulderAimVisible)?"hidden":"";
     traceVisual.update(game,self,view,camera,!feed&&!spectating&&!self?.hidden,t);
     if(normalHunterView&&!feed&&!spectating)shadowVisual.update(game,g,view,me);
     const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
@@ -987,7 +989,8 @@ export function createScene(canvas) {
       {time:t,hunter:hunting,allowed:true,range:blind?5.5:hunting?HUNTER_VISUAL_RANGE:camera.far});
     else taskLinkVisual.hide(true);
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
-    if(hunting&&!spectating&&game?.ghost.slot===me)questCompletionMarkers.update(game,self,camera);
+    if(hunting&&!spectating)questCompletionMarkers.update(bloodGame,self,camera);else questCompletionMarkers.hide();
+    inactivityClock.update(bloodGame,self,t,hunting&&!feed,camera);
     if (blind || hunting) {
       // Sprites use a built-in material and do not inherit the fog shader.
       // Respect the current viewer radius for ordinary halos.
@@ -1014,7 +1017,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    romanWallVisual.hide();kairosVisual.hide();hospitalQuestMarkers.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
+    romanWallVisual.hide();kairosVisual.hide();hospitalQuestMarkers.hide();inactivityClock.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;

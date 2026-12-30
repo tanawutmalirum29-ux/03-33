@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {botLevels,hunterLevel,survivorLevel,readyToSwing} from "../src/bot-level.js";
-import {BotArena} from "../src/bot-arena.js";
+import {BotArena,createBotArena} from "../src/bot-arena.js";
 import {arenaOptions,shuffleArena} from "../src/arena-config.js";
 import {newTeamRound,advanceRound} from "../src/team-round.js";
 import {ghosts} from "../src/abilities.js";
@@ -10,7 +10,7 @@ import {interceptPoint} from "../src/bot-pursuit.js";
 import {compareThreats,specialistDefense} from "../src/arena-tactics.js";
 import {createRoom,cycleRoomDifficulty,roomFor} from "../src/room.js";
 import {practiceOptions} from "../src/practice.js";
-import {botChaseSpeed} from "../src/hunt-tuning.js";
+import {botChaseSpeed,ghostProfile} from "../src/hunt-tuning.js";
 
 const levels=["easy","normal","hard","expert"];
 function round(map,difficulty,ghostType="warden"){
@@ -121,4 +121,20 @@ test("experienced survivors prioritize a committed strike on their lane over a c
     g.attack.yaw=-Math.PI/2;
     assert(compareThreats(game,p,g,idle)>0);
   }
+});
+
+
+test("expert keeps a legitimate remembered sighting longer, with unchanged walking speed",()=>{
+ const memories=levels.map(d=>ghostProfile({difficulty:d}).memory);
+ assert(memories.every((v,i)=>i===0||v>memories[i-1]));
+ assert.deepEqual(levels.map(d=>botChaseSpeed({ghost:{difficulty:d}})),[4.5,4.5,4.5,4.5]);
+});
+
+test("expert round creation actually uses expert patrol memory, both hunters",()=>{
+ const game=createBotArena({map:"dorm",survivorCount:8,hunterCount:2,survivorsLevel:"hard",huntersLevel:"expert"});
+ for(const hunter of [game.ghost,game.partner]){
+  assert.equal(hunter.difficulty,"expert");
+  assert.equal(ghostProfile(hunter).memory,8);
+  assert.equal(botChaseSpeed({ghost:hunter}),4.5);
+ }
 });

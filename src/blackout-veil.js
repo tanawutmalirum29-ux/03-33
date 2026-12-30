@@ -14,6 +14,14 @@ export function poseVeil(root,r,state,dt){
   const forced=(!hidden&&(state.attack||state.stun))||state.active===false;
   if(forced)v.amount=0;
   else v.amount=clamp(v.amount+(hidden?dt/vanishTime:-dt/returnTime),0,1);
+  const passive=hidden?0:clamp(state.autoVeil||0,0,1);
+  if(v.whole)v.whole.value=passive;
+  // All body pieces fade together via shared alpha; no vertical burn
+  // threshold for the automatic cloak. Restore opaque depth when revealed.
+  if(v.whole)for(const mat of v.materials||[]){
+    const blend=passive>.001;
+    if(mat.transparent!==blend){mat.transparent=blend;mat.depthWrite=!blend;mat.needsUpdate=true;}
+  }
   r.motion.visible=v.amount<1;
   if(v.uniform){
     root.getWorldPosition(v.origin);

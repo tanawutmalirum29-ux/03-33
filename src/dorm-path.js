@@ -1,7 +1,7 @@
 import {dormAllowed,dormPlan,dormLevelsFor} from "./dorm-scope.js";
 import {dormScope,shortDorm} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
-import { ROMAN_WALL, romanWallBlocked } from "./roman-wall-geometry.js";
+import { ROMAN_WALL, romanWallBlocked, wallProjection } from "./roman-wall-geometry.js";
 import { bedroomDoorFit, bedroomHead, portalHead, dormHeight, fireGates, flights, levels, plans, run, storey, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
 
 // Gate path collisions read authoritative permanent-open state, never cosmetic animation.
@@ -160,18 +160,18 @@ function gridFor(d){
   }
   return bits;
 }
-const cache=new WeakMap();
+const cache=new WeakMap(),blockedLegs=new WeakMap();
 const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const estimate=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z)+Math.abs(a.floor-b.floor)*2;
 const cameraClear=(game,p)=>!(game?.photoCameras||[]).some(c=>c.floor===p.floor&&Math.hypot(c.x-p.x,c.z-p.z)<.65);
-const nearest=(p,game,open)=>{
+const nearest=(p,game,open,blocked=()=>false)=>{
   const n=cell(p.x,p.z,p.floor);
-  if(open[n]&&cameraClear(game,position(n)))return n;
+  if(open[n]&&cameraClear(game,position(n))&&!blocked(position(n)))return n;
   let choice,dist=Infinity;
   for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
     const m=n+i+j*W;
     if(!open[m])continue;
-    const q=position(m),d=length(p,q);if(!cameraClear(game,q))continue;
+    const q=position(m),d=length(p,q);if(!cameraClear(game,q)||blocked(q))continue;
     if(d<dist&&q.floor===p.floor&&!geometry(dormPlan(game.dorm,p.floor)).solid.some(w=>intersects(p,q,w,.225))){choice=m;dist=d;}
   }
   return choice;
@@ -198,12 +198,13 @@ function pop(heap){
   }
   return result;
 }
-export function dormRoute(game,from,to){
+export function dormRoute(game,from,to,avoidWall=null){
   if(!dormAllowed(game.dorm,from)||!dormAllowed(game.dorm,to))return [];
   const open=gridFor(game.dorm);
   const onFlight=stairAt(to);
   const landing=onFlight?stairFoot(onFlight,to.floor,to.z>onFlight.z-run/2):to;
-  const start=nearest(from,game,open),end=nearest(landing,game,open);
+  const blocked=q=>avoidWall?romanWallBlocked({romanWalls:[avoidWall]},q.x,q.z,q.floor,.24):false;
+  const start=nearest(from,game,open,blocked),end=nearest(landing,game,open,blocked);
   if(start==null||end==null)return [];
   const locked=!game.dorm.done.includes("unlock"), fire=game.dorm.done.includes("fireKey");
   const gate312=plans[3].doors.find(d=>d.number===312);
@@ -224,7 +225,8 @@ export function dormRoute(game,from,to){
     const relax=(m,step)=>{
       const next=g+step;
       if((cost.get(m)??Infinity)<=next)return;
-      const p=position(m);if(!cameraClear(game,p))return;
+      const p=position(m);if(!cameraClear(game,p)||blocked(p))return;
+      if(avoidWall){const a=position(n);if(a.floor===p.floor&&blocked({x:(a.x+p.x)/2,z:(a.z+p.z)/2,floor:p.floor}))return;}
       if(locked&&p.floor===gate312.floor&&contains(gate312,p.x,p.z,.24))return;
       if(!fire&&p.x>23&&fireGates[p.floor].some(gate=>contains(gate,p.x,p.z,.24)))return;
       cost.set(m,next);prev.set(m,n);push(queue,{n:m,score:next+estimate(p,to),g:next});
@@ -256,7 +258,56 @@ export function nextTurn(game,p,to){
   entry.stuck=length(entry.at,p)<.002?entry.stuck+1:0;
   entry.at={x:p.x,z:p.z};
   while(entry.path.length&&entry.path[0].floor===p.floor&&length(p,entry.path[0])<.09)entry.path.shift();
-  return entry.path[0]??(to.floor===p.floor?to:null);
+  const step=entry.path[0];
+  // During evacuation, a static grid point may lie inside a dynamic low
+  // barricade. Only when the current leg is physically blocked and the
+  // path has a legal node across its face, walk to a proper vault approach.
+  // No hidden opponent data or collision override is involved.
+  if(p.job&&p.bot&&step?.floor===p.floor&&(game.dorm.done.includes("report")||game.partner&&game.dorm.humanCount>=6)){
+    for(const w of game.romanWalls||[]){
+      if(w.floor!==p.floor)continue;
+      const here=wallProjection(w,p.x,p.z);
+      if(!here||Math.abs(here.side)<.05||here.distance>1.35)continue;
+      const dynamic={romanWalls:[w]},gap=length(p,step);
+      // Compressed grid segments can clip a slanted wall near the actor
+      // even when their distant endpoint is a legal cell.
+      let blocked=romanWallBlocked(dynamic,step.x,step.z,p.floor,.24);
+      if(!blocked&&gap>.05&&(!game.partner||entry.stuck>=6)){
+        for(let d=.10;d<=Math.min(1.35,gap)+1e-8;d+=.10){
+          const f=d/gap;
+          if(romanWallBlocked(dynamic,p.x+(step.x-p.x)*f,p.z+(step.z-p.z)*f,p.floor,.23)){blocked=true;break;}
+        }
+      }
+      if(!blocked)continue;
+      if(!(dormSight(game,p,{x:here.x,z:here.z,floor:p.floor})||dormSight(game,p,{x:(w.ax+w.bx)/2,z:(w.az+w.bz)/2,floor:p.floor})))continue;
+      // Earlier than evacuation, only the demonstrated large two-hunter
+      // squad failure activates the correction after a real blocked walk.
+      const prior=blockedLegs.get(p),now=game.team.time;
+      if(!game.dorm.done.includes("report")&&entry.stuck<6&&!(prior?.id===w.id&&prior.until>now))continue;
+      blockedLegs.set(p,{id:w.id,until:now+3});
+      const cross=entry.path.find(q=>q.floor===p.floor&&!romanWallBlocked({romanWalls:[w]},q.x,q.z,p.floor,.24)&&here.side*wallProjection(w,q.x,q.z).side<-.01);
+      const detourStep=()=>{
+        const detour=dormRoute(game,p,to,w);
+        if(!detour.length)return null;
+        entry.path=detour;
+        while(entry.path.length&&entry.path[0].floor===p.floor&&length(p,entry.path[0])<.09)entry.path.shift();
+        return entry.path[0]??null;
+      };
+      // A same-side destination need not cross the obstacle at all, even
+      // if the baked route would cross it and come back. Avoid the blocked
+      // edge instead. The map and real object collision are unchanged.
+      const sameSide=!game.partner&&to.floor===p.floor&&here.side*wallProjection(w,to.x,to.z).side>0;
+      if(!cross||sameSide){const alternate=detourStep();if(alternate)return alternate;if(!cross)continue;}
+      const sign=Math.sign(here.side),offset=w.landing??ROMAN_WALL.landing;
+      const along=Math.max(.35,Math.min(here.length-.35,here.along));
+      const x=w.ax+here.ux*along,z=w.az+here.uz*along;
+      const near={x:x+here.nx*sign*offset,z:z+here.nz*sign*offset,floor:p.floor,v2:true};
+      const at={x:x-here.nx*sign*offset,z:z-here.nz*sign*offset,floor:p.floor,v2:true};
+      if(dormClear(game,near.x,near.z,near.floor)&&dormClear(game,at.x,at.z,at.floor))return length(p,near)>.15?near:at;
+      if(!game.partner||entry.stuck>=6){const alternate=detourStep();if(alternate)return alternate;}
+    }
+  }
+  return step??(to.floor===p.floor?to:null);
 }
 
 // Shared collision sources for the shadow zones, never visual mesh bounds.

@@ -1,3 +1,4 @@
+import {normalizeMinorPerks} from "./minor-perks.js";
 import { eligibleHumanPerks, resolveHumanPerk } from "./survivor-perks.js";
 // Offline rehearsal uses the actual game simulation, map, attacks, abilities,
 // AI and inventory. Its options are kept separate from a normal story round.
@@ -37,7 +38,8 @@ export function practiceOptions(raw={}){
  const o={side,job,ghostType,difficulty,count,perk,humanPerk,map};
  if(["compact","standard","large"].includes(raw.mapScope))o.mapScope=raw.mapScope;
  const opponentPerk=raw.opponentPerk==="none"||allowedOpponent(o).includes(raw.opponentPerk)?raw.opponentPerk:"random";
- return {...o,opponentPerk};
+ const minorPerks=normalizeMinorPerks(side==="ghost"?"hunters":"survivors",raw.minorPerks),opponentMinorPerks=normalizeMinorPerks(side==="ghost"?"survivors":"hunters",raw.opponentMinorPerks);
+ return {...o,opponentPerk,...(minorPerks.length?{minorPerks}:{}),...(opponentMinorPerks.length?{opponentMinorPerks}:{})};
 }
 export function practicePerks(raw){
  const o=practiceOptions(raw);
@@ -51,7 +53,8 @@ export function createPracticeGame(raw={}){
  for(const [i,slot] of botSlots.entries())careers[slot]=available[i%available.length];
  const game=newGame(slots,{
    map:o.map,mapScope:o.mapScope,dormV2:o.map==="dorm",ghostSlot:ghost?0:null, difficulty:o.difficulty, careers, ghostType:o.ghostType,
-   ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,questEnabled:true,
+   ghostMinorPerks:ghost?o.minorPerks:o.opponentMinorPerks,humanMinorPerks:Object.fromEntries(slots.map(id=>[id,ghost?o.opponentMinorPerks:id===0?o.minorPerks:[]])),
+   ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true,selfRevive:true, archiveMode:false,questEnabled:true,
  });
  // Practice starts already unlocked, so it does not require waiting for the
  // initial countdown to try an attack or ability. Ordinary simulation rules

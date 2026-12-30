@@ -37,7 +37,7 @@ export function liveMapData(game,viewer,task,viewerSlot=null){
  };
  if(ghost){
    map.ally=hunterAllyPoint(game,viewer);
-   for(const q of questMarkers(game))push(map.quest,q,{kind:q.failed?"failure":"completion"});
+   for(const q of questMarkers(game,viewer))push(map.quest,q,{kind:q.inactive?"inactivity":q.failed?"failure":"completion"});
  }else if(game.hospital){
    const tasks=hospitalQuestOverview(game).filter(t=>["open","working"].includes(t.status)||t.type==="exit"&&t.status==="done"&&exitProgress(game,t.route).open);
    for(const q of tasks){
@@ -247,6 +247,8 @@ function drawDynamic(c,game,map,yaw){
        c.fillStyle="#fff2d2";c.strokeStyle="#071a14";c.lineWidth=2;c.font="bold 9px sans-serif";
        c.strokeText(q.exitPercent+"%",x,y+13);c.fillText(q.exitPercent+"%",x,y+13);
      }
+   }else if(q.kind==="inactivity"){
+     drawDiamond(c,x,y,10,"#b8a1ec");c.fillStyle="#18132c";c.font="bold 11px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("!",x,y);
    }else if(q.kind==="failure"){
      drawDiamond(c,x,y,9,"#ec2956");
      c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="center";c.textBaseline="middle";

@@ -1,5 +1,6 @@
 import {walkStair} from "./hospital-stairs-walk-fixture.js";
 import test from "node:test";
+import {HUMAN_SCALE} from "../src/movement-speeds.js";
 import assert from "node:assert/strict";
 import { newGame, step, removePlayer, stateFor } from "../src/game.js";
 import { actionAt, interact } from "../src/story.js";
@@ -58,8 +59,9 @@ test("every duct crosses a wall to a fixed paired room, ignoring movement, item 
     assert.equal(startTravel(game,p,"lift:"+ROOF),false);
     assert.equal(interact(game,p,true).kind,"vent");
     assert.equal(p.transit.name,port.name);
-    const countBefore=p.items.length;
-    for(let i=0;i<105;i++){
+    const countBefore=p.items.length,duration=5.3/HUMAN_SCALE;
+    assert.equal(p.transit.duration,duration);
+    for(let i=0;i<Math.ceil(duration/.025)-1;i++){
       step(game,{0:input({forward:1,right:-1,yaw:1,skill:true,drop:p.items[0].id,ward:true,use:true})},.025);
       assert.equal(p.x,port.x);assert.equal(p.z,port.z);
       assert.equal(p.items.length,countBefore);assert.equal(actionAt(game,p),null);
@@ -84,7 +86,13 @@ test("stairs work before power; elevator destinations are accepted only from the
     at(p,{floor,...lift});
     assert.equal(startTravel(game,p,"lift:999"),false);
     assert.equal(startTravel(game,p,"lift:"+target),false);
-    if(liftDoorOpen(game.hospital,0,floor)<.999999){assert(startTravel(game,p,true));advance(game,6);}
+    if(liftDoorOpen(game.hospital,0,floor)<.999999){
+      assert(startTravel(game,p,true));
+      // The longest physical trip spans three floors. Wait for its actual
+      // open-door event, but fail if it does not arrive within twelve seconds.
+      for(let i=0;i<480&&liftDoorOpen(game.hospital,0,floor)<.999999;i++)advance(game,.025);
+    }
+    assert.equal(liftDoorOpen(game.hospital,0,floor),1);
     for(let i=0;i<40;i++)step(game,{0:input({yaw:Math.PI,forward:1})},.025);
     assert.equal(hospitalTravel(game,p).kind,"lift");
     const position=[p.x,p.z];
@@ -228,7 +236,9 @@ test("ramp gates, automatic door collision, ward hide spots and CCTV operate on 
   use(game,hide,1);assert.equal(game.players[1].hidden,0);
   step(game,{0:input({use:true})},.025);assert.equal(p.hidden,0);
   assert.equal(p.hospitalHide.phase,"exit");advance(game,p.hospitalHide.duration+.025);
-  use(game,{...ramp,floor:F1});advance(game,5.8);assert.equal(p.floor,B);
+  use(game,{...ramp,floor:F1});assert(p.transit);
+  assert.equal(p.transit.duration,11.6/HUMAN_SCALE);
+  advance(game,Math.ceil(p.transit.remaining/.025)*.025);assert.equal(p.floor,B);
 });
 
 test("only an active Blackout can warp, never onto a survivor, to an invented code or during cooldown",()=>{

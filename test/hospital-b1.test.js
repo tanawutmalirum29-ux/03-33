@@ -1,4 +1,5 @@
 import test from "node:test";
+import {HUNTER_SCALE,HUMAN_SCALE} from "../src/movement-speeds.js";
 import assert from "node:assert/strict";
 import {newGame,step} from "../src/game.js";
 import {interact,actionAt} from "../src/story.js";
@@ -140,8 +141,9 @@ test("ramp journeys match the deck and both flat landings for humans and ghosts"
       assert.equal(hospitalTravel(g,p).kind,"locked");
       assert(!startTravel(g,p,true));
       g.installed=2;assert(startTravel(g,p,true));
-      assert.equal(p.transit.duration,5.8);
-      for(let i=0;i<232;i++){
+      const expected=11.6/(slot?HUNTER_SCALE:HUMAN_SCALE);
+      assert.equal(p.transit.duration,expected);
+      for(let i=0;i<Math.ceil(expected/.025);i++){
         step(g,{},.025);
         if(p.transit){
           const y=elevation(B)+Math.max(0,Math.min(28,p.z+14))/7;

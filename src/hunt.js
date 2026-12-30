@@ -40,7 +40,7 @@ export function hideWindow(game, p, number, door) {
   // time must not depend on an unrelated bot difficulty setting in that case.
   const speed = bot ? botSpeed(game) : BASE_SPEED;
   const budget = Math.ceil(length / speed + SEARCH_SECONDS + HIDE.escape);
-  const minimum=bot?({easy:19,normal:17,hard:15}[g.difficulty]??17):HIDE.minQuiet;
+  const minimum=bot?({easy:19,normal:17,hard:15,expert:15}[g.difficulty]??17):HIDE.minQuiet;
   const quiet=Math.min(HIDE.maxQuiet, Math.max(minimum, budget));
   if(searchStarted)g.search.exitUntil=quiet;
   return quiet;

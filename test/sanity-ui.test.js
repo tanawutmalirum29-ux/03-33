@@ -53,15 +53,22 @@ test('eight-slot roster keeps a meter per living teammate, updates in place and 
  }finally{globalThis.document=original;}
 });
 
-test('host meters update from real fear without a ghost perk, survive serialization and stay private from both hunters',async()=>{
+test('host meters update from real fear without a ghost perk, survive serialization and stay private from both hunters',async(t)=>{
  const {newGame,stateFor,step,removePlayer}=await import('../src/game.js');
  const {tickTeamSanity}=await import('../src/fear-awareness.js');
- for(const map of ['dorm','hospital']){
-  const g=newGame([0,1,8,9],{map,dormV2:map==='dorm',ghostSlot:8,secondGhost:{slot:9,type:'doll'}});
+ let random=2;
+ t.mock.method(Math,'random',()=>((random=(Math.imul(random,1664525)+1013904223)>>>0)/2**32));
+ for(const map of ['dorm','hospital'])for(const seed of [2,6]){
+  random=seed;const spawnRandom=Math.random;
+  const g=newGame([0,1,8,9],{map,dormV2:map==='dorm',ghostSlot:8,secondGhost:{slot:9,type:'doll'},spawnRandom});
   const a=g.players[0],b=g.players[1],h=g.ghost;
   // Adjacent unobstructed points; second human occupies another floor.
   Object.assign(h,{x:a.x,z:a.z,floor:a.floor,active:true,delay:0,stun:0,wakeRemaining:0});
-  b.floor=map==='hospital'?13:4;
+  // Randomized spawning may already put a on the roof. Use a genuinely
+  // different floor, rather than accidentally placing b beside the hunter.
+  const top=map==='hospital'?13:4;
+  b.floor=a.floor===top?top-1:top;
+  assert.notEqual(b.floor,a.floor);
   const start=stateFor(g,0);assert.equal(start.teamSanity[0],100);
   for(let i=0;i<10;i++)tickTeamSanity(g,.2);
   assert(g.teamSanity[0]<100);assert.equal(g.teamSanity[1],100);

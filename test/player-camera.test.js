@@ -41,3 +41,52 @@ test("third-person swept boom never leaves usable map, closed CCTV, stairs, ceil
  assert(cam.third&&cam.position.x>actor.x&&cam.position.z>actor.z&&sight(actor,cam.position));
  for(const override of [{hidden:301},{camera:0},{eliminated:true}])assert(!thirdPersonCamera(game,{...actor,...override},0,0).third);
 });
+
+test("third-person controls rotate movement vector independently of the camera and keep idle body yaw",async()=>{
+ const {movementControls,independentThirdPersonCamera,actorAimAngles,FREE_ORBIT}=await import("../src/player-camera.js");
+ const game=newGame([0,1],{ghostSlot:1});
+ const equal=(a,b)=>assert(Math.abs(a-b)<1e-8);
+ for(const actor of [game.players[0],game.ghost]){
+  Object.assign(actor,{x:0,z:-9,floor:3,yaw:actor.type?Math.PI:0,pitch:.2});
+  for(const mode of [3,FREE_ORBIT])for(const viewYaw of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+   const view={perspective:mode,yaw:viewYaw,pitch:-.4};
+   for(const axes of [{forward:1,right:0},{forward:0,right:1},{forward:-1,right:0},{forward:.3,right:-.4},{forward:1,right:1}]){
+    const m=movementControls(view,actor,axes,true);
+    assert.equal(m.right,0);const n=Math.max(1,Math.hypot(axes.forward,axes.right));
+    equal(-Math.sin(m.yaw)*m.forward,(-Math.sin(viewYaw)*axes.forward+Math.cos(viewYaw)*axes.right)/n);
+    equal(-Math.cos(m.yaw)*m.forward,(-Math.cos(viewYaw)*axes.forward-Math.sin(viewYaw)*axes.right)/n);
+   }
+   const idle=movementControls(view,actor,{forward:0,right:0},false);
+   assert.deepEqual({yaw:idle.yaw,pitch:idle.pitch},actorAimAngles(actor));
+   assert.equal(view.yaw,viewYaw);
+   const shoulder=thirdPersonCamera(game,actor,viewYaw,view.pitch),separate=independentThirdPersonCamera(game,actor,viewYaw,view.pitch);
+   assert.deepEqual(separate.position,shoulder.position);assert.deepEqual(separate.framing,shoulder.framing);
+   assert.deepEqual(separate.direction,playerAim(actor,actorAimAngles(actor).yaw,.2).direction);
+   const special=movementControls(view,actor,{forward:0,right:1},true,true);
+   assert.equal(special.yaw,viewYaw);assert.equal(special.right,1);
+  }
+ }
+});
+
+test("host receives camera-relative right/back movement with actual facing for both roles on both maps",async()=>{
+ const {movementControls}=await import("../src/player-camera.js");
+ const {step}=await import("../src/game.js");
+ const {clear}=await import("../src/floor.js");
+ for(const map of ["dorm","hospital"])for(const hunter of [false,true]){
+  const game=newGame([0,8],{map,dormV2:true,mapScope:"full",ghostSlot:8,spawnRandom:()=>.5});
+  const h=game.ghost,p=game.players[0],actor=hunter?h:p,other=hunter?p:h;
+  const at=map==="dorm"?{x:0,z:-8,floor:1}:{x:-6,z:0,floor:11};
+  Object.assign(actor,at,{yaw:hunter?Math.PI:0,pitch:0,shield:0,active:true,wakeRemaining:0,delay:0,skillLock:0});
+  Object.assign(other,{floor:at.floor+1,active:false,wakeRemaining:100});
+  assert(clear(at.x,at.z,at.floor,true,true,game)&&clear(at.x+.3,at.z,at.floor,true,true,game));
+  const id=hunter?8:0,view={perspective:3,yaw:0,pitch:.4};
+  const motion=movementControls(view,actor,{forward:0,right:1},true);
+  step(game,{[id]:{...motion,viewMode:3,viewYaw:view.yaw,viewPitch:view.pitch}},.025);
+  assert(actor.x>at.x&&Math.abs(actor.z-at.z)<1e-6,map+":"+hunter);
+  assert(Math.abs(Math.sin(actor.yaw-(hunter?Math.PI:0))+1)<1e-6);
+  const before={x:actor.x,z:actor.z,yaw:actor.yaw};view.yaw=Math.PI;
+  const idle=movementControls(view,actor,{forward:0,right:0},false);
+  step(game,{[id]:{...idle,viewMode:3,viewYaw:view.yaw,viewPitch:view.pitch}},.025);
+  assert.deepEqual({x:actor.x,z:actor.z,yaw:actor.yaw},before);
+ }
+});

@@ -1,4 +1,7 @@
-import {isCloaked} from "./ghost-powers.js";
+import {minorVaultTime,minorBreakTime} from "./minor-perks.js";
+import {windowSealed,sealCompletedWindow,tickWindowSeals} from "./window-seal.js";
+import {isCloaked,dashProtected} from "./ghost-powers.js";
+import {goldProtected} from "./ghost-perks.js";
 import {scoreSkillEpisode} from "./score-system.js";
 import {survivorLevel} from "./bot-level.js";
 import {chaseAt,DROP_SECONDS} from "./chase-plan.js";
@@ -6,6 +9,8 @@ import {releasePallet,tickPallets,landPallet,overlapsLane} from "./pallet.js";
 import {samePhotoDimension} from "./world-dimension.js";
 import {ROMAN_WALL as R,PALLET,palletContact,wallProjection} from "./roman-wall-geometry.js";
 import {clear,sight} from "./floor.js";
+import {HUMAN_WALK,BASE_SPEED} from "./movement-speeds.js";
+import {attackRules} from "./ghost-combat.js";
 import {onStair} from "./stairs.js";
 import {hunters} from "./hunters.js";
 import {cctvUnlocked} from "./power.js";
@@ -119,7 +124,7 @@ export function nearestVault(game,p,yaw=p?.yaw,wallId=null){
  if(!actorFree(p)||game.result)return null;
  const options=[];
  for(const w of [...chaseAt(game,p.floor).windows,...(game.romanWalls||[])]){
-  if(wallId!=null&&w.id!==wallId)continue;
+  if(wallId!=null&&w.id!==wallId||w.window&&windowSealed(game,w.id))continue;
   if(w.pallet&&!p.job)continue;
   const q=approach(game,p,w,yaw);if(!q)continue;
   const route=vaultRoute(game,p,w,q);if(route)options.push({wall:w,route,d:q.distance});
@@ -149,9 +154,118 @@ export function botPalletInput(game,p,g){
  if(crossing<0||crossing>a.length)return null;
  // Match the drop to visible motion. Less experienced survivors may
  // use the pallet early to block a route if they have room to escape.
- const time=level.lead*DROP_SECONDS;
- if(!palletContact(w,g.x+(g.motionX||0)*time,g.z+(g.motionZ||0)*time)&&(level.rank>=2||d<3.2))return null;
+ const time=level.rank>=2?DROP_SECONDS:level.lead*DROP_SECONDS;
+ const contact=palletContact(w,g.x+(g.motionX||0)*time,g.z+(g.motionZ||0)*time);
+ if(level.rank>=2&&(g.stunRest>0||goldProtected(g)||dashProtected(g)))return null;
+ if(!contact&&(level.rank>=2||d<3.2))return null;
+ if(level.rank>=2)chaseChoices.set(p,{id:w.id,dropping:true,until:game.team.time+1});
  return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
+}
+// Select a real escape lane rather than merely react when a random route
+// crosses a sill. The same actor input, collision and vault timing apply.
+const chaseChoices=new WeakMap();
+// Keep the operator clear of its own folding deck until the real host
+// finishes the animation; re-crossing the same pending board cancels it.
+export function botPalletExitInput(game,p,dt=.025){
+ const old=chaseChoices.get(p);
+ if(!old?.dropping)return null;
+ const state=game.pallets?.[old.id],w=chaseAt(game,p.floor).pallets.find(w=>w.id===old.id);
+ if(!w||!state?.remaining||!actorFree(p)){chaseChoices.delete(p);return null;}
+ const q=wallProjection(w,p.x,p.z);
+ const dir=q.side<0?-1:1;
+ const at=mapPoint(game,q.x+q.nx*dir*(w.landing+.8),q.z+q.nz*dir*(w.landing+.8),w.floor);
+ const d=Math.hypot(at.x-p.x,at.z-p.z),yaw=Math.atan2(p.x-at.x,p.z-at.z);
+ return d>.05&&Math.abs(q.side)<w.landing+.8&&clearPath(game,p,at)?
+   {yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*HUMAN_WALK)),right:0}:
+   {yaw:p.yaw,pitch:0,forward:0,right:0};
+}
+export function botChaseObstacleInput(game,p,g,dt=.025,recoveryOnly=false){
+ const level=survivorLevel(game);
+ const protectedTime=recoveryOnly?Math.max(p.shield||0,g?.stun||0):0;
+ // Only use the added opportunity when the visible hunter is stunned or
+ // the survivor's own shield truly covers the lane. Never assume a beam
+ // will keep holding after we move, and never bypass a vault hit.
+ if(!p.bot||level.rank<1||!actorFree(p)||!g?.active||g.delay||g.dash||g.shadowActive||g.shadowRush||
+    isCloaked(g)||p.floor!==g.floor||!samePhotoDimension(p,g)||!sight(p,g,game))return null;
+ if(recoveryOnly){if(level.rank<2||protectedTime<.6||g.frozen&&!g.stun&&!p.shield)return null;}
+ else if(p.shield||g.stun||g.frozen||g.attack&&g.attack.phase!=="recovery")return null;
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ const recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
+ // Lower levels notice obvious nearby openings; advanced bots plan ahead.
+ // A close pursuer is safe only when its visible attack recovery buys time.
+ if(gap(p,g)>(recoveryOnly?6.2:level.rank===3?7.5:level.rank===2?6:4.8)||gap(p,g)<(recoveryOnly?1.6:level.rank===3&&recovery>.7?2.4:3.4))return null;
+ if(level.rank===1&&recovery<.9)return null;
+ const old=chaseChoices.get(p);
+ const now=game.team.time;
+ const points=chaseAt(game,p.floor);
+ let best=null;
+ for(const w of [...points.windows.filter(w=>!windowSealed(game,w.id)),...(recoveryOnly?[]:points.pallets.filter(w=>!game.pallets?.[w.id]))]){
+  const q=wallProjection(w,p.x,p.z),h=wallProjection(w,g.x,g.z);
+  if(q.distance>(recoveryOnly?(level.rank===3?3.1:2.4):level.rank===3?2.4:level.rank===2?1.65:.75)||!sight(p,mapPoint(game,w.x,w.z,w.floor),game))continue;
+  // Pallet baiting is an advanced route choice, lower bots can still
+  // drop a nearby board through their ordinary visible pursuit logic.
+  if(w.pallet&&level.rank<3)continue;
+  const pair=lane(game,w,q.length/2);
+  if(!pair)continue;
+  const same=q.side*h.side>0;
+  const from=q.side>0?pair.a:pair.b,to=q.side>0?pair.b:pair.a;
+  const approachDist=gap(p,from);
+  // A previously selected stowed board can now separate us from pursuit.
+  if(w.pallet&&!same&&old?.id===w.id&&old.until>=now){
+   const yaw=Math.atan2(p.x-g.x,p.z-g.z);
+   const cross=q.t+(h.t-q.t)*q.side/(q.side-h.side);
+   if(cross>=0&&cross<=q.length&&readyPallet(game,p,yaw)?.id===w.id&&gap(p,g)>3.4){
+    // A visibly approaching hunter can reach the board after the real
+    // 450 ms animation. Wait briefly for that contact instead of wasting
+    // the stun; retreat or block immediately when waiting would be unsafe.
+    const closing=-(h.side)*(g.motionX*h.nx+g.motionZ*h.nz)>0;
+    const imminentlyHits=palletContact(w,g.x+(g.motionX||0)*DROP_SECONDS,g.z+(g.motionZ||0)*DROP_SECONDS);
+    const safeWait=gap(p,g)>attackRules(g).reach+1.5&&closing&&!imminentlyHits&&
+      Math.abs(h.side)<4.2&&!goldProtected(g)&&!g.stunRest&&!dashProtected(g);
+    if(safeWait&&now<(old.waitUntil??now+.35)){
+     chaseChoices.set(p,{...old,waitUntil:old.waitUntil??now+.35,until:now+.5});
+     return {yaw,pitch:0,forward:0,right:0};
+    }
+    chaseChoices.set(p,{id:w.id,dropping:true,until:now+1});
+    return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
+   }
+   if(gap(p,from)>.06&&clearPath(game,p,from)){
+    const yaw=Math.atan2(p.x-from.x,p.z-from.z);
+    return {yaw,pitch:0,forward:Math.min(1,gap(p,from)/(dt*HUMAN_WALK)),right:0,routeGoal:from};
+   }
+  }
+  if(!same||approachDist>(recoveryOnly?2.8:2.4)||!clearPath(game,p,from))continue;
+  // Worst-case straight-line arrival gives the hunter the benefit of
+  // perfect pursuit. No vault if the actual lead cannot cover the crossing.
+  const crossTime=w.pallet?gap(from,to)/HUMAN_WALK:minorVaultTime(p,w,R.humanVault);
+  const r=attackRules(g),recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
+  const arrival=recovery+Math.max(0,gap(g,from)-r.reach)/(BASE_SPEED*1.3)+r.windup;
+  const needed=approachDist/HUMAN_WALK+crossTime;
+  if(recoveryOnly&&protectedTime<needed+.2)continue;
+  const margin=Math.max(arrival,protectedTime)-needed;
+  if(margin<(level.rank===3?.18:level.rank===2?.55:.85)||gap(g,to)<gap(p,g)-.25)continue;
+  if(w.pallet){
+   const b=wallProjection(w,to.x,to.z);
+   const cross=b.t+(h.t-b.t)*b.side/(b.side-h.side);
+   if(cross<.08||cross>q.length-.08||!clearPath(game,from,to))continue;
+  }
+  // Only public, currently visible second-hunter positions can veto a lane.
+  if(hunters(game).some(h2=>h2!==g&&h2.active&&!h2.delay&&!h2.stun&&!h2.frozen&&!isCloaked(h2)&&samePhotoDimension(p,h2)&&h2.floor===p.floor&&gap(p,h2)<7.5&&sight(p,h2,game)&&gap(to,h2)<3.5))continue;
+  const value=margin-approachDist*.12+(old?.id===w.id&&old.until>=now ? .08 : 0);
+  if(!best||value>best.value)best={w,from,to,approachDist,value};
+ }
+ if(!best)return null;
+ const {w,from,to,approachDist}=best;
+ chaseChoices.set(p,{id:w.id,until:now+1.6});
+ const toward=w.pallet?to:approachDist>.22?from:to;
+ const yaw=Math.atan2(p.x-toward.x,p.z-toward.z);
+ if(!w.pallet&&nearestVault(game,p,yaw,w.id)&&approachDist<=.35)
+  return {yaw,pitch:0,forward:0,right:0,use:"vault:"+w.id};
+ // Stowed boards are traversable. Move via the centre line if needed.
+ const goal=w.pallet&&approachDist>.22&&!clearPath(game,p,to)?from:toward;
+ const distance=gap(p,goal);
+ if(distance<.03)return null;
+ return {yaw:Math.atan2(p.x-goal.x,p.z-goal.z),pitch:0,forward:Math.min(1,distance/Math.max(.001,dt*HUMAN_WALK)),right:0,routeGoal:to};
 }
 export function dropPallet(game,p,id,yaw=p?.yaw){
  const w=readyPallet(game,p,yaw);
@@ -165,11 +279,16 @@ export function romanVaultAction(game,p,yaw=p?.yaw){
     text:w.window?"ปีนช่อง "+w.code:w.pallet?"ปีนข้ามไม้ "+w.code:"ข้ามกำแพง"};
  }
  const w=readyPallet(game,p,yaw);
- return w?{kind:"pallet",id:w.id,verb:"พับไม้",text:"พับไม้ "+w.code}:null;
+ if(w)return {kind:"pallet",id:w.id,verb:"พับไม้",text:"พับไม้ "+w.code};
+ if(actorFree(p)){
+  const sealed=chaseAt(game,p.floor).windows.find(w=>windowSealed(game,w.id)&&approach(game,p,w,yaw));
+  if(sealed)return {kind:"locked",id:sealed.id,verb:"ปิดช่อง",text:"ช่อง "+sealed.code+" ถูกผนึกอีก "+Math.ceil(game.windowSeals[sealed.id].remaining)+" วิ"};
+ }
+ return null;
 }
 export function beginVault(game,p,wallId,yaw=p?.yaw){
  const v=nearestVault(game,p,yaw,wallId);if(!v)return false;
- const {to}=v.route,duration=p.job?R.humanVault:R.hunterVault;
+ const {to}=v.route,duration=minorVaultTime(p,v.wall,p.job?R.humanVault:R.hunterVault);
  const q=wallProjection(v.wall,p.x,p.z),start=Math.abs(q.side);
  const crest=start/(start+(v.wall.landing??R.landing));
  const facing=p.job?Math.atan2(p.x-to.x,p.z-to.z):Math.atan2(to.x-p.x,to.z-p.z);
@@ -205,7 +324,7 @@ export function tickVault(game,p,dt){
   return true;
  }
  Object.assign(p,{x,z,floor:v.floor,yaw:v.yaw,motion:0,motionX:0,motionZ:0,running:false,crouch:false});
- v.remaining=next;if(next<=EPS){if(!p.job){const wall=(game.romanWalls||[]).find(w=>w.id===v.wallId),owner=wall&&wallOwners.get(wall);if(owner)scoreSkillEpisode(game,owner,"wall:"+v.wallId+":"+Number(!!p.secondary));}delete p.vault;}return true;
+ v.remaining=next;if(next<=EPS){if(!p.job){const wall=(game.romanWalls||[]).find(w=>w.id===v.wallId),owner=wall&&wallOwners.get(wall);if(owner)scoreSkillEpisode(game,owner,"wall:"+v.wallId+":"+Number(!!p.secondary));sealCompletedWindow(game,p,v.wallId);}delete p.vault;}return true;
 }
 export function botVault(game,p,input){
  if(!input||Math.hypot(input.forward||0,input.right||0)<.15)return false;
@@ -223,9 +342,18 @@ export function botVault(game,p,input){
  if(!v||v.d>(v.wall.pallet?PALLET.depth/2+R.body+.12:.65))return false;
  // A routed exhibition bot may pass close to a sill while lining up
  // with a grid point. Vault only if the landing advances its real goal.
- if(v.wall.window&&input.routeGoal){
-   const goal=input.routeGoal,to=v.route.to;
-   if(goal.floor!==p.floor||Math.hypot(to.x-goal.x,to.z-goal.z)+.4>=Math.hypot(p.x-goal.x,p.z-goal.z))return false;
+ if(input.routeGoal){
+   const goal=input.routeGoal,to=v.route.to,step=input.routeStep;
+   const here=wallProjection(v.wall,p.x,p.z),next=step&&step.floor===p.floor?wallProjection(v.wall,step.x,step.z):null;
+   // A grid turn on the current side of a dropped pallet is not intent
+   // to cross it. Prevent repeated auto-vaulting back and forth near a grid
+   // point. Explicit chase/vault actions and human input remain unchanged.
+   if(next&&Math.abs(next.side)>.08&&here.side*next.side>0)return false;
+   if(v.wall.window&&goal.floor!==p.floor)return false;
+   // When there is no actual waypoint proving a crossing, the landing
+   // must advance the same-floor destination, not send the bot backwards.
+   if(goal.floor===p.floor&&(!next||Math.abs(next.side)<=.08||here.side*next.side>=0)&&
+      Math.hypot(to.x-goal.x,to.z-goal.z)+.4>=Math.hypot(p.x-goal.x,p.z-goal.z))return false;
  }
  // Passing a jamb on a diagonal is not a request to cross it.
  if(v.wall.window&&Math.abs(v.wall.axis==="x"?dz:dx)<.76*Math.hypot(dx,dz))return false;
@@ -239,7 +367,8 @@ export function beginRomanBreak(game,g,id){
  const w=nearestBreak(game,g);if(!w||w.id!==id||atTime(game,w)>EPS)return false;
  if(hunters(game).some(h=>h!==g&&samePhotoDimension(g,h)&&h.breakWall?.id===id))return false;
  const q=wallProjection(w,g.x,g.z);
- g.breakWall={id,remaining:R.breakTime,duration:R.breakTime,yaw:g.yaw,
+ const duration=minorBreakTime(g,R.breakTime);
+ g.breakWall={id,remaining:duration,duration,yaw:g.yaw,
   bearing:Math.atan2(q.x-g.x,q.z-g.z),reach:q.distance};
  g.motion=0;return true;
 }
@@ -260,6 +389,7 @@ export function settlePallets(game,due){
  if(due)for(const id of due)landPallet(game,id,clearPath);
 }
 export function tickRomanWalls(game,dt,defer=false){
+ tickWindowSeals(game,dt);
  const due=tickPallets(game,dt);
  if(!defer)settlePallets(game,due);
  if(game.romanWalls?.length)game.romanClock=(game.romanClock||0)+dt;

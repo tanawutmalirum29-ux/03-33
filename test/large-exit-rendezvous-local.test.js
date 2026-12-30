@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createBotArena} from "../src/bot-arena.js";
+import {largeEscapeRendezvous} from "../src/hospital-bot.js";
+import {hospitalEscapePlans} from "../src/hospital.js";
+import {completeCaseFixture} from "./hospital-case-fixture.js";
+import {hospitalClear} from "../src/hospital-plan.js";
+test("fragile expert waits near teammate's real opening instead of starting another",()=>{
+ const g=createBotArena({map:"hospital",mapScope:"large",survivorCount:6,hunterCount:2,survivorsLevel:"expert",hunters:[{role:"blackout"},{role:"shadow"}]});
+ const p=g.players[0];completeCaseFixture(g.hospital);
+ const plans=hospitalEscapePlans(g.hospital);
+ for(const [i,q] of plans.entries())g.hospital.routeProgress[i]=q.prep.length;
+ const goal=plans[0].exit,gate=plans[1].exit;
+ Object.assign(p,{x:6.41,z:34.87,floor:10,lives:1,selfRevives:2,work:null,questPose:null,exitPose:null,rescuing:null,firstAidPose:null,transit:null});
+ g.ghost.active=g.partner.active=false;
+ assert.equal(largeEscapeRendezvous(g,p,goal),goal);
+ g.exitOpenings[1]={owner:1,elapsed:12,open:false,point:gate};
+ const q=largeEscapeRendezvous(g,p,goal);assert.equal(q.rendezvousRoute,1);assert(hospitalClear(q.x,q.z,q.floor,g));
+ p.selfRevives=1;assert.equal(largeEscapeRendezvous(g,p,goal),goal);p.selfRevives=2;
+ g.exitOpenings[0]={owner:0,elapsed:2,open:false,point:goal};
+ assert.equal(largeEscapeRendezvous(g,p,goal),goal);
+ delete g.exitOpenings[0];g.exitOpenings[1].open=true;
+ assert.equal(largeEscapeRendezvous(g,p,goal),goal);
+});

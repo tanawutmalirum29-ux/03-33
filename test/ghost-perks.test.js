@@ -21,7 +21,7 @@ function world(perk,type="warden"){
 }
 const tick=(game,dt,ghost={},human={})=>step(game,{2:{...idle,...ghost},0:{...idle,yaw:0,...human}},dt);
 test("lobby validates exactly one choice, owner only; hides from survivors, resets on new role",()=>{
- assert.equal(Object.keys(PERKS).length,12);
+ assert.equal(Object.keys(PERKS).length,13);
  const room=createRoom();syncMembers(room,[1,2]);chooseRole(room,2,"ghost");
  assert(!chooseGhostPerk(room,0,"golden"));
  assert(chooseGhostPerk(room,2,"golden"));
@@ -134,5 +134,21 @@ test("Lightborn shortens actual continuous flashlight stop but not charge or res
   for(let i=0;i<Math.round(seconds*100)-1;i++)tickBeamStop(game,.01,()=>true);
   assert(g.frozen);tickBeamStop(game,.01,()=>true);
   assert(!g.frozen);assert.equal(g.beamRest,LIGHT_RESIST_SECONDS);
+ }
+});
+
+test("reactive Golden responds to visible lamp, never reads enemy battery or quota",async()=>{
+ const {botWantsVisibleGolden}=await import("../src/bot-pursuit.js"),{createBotArena}=await import("../src/bot-arena.js");
+ for(const map of ["dorm","hospital"]){
+  const game=createBotArena({map,mapScope:"full",survivorCount:1,hunterCount:1,huntersLevel:"expert",survivorsLevel:"hard",hunters:[{role:"warden",perk:"golden"}]},()=>.5);
+  const h=game.ghost,p=game.players[0],floor=map==="dorm"?1:11,[x,z]=map==="dorm"?[-5,-19]:[-6,0];
+  Object.assign(h,{x,z,floor,active:true,skillLock:0,delay:0,stun:0,stunRest:0});
+  Object.assign(p,{x:x+4.8,z,floor,light:false,yaw:Math.PI/2,hidden:0});
+  for(const key of ["items","lightStunsLeft","lightStunsTotal","lightEpoch"])Object.defineProperty(p,key,{get(){throw Error("private "+key)},configurable:true});
+  const team=[["0",p]];
+  assert.equal(botWantsVisibleGolden(game,h,team),false,map);
+  p.light=true;assert(botWantsVisibleGolden(game,h,team),map);
+  p.hidden=1;assert.equal(botWantsVisibleGolden(game,h,team),false);
+  p.hidden=0;p.worldId=7;assert.equal(botWantsVisibleGolden(game,h,team),false);
  }
 });

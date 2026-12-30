@@ -1,3 +1,4 @@
+import {osmanPublicStatus} from "./osman-world.js";
 import {createPlayerRoster} from "./team-ui.js";
 import {photoDimension} from "./world-dimension.js";
 import {ROLE_PORTRAITS} from "./role-portrait-assets.js";
@@ -70,7 +71,7 @@ export function arenaHUD(arena,$,clock,pause,leave){
     update(paused){
       const t=arena.waiting?null:arena.current,p=t?.actor,g=arena.game;
       // Always show the live vitals, including while Osman has a photo open.
-      renderRoster(g,t?.slot??-1,false,performance.now(),null);
+      renderRoster(g,t?.slot??-1,false,performance.now(),osmanPublicStatus(g,null));
       set($("arenaTime"),clock(Math.ceil(g.seconds)));
       set($("arenaProgress"),arena.progress);
       set($("arenaCamera"),"กล้อง "+arena.perspective);
@@ -79,7 +80,7 @@ export function arenaHUD(arena,$,clock,pause,leave){
       if(p){
         const floor=g.hospital?hospitalLevel(p.floor):dormLevel(p.floor);
         const role=skillOf(p),perk=(p.type?PERKS:HUMAN_PERKS)[p.perk];
-        set($("arenaIdentity"),(arena.index+1)+" · "+role.name+" · "+(p.type?"ผี":"คน")+" "+arena.level.name+" · "+floor+" · ♥ "+(p.hearts??p.lives));
+        set($("arenaIdentity"),(arena.index+1)+" · "+role.name+" · "+(p.type?"ผี":"คน")+" "+arena.level.name+" · "+floor+" · ♥ "+(p.hearts??p.lives)+(photoDimension(p)?" · โลกภาพถ่าย":""));
         set($("arenaSkill"),role.skill+(p.recharge>0?" "+Math.ceil(p.recharge)+" วิ":"")+" / "+perk.name);
       }else{
         set($("arenaIdentity"),"กล้องโลกจริง");
@@ -92,7 +93,7 @@ export function arenaHUD(arena,$,clock,pause,leave){
         if(button.disabled!==disabled)button.disabled=disabled;
         if(lastTrack!==t)button.setAttribute("aria-pressed",String(!!t&&i===arena.index));
         button.classList.toggle("down",!!actor.downed||actor.hearts===0);
-        set(button.lastChild,actor.escaped?"หนีแล้ว":actor.eliminated?"หมดชีวิต":photoDimension(actor)?"อยู่ในรูป":actor.hearts===0?"รอเกิด":skillOf(actor).name);
+        set(button.lastChild,actor.escaped?"หนีแล้ว":actor.eliminated?"หมดชีวิต":photoDimension(actor)?actor.type==="osman"?"ออสมัน · โลกภาพ":"อยู่ในรูป":actor.hearts===0?"รอเกิด":skillOf(actor).name);
       });
       caps.forEach((cap,i)=>{
         if(lastTrack!==t)cap.hidden=!p||(p.type?keys[i]==="X"||keys[i]==="F"&&p.type!=="shadow":["Space","B"].includes(keys[i]));

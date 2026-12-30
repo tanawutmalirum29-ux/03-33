@@ -1,0 +1,16 @@
+{"map":"dorm","role":"blackout","level":"expert","k":0,"seed":72181,"opponent":"medic","trigger":true,"success":true,"castAt":0.025,"successAt":0.85,"firstHit":0.85,"score":{"heartsHit":1,"skill":1}}
+{"map":"dorm","role":"blackout","level":"expert","k":1,"seed":72182,"opponent":"runner","trigger":true,"success":true,"castAt":0.025,"successAt":1.1,"firstHit":1.1,"score":{"heartsHit":1,"skill":1}}
+{"map":"dorm","role":"blackout","level":"expert","k":2,"seed":72183,"opponent":"blind","trigger":true,"success":true,"castAt":0.025,"successAt":0.925,"firstHit":0.925,"score":{"heartsHit":1,"skill":1}}
+{"map":"dorm","role":"blackout","level":"expert","k":3,"seed":72184,"opponent":"electrician","trigger":true,"success":true,"castAt":0.025,"successAt":0.975,"firstHit":0.975,"score":{"heartsHit":1,"skill":1}}
+{"map":"dorm","role":"blackout","level":"hard","k":0,"seed":72181,"opponent":"medic","trigger":true,"success":true,"castAt":0.025,"successAt":1.075,"firstHit":1.075,"score":{"heartsHit":1,"skill":1}}
+{"map":"dorm","role":"blackout","level":"hard","k":1,"seed":72182,"opponent":"runner","trigger":true,"success":false,"castAt":0.025,"score":{"chaseSeconds":2}}
+{"map":"dorm","role":"blackout","level":"hard","k":2,"seed":72183,"opponent":"blind","trigger":true,"success":true,"castAt":0.025,"successAt":3.925,"firstHit":3.925,"score":{"chaseSeconds":2.25,"heartsHit":1,"skill":1}}
+{"map":"dorm","role":"blackout","level":"hard","k":3,"seed":72184,"opponent":"electrician","trigger":true,"success":false,"castAt":0.025,"score":{"chaseSeconds":2.5}}
+{"map":"hospital","role":"blackout","level":"expert","k":0,"seed":72681,"opponent":"medic","trigger":true,"success":true,"castAt":0.025,"successAt":0.375,"firstHit":0.375,"score":{"heartsHit":1,"skill":1}}
+{"map":"hospital","role":"blackout","level":"expert","k":1,"seed":72682,"opponent":"runner","trigger":true,"success":true,"castAt":0.025,"successAt":0.65,"firstHit":0.65,"score":{"heartsHit":1,"skill":1}}
+{"map":"hospital","role":"blackout","level":"expert","k":2,"seed":72683,"opponent":"blind","trigger":true,"success":true,"castAt":0.025,"successAt":2.2,"firstHit":2.2,"score":{"chaseSeconds":1,"heartsHit":1,"skill":1}}
+{"map":"hospital","role":"blackout","level":"expert","k":3,"seed":72684,"opponent":"electrician","trigger":true,"success":true,"castAt":0.025,"successAt":3.425,"firstHit":3.425,"score":{"chaseSeconds":2.25,"heartsHit":1,"skill":1}}
+{"map":"hospital","role":"blackout","level":"hard","k":0,"seed":72681,"opponent":"medic","trigger":true,"success":true,"castAt":0.025,"successAt":0.375,"firstHit":0.375,"score":{"heartsHit":1,"skill":1}}
+{"map":"hospital","role":"blackout","level":"hard","k":1,"seed":72682,"opponent":"runner","trigger":true,"success":true,"castAt":0.025,"successAt":0.65,"firstHit":0.65,"score":{"heartsHit":1,"skill":1}}
+{"map":"hospital","role":"blackout","level":"hard","k":2,"seed":72683,"opponent":"blind","trigger":true,"success":true,"castAt":0.025,"successAt":2.225,"firstHit":2.225,"score":{"chaseSeconds":1,"heartsHit":1,"skill":1}}
+{"map":"hospital","role":"blackout","level":"hard","k":3,"seed":72684,"opponent":"electrician","trigger":true,"success":true,"castAt":0.025,"successAt":3.425,"firstHit":3.425,"score":{"chaseSeconds":2.25,"heartsHit":1,"skill":1}}

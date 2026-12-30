@@ -1,0 +1,16 @@
+{"map":"dorm","role":"journalist","level":"expert","k":0,"seed":72091,"opponent":"warden","trigger":true,"success":false,"castAt":0.025,"firstHit":0.875,"score":{}}
+{"map":"dorm","role":"journalist","level":"expert","k":1,"seed":72092,"opponent":"doll","trigger":true,"success":true,"castAt":0.025,"successAt":3.5,"score":{"delaySeconds":2.25,"skill":1}}
+{"map":"dorm","role":"journalist","level":"expert","k":2,"seed":72093,"opponent":"blackout","trigger":true,"success":false,"castAt":0.025,"score":{}}
+{"map":"dorm","role":"journalist","level":"expert","k":3,"seed":72094,"opponent":"shadow","trigger":true,"success":false,"castAt":0.025,"score":{}}
+{"map":"dorm","role":"journalist","level":"hard","k":0,"seed":72091,"opponent":"warden","trigger":true,"success":false,"castAt":0.025,"firstHit":0.875,"score":{}}
+{"map":"dorm","role":"journalist","level":"hard","k":1,"seed":72092,"opponent":"doll","trigger":true,"success":false,"castAt":0.025,"score":{"delaySeconds":3.5}}
+{"map":"dorm","role":"journalist","level":"hard","k":2,"seed":72093,"opponent":"blackout","trigger":true,"success":false,"castAt":0.025,"score":{"delaySeconds":1.5}}
+{"map":"dorm","role":"journalist","level":"hard","k":3,"seed":72094,"opponent":"shadow","trigger":true,"success":false,"castAt":0.025,"score":{"delaySeconds":2}}
+{"map":"hospital","role":"journalist","level":"expert","k":0,"seed":72591,"opponent":"warden","trigger":true,"success":true,"castAt":0.025,"successAt":4.95,"score":{"skill":1}}
+{"map":"hospital","role":"journalist","level":"expert","k":1,"seed":72592,"opponent":"doll","trigger":true,"success":false,"castAt":0.025,"firstHit":3.35,"score":{"delaySeconds":2}}
+{"map":"hospital","role":"journalist","level":"expert","k":2,"seed":72593,"opponent":"blackout","trigger":true,"success":false,"castAt":0.025,"firstHit":5.925,"score":{}}
+{"map":"hospital","role":"journalist","level":"expert","k":3,"seed":72594,"opponent":"shadow","trigger":true,"success":false,"castAt":0.025,"score":{}}
+{"map":"hospital","role":"journalist","level":"hard","k":0,"seed":72591,"opponent":"warden","trigger":true,"success":false,"castAt":0.025,"firstHit":4.925,"score":{"delaySeconds":0.25}}
+{"map":"hospital","role":"journalist","level":"hard","k":1,"seed":72592,"opponent":"doll","trigger":true,"success":false,"castAt":0.025,"firstHit":5.55,"score":{"delaySeconds":4}}
+{"map":"hospital","role":"journalist","level":"hard","k":2,"seed":72593,"opponent":"blackout","trigger":true,"success":false,"castAt":0.025,"firstHit":2.35,"score":{}}
+{"map":"hospital","role":"journalist","level":"hard","k":3,"seed":72594,"opponent":"shadow","trigger":true,"success":false,"castAt":0.025,"firstHit":5.55,"score":{"delaySeconds":2}}

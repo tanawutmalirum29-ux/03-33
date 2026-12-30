@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OSMAN,initOsmanWorld,osmanState,beginOsmanCapture,advanceOsmanWorld,osmanBoundary,crossOsmanPortal,echoEntries,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,closeOsmanWorld,osmanRecovering,samePhotoDimension,nearestPhotoReturn,osmanReturnSkill} from '../src/osman-world.js';
+import {OSMAN,initOsmanWorld,osmanState,beginOsmanCapture,advanceOsmanWorld,osmanBoundary,crossOsmanPortal,echoEntries,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,closeOsmanWorld,osmanRecovering,samePhotoDimension,nearestPhotoReturn,osmanReturnSkill,osmanBotGoal} from '../src/osman-world.js';
 const cam={id:'classic-3-a',floor:3,x:0,z:-5,yaw:0};
 const player=(extra={})=>({job:'runner',floor:3,x:0,z:-3.7,lives:2,hits:0,items:[{id:3,type:'light'}],...extra});
 function fixture(){
@@ -50,11 +50,11 @@ test('fallen image has no real effect until expiry; only one nonfatal heart at m
  for(const lives of [1,2]){
   const {game,id}=echoFixture(lives);let charges=0,notices=[];
   const hooks={legal:()=>true,valid:()=>true,damage:(p,n)=>{p.lives-=n;charges++},notify:(_p,what)=>notices.push(what)};
-  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);
-  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);
+  assert.equal(osmanState(game).world.echoes.get('1').hearts,lives);
+  for(let i=0;i<lives;i++)assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);
   assert.equal(game.players['1'].lives,lives);assert.equal(charges,0);
   assert.equal(osmanState(game).world.echoes.get('1').downed,true);
-  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),false);assert.deepEqual(notices,['echo-hit','echo-down']);
+  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),false);assert.deepEqual(notices,lives===2?['echo-hit','echo-down']:['echo-down']);
   advanceOsmanWorld(game,60,hooks);
   assert.equal(game.players['1'].lives,1);assert.equal(charges,lives-1);
   advanceOsmanWorld(game,10,hooks);assert.equal(charges,lives-1);
@@ -71,7 +71,7 @@ test('own fallen echo can be revived after three uninterrupted seconds; revived 
  p.x+=10;assert.equal(protectOsmanEcho(game,'1',2,true,options),false);p.x=e.x;
  assert.equal(protectOsmanEcho(game,'1',2.99,true,options),false);
  assert.equal(protectOsmanEcho(game,'1',.01,true,options),true);
- assert.equal(osmanState(game).world.echoes.get('1').downed,false);assert.equal(p.lives,2);
+ assert.equal(osmanState(game).world.echoes.get('1').downed,false);assert.equal(osmanState(game).world.echoes.get('1').hearts,1);assert.equal(p.lives,2);
  advanceOsmanWorld(game,60,options);assert.equal(p.lives,2);
 });
 test('Osman returns to the real world at his current position using skill, without closing the photo world',()=>{
@@ -99,4 +99,87 @@ test('single frozen photo captures exact current position and pose at completed 
  p.x=80;p.animation.remaining=.01;advanceOsmanWorld(game,12.25);
  const still=echoEntries(game,game.ghost)[0][1];assert.equal(still.x,atShutter.x);assert.equal(still.animation.remaining,.25);
  assert.equal('history' in osmanState(game),false);assert.equal('track' in w.echoes.get('1'),false);
+});
+
+
+test("Osman bot cannot route to an unobserved echo from private snapshot coordinates",()=>{
+ const game=fixture(),w=open(game),h=game.ghost;
+ assert(cross(game,h));
+ const echo=echoEntries(game,h)[0][1];
+ assert.equal(osmanBotGoal(game,h,[]),null); // hidden from current observation
+ // Actual public roster indicates all echoes down, not a secret location.
+ w.echoes.get("1").downed=true;
+ assert(osmanBotGoal(game,h,[])?.portal);
+});
+
+test("expert Osman prioritises a visible injured real survivor and avoids an expiring photograph trip",()=>{
+ const game=fixture(),w=open(game),h=game.ghost;h.difficulty="expert";
+ const p=game.players["1"];Object.assign(p,{x:0,z:-1.6,lives:1});
+ assert(osmanBotGoal(game,h,[])?.portal,"no observed player does not reveal their location");
+ assert.equal(osmanBotGoal(game,h,[p]),null,"visible vulnerable real survivor takes priority");
+ p.lives=2;assert(osmanBotGoal(game,h,[p])?.portal);
+ advanceOsmanWorld(game,52);
+ assert.equal(osmanBotGoal(game,h,[]),null);
+});
+
+test("expert Standard Osman abandons only a fruitless observed search, not hidden echo coordinates",()=>{
+ const game=fixture(),w=open(game),h=game.ghost;h.difficulty="expert";
+ assert(cross(game,h));game.hospital={profileId:"standard"};
+ assert.equal(osmanBotGoal(game,h,[]),null);
+ advanceOsmanWorld(game,10);h.trail={ttl:1};
+ assert.equal(osmanBotGoal(game,h,[]),null);
+ h.trail=null;advanceOsmanWorld(game,13);
+ assert.equal(osmanBotGoal(game,h,[]),null,"a recent legitimate trail renews the search");
+ advanceOsmanWorld(game,1.1);
+ assert(osmanBotGoal(game,h,[])?.portal);
+ assert.equal(w.botStopSearch,true);
+ // Only the already-existing return action may switch worlds.
+ assert.equal(h.worldId,w.id);
+ assert(osmanReturnSkill(game,h,{valid:()=>true}));
+ assert.equal(h.worldId,0);assert.equal(osmanBotGoal(game,h,[]),null,"do not immediately re-enter a fruitless photo");
+});
+
+
+test("shutter preserves an already downed survivor's heart and bleed clock; no phantom hit or penalty",()=>{
+ const game=fixture(),p=game.players["1"];
+ p.lives=1;p.downed={remaining:17,progress:2,helper:null};
+ const world=open(game),e=world.echoes.get("1");
+ assert.equal(e.hearts,1);assert(e.downed);assert.equal(e.downRemaining,17);
+ assert(cross(game,game.ghost));
+ const [id,copy]=echoEntries(game,game.ghost)[0];
+ assert(copy.downed);assert.equal(copy.echoHearts,1);assert.equal(copy.downRemaining,17);
+ assert.equal(hitOsmanEcho(game,game.ghost,id,{legal:()=>true}),false);
+ advanceOsmanWorld(game,20);
+ assert.equal(osmanPublicStatus(game,game.ghost).roster["1"].photo.downRemaining,17);
+ assert.equal(osmanPublicStatus(game,game.ghost).pendingEchoes,0);
+ // Even if real-world teammates have since helped and healed the actor,
+ // the captured fall was never an attack by Osman.
+ p.downed=null;p.lives=2;
+ advanceOsmanWorld(game,40,{valid:()=>true,damage:()=>assert.fail("phantom photo penalty")});
+ assert.equal(p.lives,2);
+});
+test("healing the real player later does not change the shutter's heart or down state",()=>{
+ const game=fixture(),p=game.players["1"];
+ p.lives=1;const world=open(game);
+ p.lives=2;
+ assert.equal(world.echoes.get("1").hearts,1);
+ assert(cross(game,game.ghost));
+ const photo=osmanPublicStatus(game,game.ghost).roster["1"];
+ assert.equal(photo.lives,2);assert.equal(photo.photo.hearts,1);
+});
+
+test("hard Standard 4v1 Osman leaves a fruitless photo later than Expert using only legal return",()=>{
+ for(const [difficulty,count,expected] of [["normal",4,false],["hard",1,false],["hard",4,true]]){
+  const game=fixture(),w=open(game),h=game.ghost;h.difficulty=difficulty;
+  assert(cross(game,h));game.hospital={profileId:"standard"};
+  // This isolated fixture only varies public initial roster size.
+  if(count===4)for(const id of ["2","3","4"])game.players[id]={...game.players["1"],name:id};
+  assert.equal(osmanBotGoal(game,h,[]),null);
+  advanceOsmanWorld(game,18.9);assert.equal(osmanBotGoal(game,h,[]),null);
+  advanceOsmanWorld(game,.2);
+  if(!expected){assert.equal(osmanBotGoal(game,h,[]),null);continue;}
+  assert(osmanBotGoal(game,h,[])?.portal);
+  assert.equal(h.worldId,w.id);assert(osmanReturnSkill(game,h,{valid:()=>true}));
+  assert.equal(osmanBotGoal(game,h,[]),null);
+ }
 });

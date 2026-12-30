@@ -1,0 +1,10 @@
+# คอขวดการคำนวณ Hospital — เริ่มตรวจประสิทธิภาพโดยไม่เปลี่ยนเกม
+แยก diagnostic source105 ของ Full 8v2 Hospital seed1415, Expert hunters, 180 วินาทีแรกด้วย host tick ปกติ, งาน9, wall clock77.09s ในสภาพมีงานอื่นรัน. Node CPU profile top self samples: unobstructed13.01%, mapSight5.65%, hospitalPassable5.43%, blockedByDevice3.24%, distance3.13%; รวมงานเช็กเรขาคณิตหลายครั้งต่อ tick. ไม่ใช่ตัวเลข FPS บนมือถือ.
+
+candidate110 3e213b6f08b740106d779181c594d8236ee0d7e3 tree b2ea625259158080df7ca41b5316166b43e91065 ทดลองใช้ bucket เรขาคณิตคงที่ 8m ที่มีขอบเผื่อ 0.5m อยู่แล้วในการตัดกลุ่มผนังนอก AABB ของ ray (body radius .23m); เก็บ cache ไม่เกิน 128 rectangle ต่อผัง; ray ยาวกลับไปใช้เดิม. ไม่เปลี่ยน narrow phase, ประตูเคลื่อนที่, การเดินหรือข้อมูลการรับรู้. เทสต์เทียบ full geometry 800 คู่ต่อชั้นทุก scope ทั้ง vision/physical และขอบกริดผ่าน (16,000 rays ใน 10 ชั้นตาม scope), รวม focused 18/18. ยังไม่รับจนกว่าตรวจ hash สถานะเกมจริงและ replay full จบตรงเดิม รวมเวลา CPU. 
+
+## ผลยืนยัน candidate110 (08:52 ICT)
+- Full 8v2 180s ครบทั้งสอง arms สองครั้ง. CPU รวม user+system 67.32→46.66s (-30.68%), ครั้งที่สอง 49.35→42.42s (-14.04%); wall 64.45→41.43s และ43.36→36.70s. มีเกมอื่นรันร่วมจึงใช้ช่วงผลสองครั้ง ไม่อ้าง FPS หรือความเร็วตายตัว.
+- hash JSON ดิบต่างเพราะ questWork.salt เป็นค่สุ่มจาก crypto และ nonce sessions 2,3,6,7 ต่อ prefix ของ salt. เจาะ diff snapshot ครั้งที่สองพบเพียง 5 พาธดังกล่าว; normalize เฉพาะ salt prefix ให้เทียบได้แล้วทุกฟิลด์เท่ากัน, canonical SHA256 ac9a2dc1ac3e98e90cda13a125dbe6c63f85d0ff572651f8895988228fee300e. ไม่แก้การสุ่มจริงในเกม. 
+- เกมเต็ม Standard Hospital ลิลิธ Expert block0 ทั้ง JSON ตรง source108 (ชนะ1 คนหนี, 497.95s, 15 งาน). Full Hospital 8v2 seed1415 Expert hunter JSON ตรง source105 (ผีชนะ, 2/8 คนหนี, 958.425s, 22 งาน; ไม่ใช้ context perk auto ของ Standard). 
+- เทสต์ geometry16,000 rays + focused18/18 ผ่าน. รับ candidate110 เพราะลดงานคำนวณโดยไม่เปลี่ยนผลการชน/การตัดสินใจที่ตรวจ. [ข้อมูล timing/แต้มและ hash](iteration-110-hospital-equivalence.json) · [raw replay](iteration-110-hospital-replay.tar.gz). ยังไม่ทดสอบมือถือหรือ frame rate จริง. Full unit/build รุ่นรวมจะตรวจต่อ.

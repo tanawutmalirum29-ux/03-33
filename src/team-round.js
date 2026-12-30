@@ -3,7 +3,7 @@
 import {newGame,step} from "./game.js";
 
 export function newTeamRound(slots,options){
-  return newGame(slots,{...options,rescuePilot:true,archiveMode:false,investigation:true,questEnabled:true});
+  return newGame(slots,{...options,rescuePilot:true,selfRevive:options.selfRevive!==false,archiveMode:false,investigation:true,questEnabled:true});
 }
 
 const HOST_TICK=.025;

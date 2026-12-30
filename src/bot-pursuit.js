@@ -18,6 +18,7 @@ const live=p=>!!(p.job||p.echo===true);
 function velocity(p){
  // Measured displacement includes strafing and backpedalling. Don't lead
  // using a teleport, a facing direction or an old velocity at a clue.
+ if(p.echo===true)return {x:0,z:0,speed:0}; // Osman echo stores shutter pose, not live movement
  const x=p.motionX,z=p.motionZ,speed=Math.hypot(x,z);
  return live(p)&&Number.isFinite(speed)&&speed<=10?{x,z,speed}:{x:0,z:0,speed:0};
 }
@@ -30,18 +31,29 @@ export function selectPursuitTarget(game,team,{min=0,max=Infinity,filter=()=>tru
   return team.filter(pair=>{
     const p=pair[1];
     const d=distance(g,p);
-    return !p.eliminated&&!p.escaped&&(!p.downed||p.echo===true)&&!p.shield&&ghostCanSee(g,p,game)&&d>=min&&d<=max&&filter(pair);
+    return !p.eliminated&&!p.escaped&&!p.downed&&!p.echoDowned&&!p.shield&&ghostCanSee(g,p,game)&&d>=min&&d<=max&&filter(pair);
   }).map(pair=>{
     const [slot,p]=pair,d=distance(g,p);
     const recentlyHeard=g.noises?.some(e=>String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
     const working=activeAnimation.has(p.animation?.kind);
     const {lead}=hunterLevel(game,g);
-    const priority=lead*((p.lives===1?2:0)+(p.rescuing!=null||p.exitPose?2:0));
+    const priority=lead*((p.lives===1||p.echo===true&&p.echoHearts===1?2:0)+(p.rescuing!=null||p.exitPose?2:0));
     const cover=meleeBarrierBlocked(game,g,p)?3*lead:0;
     const score=10-d-cover+priority+(working?1.7:0)+(recentlyHeard ? .8 : 0)+(g.trail&&String(g.trail.slot)===String(slot)?1.1:0)
       +(p.lives===1 ? .55 : 0);
     return {pair,score};
   }).sort((a,b)=>b.score-a.score||String(a.pair[0]).localeCompare(String(b.pair[0])))[0]?.pair;
+}
+
+// Golden is an ordinary perk press. A real hunter sees the lit lamp and
+// attack animation, not the other player's battery, stun quota or inventory.
+// Keep the established reactive strategy (no speculative approach activation).
+export function botWantsVisibleGolden(game,g,team){
+ const rank=hunterLevel(game,g).rank;
+ return team.some(([,p])=>ghostCanSee(g,p,game)&&(
+  p.light||
+  rank>=2&&(p.guardDash||p.animation?.kind==="pallet"&&distance(g,p)<3.5)
+ ));
 }
 
 function observe(game,g,[slot,p]){
@@ -133,8 +145,11 @@ export function shadowStrike(game,g,p,reform,pace){
  const r=attackRules(g);
  if(distance(g,p)>r.reach)return null;
  const lead=hunterLevel(game,g).lead;
- const start=motionForecast(game,p,reform*lead);
- const contact=motionForecast(game,p,(reform+r.windup)*lead);
+ // Shorten a forecast for a visibly reversing ordinary-speed target.
+ // A fast target still needs the conservative full escape horizon.
+ const adaptive=hunterLevel(game,g).rank===3&&velocity(p).speed<=4.05;
+ const start=adaptive?pursuitLead(game,g,p,reform):motionForecast(game,p,reform*lead);
+ const contact=adaptive?pursuitLead(game,g,p,reform+r.windup):motionForecast(game,p,(reform+r.windup)*lead);
  if(!sight(g,contact,game)||meleeBarrierBlocked(game,g,contact))return null;
  const yaw=attackYaw(g,contact);
  const canFollow=canTrackSwing(g,start,yaw,r)&&sight(g,start,game);

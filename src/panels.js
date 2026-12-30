@@ -1,3 +1,4 @@
+import {minorRegistry,normalizeMinorPerks,MINOR_LIMIT} from "./minor-perks.js";
 import { jobs, ghosts } from "./abilities.js";
 import { panelScrollDelta } from "./landscape.js";
 
@@ -67,7 +68,7 @@ function present(button, heading, question) {
   list.hidden = question;
   // Preview grids are a special presentation; do not leak layout or ARIA
   // semantics into difficulty, room code, warp or confirmation dialogs.
-  list.classList.remove("characterList","perkList","practiceOpponentList");
+  list.classList.remove("characterList","perkList","practiceOpponentList","minorPerkList");
   list.setAttribute("role","listbox");
   $("popupCard").classList.remove("characterPicker","perkPicker");
   $("lobbyHelp").hidden = true;
@@ -83,6 +84,27 @@ export function askToLeave(button, text, onLeave, heading="ออกจากเ
   $("stay").focus({preventScroll:true});
 }
 
+export function chooseMinorPerksPopup(button,side,current,onPick){
+  present(button,"เปิร์กเสริม · เลือกได้ 2 อย่าง",false);
+  const list=$("choiceList");list.replaceChildren();list.classList.add("minorPerkList");
+  list.setAttribute("role","group");
+  button.setAttribute("aria-expanded","true");
+  let selected=normalizeMinorPerks(side,current);
+  const options=[];
+  const confirm=document.createElement("button");confirm.type="button";confirm.className="minorConfirm";
+  function update(){
+    for(const option of options){const active=selected.includes(option.value);option.setAttribute("aria-pressed",String(active));option.disabled=!active&&selected.length>=MINOR_LIMIT;}
+    confirm.textContent="ยืนยัน · "+selected.length+"/2";
+  }
+  for(const [id,item] of Object.entries(minorRegistry(side))){
+    const option=document.createElement("button");option.type="button";option.value=id;
+    const name=document.createElement("b"),description=document.createElement("span");name.textContent=item.name;description.textContent=item.detail;option.append(name,description);
+    option.onclick=()=>{selected=selected.includes(id)?selected.filter(x=>x!==id):[...selected,id].slice(0,MINOR_LIMIT);update();};
+    options.push(option);list.append(option);
+  }
+  confirm.onclick=()=>{hidePopup();onPick([...selected]);};list.append(confirm);update();
+  options[0]?.focus({preventScroll:true});
+}
 export function choosePerkPopup(button,items,current,onPick,heading="เลือกเปิร์กผี (ส่วนตัว)"){
   // A disabled perk remains previewable (as before), but cannot be committed.
   choosePreviewPopup(button,heading,items.map(item=>({...item,icon:"#i-perk-"+item.key,

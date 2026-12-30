@@ -1,7 +1,11 @@
 // Host-only photo-world clock, frozen shutter poses and lifecycle. Never
 // serialize the WeakMap; clients receive only their projected entities.
+import {hunterLevel,survivorLevel} from "./bot-level.js";
+import {isCloaked} from "./ghost-powers.js";
+import {HUMAN_WALK} from "./movement-speeds.js";
 import {photoStride} from "./survivors/stride.js";
 import {publicInjuryStatus} from "./rescue.js";
+import {questMarkers} from "./quest-completion.js";
 import {height} from './stairs.js';
 import {clear,sight,distance} from './floor.js';
 import {cctvUnlocked} from './power.js';
@@ -21,7 +25,7 @@ const pose=p=>({x:p.x,z:p.z,floor:p.floor,y:height(p),yaw:p.yaw||0,pitch:p.pitch
   animation:clone(p.animation),questPose:clone(p.questPose),firstAidPose:clone(p.firstAidPose),
   transit:!!p.transit,repair:!!p.repair,work:!!p.work,rescuing:p.rescuing!=null,holding:p.items?.map(i=>String(i.type))||[],lives:p.lives,
   camera:p.camera==null?null:p.camera,photoPosePhase:p.photoPosePhase,photoPoseTime:p.photoPoseTime,photoAiming:!!p.photoAiming,guardDaze:p.guardDaze||0,taskLinkShock:p.taskLinkShock||0,vault:clone(p.vault),hospitalHide:clone(p.hospitalHide)});
-const worldFields=['map','stage','roomDoor','roomDoors','roomLights','dorm','hospital','romanWalls','pallets','romanClock','romanWallSeq','wardrobeOpened','drops','exitOpenings','installed','power','investigation','storage','storages','drawers','lowerDrawers','cupboards','storageMoves','files','markedFiles','fileWardTaken','sent','fuses','noteRooms','keyRoom','wardRoom','notes','evidenceRooms','found','water','order','rung','mistakes','wardTaken','photoCameras','questEnabled'];
+const worldFields=['map','stage','roomDoor','roomDoors','roomLights','dorm','hospital','romanWalls','pallets','windowSeals','romanClock','romanWallSeq','wardrobeOpened','drops','exitOpenings','installed','power','investigation','storage','storages','drawers','lowerDrawers','cupboards','storageMoves','files','markedFiles','fileWardTaken','sent','fuses','noteRooms','keyRoom','wardRoom','notes','evidenceRooms','found','water','order','rung','mistakes','wardTaken','photoCameras','questEnabled'];
 function sceneSnapshot(game){return Object.fromEntries(worldFields.filter(k=>Object.hasOwn(game,k)).map(k=>[k,clone(game[k])]));}
 export function initOsmanWorld(game,cameras=[],{openingDelay=0}={}){
   const owner=[game.ghost,game.partner].find(p=>p?.type==='osman');
@@ -47,10 +51,11 @@ export function cameraControl(c){const {fx,fz}=cameraAxes(c);return {...c,x:c.x-
 export function cameraPortal(c){const {fx,fz}=cameraAxes(c);return {...c,x:c.x+fx*OSMAN.portalOffset,z:c.z+fz*OSMAN.portalOffset};}
 // Press anywhere around the camera. A valid request and an actual shutter
 // are separate states. Only the host keeps the waypoints or chooses a path.
+const captureUnlocked=(s,hunter)=>!hunter.skillLock||s.initialReadyAt>0&&!hunter.respawnSeq&&s.clock+1e-9>=s.initialReadyAt;
 export function osmanCaptureReady(game,hunter,cameraId){
   const s=states.get(game),c=s?.cameras.find(c=>c.id===cameraId);
   return !!(s&&s.owner===hunter&&c&&standing(hunter)&&hunter.active&&
-    (!hunter.skillLock||s.initialReadyAt>0&&!hunter.respawnSeq&&s.clock+1e-9>=s.initialReadyAt)&&
+    captureUnlocked(s,hunter)&&
     !hunter.delay&&!hunter.stun&&!hunter.frozen&&!hunter.attack&&!hunter.vault&&!hunter.breakWall&&
     !hunter.traceAiming&&!hunter.traceChannel&&!hunter.wardrobeSearch&&!hunter.doorPush&&!hunter.listenTime&&
     !photoDimension(hunter)&&!s.world&&!s.channel&&s.clock+1e-9>=s.cooldownUntil&&
@@ -134,7 +139,14 @@ function openWorld(game,s){
   const id=++s.seq,echoes=new Map();
   for(const [slot,target] of Object.entries(game.players||{})){
     if(target.eliminated||target.escaped||photoDimension(target)!==0||![target.x,target.z].every(finite))continue;
-    echoes.set(slot,{id:`@osman:${id}:${slot}`,slot,pose:pose(target),hearts:OSMAN.echoHearts,downed:false,damageCharged:false,downAt:null});
+    // A shutter records the real heart count and the downed pose.
+    // A survivor already down at capture has no newly inflicted photo
+    // penalty; their photographed bleed clock is frozen for the lifetime.
+    const hearts=Math.max(0,Math.min(OSMAN.echoHearts,target.lives??OSMAN.echoHearts));
+    const downed=!!target.downed;
+    const downRemaining=Number.isFinite(target.downed?.remaining)?Math.max(0,target.downed.remaining):null;
+    echoes.set(slot,{id:`@osman:${id}:${slot}`,slot,pose:pose(target),hearts,downed,downRemaining,
+      damageCharged:downed,downAt:downed?s.clock:null});
   }
   const snapshot=sceneSnapshot(game);s.world={id,cameraId:c.id,opened:s.clock,expires:s.clock+OSMAN.lifetime,snapshot,echoes,lastCenter:cameraPortal(c),protect:new Map(),portalLocks:new WeakMap()};setDimensionMap(game,id,snapshot);
   cancelOsmanCapture(game);s.owner.osmanCaptureSeq=(s.owner.osmanCaptureSeq||0)+1;return true;
@@ -266,12 +278,12 @@ export function crossOsmanPortal(game,p,before,{valid=canStand,onCross=()=>{}}={
   if(!crossed)return false;
   const exiting=photoDimension(p)===w.id;if(!exiting&&photoDimension(p)!==0)return false;
   const dest=exiting?s.realDuringScope||game:w.snapshot,at=nearestPhotoReturn(dest,p,valid);if(!at)return false;
-  Object.assign(p,at,{worldId:exiting?0:w.id});w.portalLocks.set(p,s.clock+OSMAN.portalLock);onCross(p,exiting);return true;
+  Object.assign(p,at,{worldId:exiting?0:w.id});if(exiting&&p.job){const key=Object.keys(game.players).find(id=>game.players[id]===p);w.survivorPortal?.delete(key);}w.portalLocks.set(p,s.clock+OSMAN.portalLock);onCross(p,exiting);return true;
 }
 export function echoEntries(game,viewer){
   const s=states.get(game),w=s?.world;if(!w||photoDimension(viewer)!==w.id)return [];
   return [...w.echoes.values()].map(e=>{
-    return [e.id,{...e.pose,id:e.id,worldId:w.id,echo:true,echoOwner:e.slot,echoHearts:e.hearts,echoDowned:e.downed,downed:e.downed?true:e.pose.downed,shutterTime:w.opened}];
+    return [e.id,{...e.pose,id:e.id,worldId:w.id,echo:true,echoOwner:e.slot,echoHearts:e.hearts,lives:e.hearts,echoDowned:e.downed,downed:e.downed,...(e.downed&&e.downRemaining!=null?{downRemaining:e.downRemaining}:{}),shutterTime:w.opened}];
   }).filter(Boolean);
 }
 export function hitOsmanEcho(game,hunter,id,{notify=()=>{},legal=(a,b)=>sight(a,b,states.get(game).world.snapshot)}={}){
@@ -280,9 +292,9 @@ export function hitOsmanEcho(game,hunter,id,{notify=()=>{},legal=(a,b)=>sight(a,
   const entry=echoEntries(game,hunter).find(([key])=>key===id)?.[1];if(!entry||entry.hidden||!legal(hunter,entry))return false;
   const yaw=hunter.attack?.yaw??hunter.yaw,dx=entry.x-hunter.x,dz=entry.z-hunter.z,len=Math.hypot(dx,dz);
   if(!finite(yaw)||distance(hunter,entry)>2.2||len>=.05&&(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len<Math.cos(130*Math.PI/360)-1e-9)return false;
-  e.hearts--;w.protect.delete(e.slot);const p=game.players[e.slot];
-  if(e.hearts===1&&p&&!p.eliminated)notify(p,'echo-hit');
-  if(e.hearts<=0){e.downed=true;e.downAt=s.clock;if(p&&!p.eliminated)notify(p,"echo-down");}return true;
+  e.hearts=Math.max(0,e.hearts-OSMAN.echoDamage);w.protect.delete(e.slot);const p=game.players[e.slot];
+  if(e.hearts>0&&p&&!p.eliminated)notify(p,'echo-hit');
+  if(e.hearts<=0){e.downed=true;e.damageCharged=false;e.downRemaining=null;e.downAt=s.clock;if(p&&!p.eliminated)notify(p,"echo-down");}return true;
 }
 export function protectOsmanEcho(game,slot,dt,held,{legal=(a,b)=>sight(a,b,states.get(game).world.snapshot)}={}){
   const s=states.get(game),w=s?.world,p=game.players[slot],key=String(slot);if(!w)return false;
@@ -291,7 +303,7 @@ export function protectOsmanEcho(game,slot,dt,held,{legal=(a,b)=>sight(a,b,state
   const last=w.protect.get(key),hits=p.hits||0;
   const time=last&&last.hits===hits?last.time+dt:dt;
   if(time+1e-9<OSMAN.protect){w.protect.set(key,{time,hits});return false;}
-  w.protect.delete(key);e.downed=false;e.hearts=OSMAN.echoHearts;e.downAt=null;p.osmanNotice={kind:"echo-revived",seq:(p.osmanNotice?.seq||0)+1};return true;
+  w.protect.delete(key);e.downed=false;e.hearts=1;e.downRemaining=null;e.downAt=null;e.damageCharged=true;p.osmanNotice={kind:"echo-revived",seq:(p.osmanNotice?.seq||0)+1};return true;
 }
 // A bot can plan from known cameras and the photograph it actually took;
 // never use live coordinates of people standing in the other dimension.
@@ -301,25 +313,90 @@ function nearestPortal(cameras,p){
 }
 export function osmanBotGoal(game,hunter,visible=[]){
   const s=states.get(game);if(!s||s.owner!==hunter||!hunter.active||s.channel)return null;
-  if(visible.some(p=>distance(hunter,p)<3))return null;
+  if(visible.some(p=>p.echo!==true&&distance(hunter,p)<3))return null;
   const rank=p=>Math.hypot(hunter.x-p.x,hunter.z-p.z)+Math.abs(hunter.floor-p.floor)*30;
   const w=s.world;
   if(!w){
     if(visible.length)return null;
     const opening=s.initialReadyAt>0&&s.seq===0&&!hunter.respawnSeq&&s.clock+1e-9<s.initialReadyAt;
-    if(!opening&&s.cooldownUntil>s.clock+1e-9)return null;
+    // The photo cooldown may reach zero during the separate respawn
+    // skill lock. The bot must patrol normally rather than park at a
+    // camera which the host refuses to operate. Preserve the special
+    // ten-second first-shutter approach and the host's existing gate.
+    // Expert reacts immediately; Hard keeps the earlier approach policy
+    // until its observed Dorm performance regression is resolved.
+    if(!opening&&(s.cooldownUntil>s.clock+1e-9||hunterLevel(game,hunter).rank===3&&!captureUnlocked(s,hunter)))return null;
     const c=[...s.cameras].sort((a,b)=>rank(cameraControl(a))-rank(cameraControl(b)))[0];
     return c?(opening?{point:cameraControl(c),waitAtCamera:true}:{point:cameraControl(c),capture:c.id}):null;
   }
   const c=nearestPortal(s.cameras,hunter),q=cameraPortal(c),{fx,fz}=cameraAxes(c);
+  const rankLevel=hunterLevel(game,hunter).rank;
+  // Real-world quest pings are now explicitly visible to Osman in both
+  // worlds. An expert only spends Flip Back on a nearby fresh event after
+  // verifying that no observed echo or other visible pursuit is available.
+  // The return point stays the actor's current legal position; never warp
+  // to a station or infer the identity or live location of its worker.
+  if(rankLevel===3){
+    if(photoDimension(hunter)===w.id&&!visible.length&&!hunter.trail?.ttl){
+      const cues=questMarkers(game).filter(mark=>mark.floor===hunter.floor&&
+        mark.ttl>OSMAN.recover+rank(mark)/4.5+1&&rank(mark)<12)
+        .sort((a,b)=>(rank(a)+(8-a.ttl)*2+(a.failed?0:3))-(rank(b)+(8-b.ttl)*2+(b.failed?0:3)));
+      const mark=cues[0];
+      if(mark){
+        w.botQuestReturn={...point(mark),until:s.clock+mark.ttl};
+        w.botQuestPauseUntil=s.clock+12;
+        return {point:q,portal:true,questMarker:true};
+      }
+    }else if(!photoDimension(hunter)&&w.botQuestPauseUntil>s.clock){
+      const mark=w.botQuestReturn;
+      if(visible.length||!mark||s.clock>=mark.until||rank(mark)<1){delete w.botQuestReturn;return null;}
+      // The authored interaction point may be inside furniture. Choose
+      // an ordinary nearby clear tile using real map collision, not an actor.
+      const at=mark.at??=nearestPhotoReturn(game,mark,canStand);
+      if(!at||rank(at)>12||!canStand(game,at)){delete w.botQuestReturn;return null;}
+      return {point:at,questMarker:true};
+    }
+  }
+  // Abort a fruitless Standard hospital photo after uninterrupted
+  // personally observed search. Expert retains its 14-second rule.
+  // Only Hard 4v1 is expanded to a slower 19-second response after
+  // independent paired trials; normal, easy and other rosters unchanged.
+  if((rankLevel===3||rankLevel===2&&Object.keys(game.players).length===4)&&game.hospital?.profileId==="standard"&&!game.partner){
+    if(photoDimension(hunter)===w.id){
+      w.botLastContact??=s.clock;
+      if(visible.length||hunter.trail?.ttl>0)w.botLastContact=s.clock;
+      if(s.clock-w.botLastContact>=(rankLevel===3?14:19)){
+        w.botStopSearch=true;
+        return {point:q,portal:true};
+      }
+    }else if(w.botStopSearch)return null;
+  }
+  if(hunterLevel(game,hunter).rank===3&&!photoDimension(hunter)){
+    // A visible injured, rescuing or escaping real survivor is a tangible
+    // opening; do not abandon it just because the photograph is active.
+    // A late portal trip may also be too short for any useful photo hit.
+    const priority=visible.some(p=>p.echo!==true&&distance(hunter,p)<=5.4&&sight(hunter,p,game)&&
+      (p.lives===1||p.rescuing!=null||p.exitPose||p.animation?.kind==="escape"));
+    const travel=rank(q)/4.5;
+    if(priority||w.expires-s.clock-OSMAN.collapse<travel+4)return null;
+  }
   if(photoDimension(hunter)===w.id){
-    const targets=echoEntries(game,hunter).filter(([,p])=>p.echoHearts>0&&!p.hidden).map(([,p])=>p).sort((a,b)=>rank(a)-rank(b));
-    if(targets.length)return {point:targets[0]};
+    // The roster exposes remaining photo hearts, not hidden positions.
+    // Follow only observed echoes; if there are still live echoes but none
+    // are visible, let the ordinary hunter patrol/last-sighting policy
+    // search the snapshot. A shutter pose's motion vector is not a live
+    // target velocity. Do not abandon an active photo merely because a
+    // corridor hides its next echo.
+    const targets=visible.filter(p=>p.echo===true&&p.echoHearts>0&&!p.echoDowned&&!p.hidden&&
+      samePhotoDimension(p,hunter)&&distance(hunter,p)<=5.4&&sight(hunter,p,game)).sort((a,b)=>rank(a)-rank(b));
+    if(targets.length)return null; // normal hunter navigation records the current sighting
     if(visible.length)return null;
+    const remaining=[...w.echoes.values()].some(e=>!e.downed);
+    if(remaining&&w.expires-s.clock>OSMAN.collapse+2)return null;
   }
   // Approach a clear point on the opposite side of the finite portal. A
   // path toward the exact plane can stop a fraction of a metre too soon.
-  if(!photoDimension(hunter)&&![...w.echoes.values()].some(e=>!e.downed&&!e.pose.hidden))return null;
+  if(!photoDimension(hunter)&&![...w.echoes.values()].some(e=>!e.downed))return null;
   const relative=portalLocal(c,hunter);
   const at=(side,along)=>({point:{...q,x:q.x+fz*side+fx*along,z:q.z-fx*side+fz*along},portal:true});
   if(hunter.floor!==q.floor)return at(0,.55);
@@ -338,11 +415,38 @@ export function osmanSurvivorGoal(game,slot,p){
  const state=states.get(game),w=state?.world;if(!w||!standing(p))return null;
  const e=w.echoes.get(String(slot)),inside=photoDimension(p)===w.id;
  if(!inside&&!e?.downed)return null;
- if(inside&&e?.downed){
-   const target={...e.pose,worldId:w.id};
+ const advanced=survivorLevel(game).rank>=2;
+ const expert=survivorLevel(game).rank===3;
+ // Only own recorded status and the public round timer are used. The old
+ // final-heart protection means a one-heart real survivor cannot lose a
+ // further heart when the photograph closes. A pre-existing shutter
+ // knockdown also cannot carry a new damage penalty.
+ const pending=!!e?.downed&&(!advanced||(!e.damageCharged&&p.lives>1));
+ // Don't replace the normal evasion/ward/flashlight decision with a
+ // photograph waypoint while a currently visible hunter is in pursuit.
+ const danger=advanced&&[game.ghost,game.partner].some(h=>h?.active&&!h.delay&&!h.stun&&!h.frozen&&!isCloaked(h)&&
+   samePhotoDimension(p,h)&&p.floor===h.floor&&distance(p,h)<(expert?5.4:3.6)&&sight(p,h,game));
+ if(danger)return inside?{evade:true}:null;
+ if(!inside&&(!pending||expert&&(p.exitPose||p.rescuing!=null)))return null;
+ const travel=(a,b)=>(Math.hypot(a.x-b.x,a.z-b.z)+3.6*Math.abs(a.floor-b.floor))/HUMAN_WALK;
+ const timeLeft=w.expires-state.clock;
+ const target=e?{...e.pose,worldId:w.id}:null;
+ let c=nearestPortal(state.cameras,p);
+ // Compare only public camera positions and the survivor's own shutter
+ // pose, not other actors. Hold a chosen entry while walking to it.
+ if(expert&&!inside&&target){
+   w.survivorPortal??=new Map();
+   const key=String(slot),saved=state.cameras.find(q=>q.id===w.survivorPortal.get(key));
+   c=saved??[...state.cameras].sort((a,b)=>travel(p,cameraPortal(a))+travel(cameraPortal(a),target)-travel(p,cameraPortal(b))-travel(cameraPortal(b),target))[0];
+   if(c)w.survivorPortal.set(key,c.id);
+ }
+ if(!inside&&advanced&&target&&(!c||timeLeft<travel(p,cameraPortal(c))+travel(cameraPortal(c),target)+OSMAN.protect))return null;
+ const protectLeft=Math.max(0,OSMAN.protect-(inside?w.protect.get(String(slot))?.time||0:0));
+ if(inside&&pending&&(!advanced||timeLeft>=Math.max(0,travel(p,target)-OSMAN.echoReach/HUMAN_WALK)+protectLeft)){
    return distance2(p,target)<=OSMAN.echoReach&&sight(p,target,w.snapshot)?{protect:true}:{point:target};
  }
- const c=nearestPortal(state.cameras,p),q=cameraPortal(c),{fx,fz}=cameraAxes(c),relative=portalLocal(c,p);
+ if(!c)return null;
+ const q=cameraPortal(c),{fx,fz}=cameraAxes(c),relative=portalLocal(c,p);
  const at=(side,along)=>({point:{...q,x:q.x+fz*side+fx*along,z:q.z-fx*side+fz*along},portal:true});
  if(p.floor!==q.floor)return at(0,.55);
  if(relative.z<-.65){
@@ -367,10 +471,10 @@ export function osmanPublicStatus(game,viewer){
   const roster=w?Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
     const e=w.echoes.get(id);
     return [id,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,escaped:!!p.escaped,...publicInjuryStatus(p),
-      photo:e?{hearts:e.hearts,downed:!!e.downed}:null}];
+      photo:e?{hearts:e.hearts,downed:!!e.downed,...(e.downed&&e.downRemaining!=null?{downRemaining:e.downRemaining}:{})}:null}];
   })):null;
   return {cameras:s.cameras.map(c=>({...c})),...(roster?{roster}:{}),portal:w?{worldId:w.id,cameraId:w.cameraId,cameraIds:s.cameras.map(c=>c.id),flash:Math.max(0,1-(s.clock-w.opened)/.22)}:null,inside,
     ...(inside||isOwner?{remaining:w?Math.max(0,w.expires-s.clock):0,collapsing:!!w&&w.expires-s.clock<=OSMAN.collapse}:{}),
-    ...(isOwner?{readyCamera,opening:s.initialReadyAt>0&&s.clock+1e-9<s.initialReadyAt,cooldown:Math.max(0,s.cooldownUntil-s.clock-1e-9),approaching:!!s.channel?.route,capture:s.channel?.remaining??0,echoCount:w?[...w.echoes.values()].filter(e=>!e.downed).length:0,pendingEchoes:w?[...w.echoes.values()].filter(e=>e.downed).length:0,returnReady:inside&&viewer.active&&!viewer.attack&&!viewer.delay&&!viewer.stun&&!viewer.frozen&&!viewer.transit&&!viewer.vault&&!viewer.breakWall}:{}),
+    ...(isOwner?{readyCamera,opening:s.initialReadyAt>0&&s.clock+1e-9<s.initialReadyAt,cooldown:Math.max(0,s.cooldownUntil-s.clock-1e-9),approaching:!!s.channel?.route,capture:s.channel?.remaining??0,echoCount:w?[...w.echoes.values()].filter(e=>!e.downed).length:0,pendingEchoes:w?[...w.echoes.values()].filter(e=>e.downed&&!e.damageCharged).length:0,returnReady:inside&&viewer.active&&!viewer.attack&&!viewer.delay&&!viewer.stun&&!viewer.frozen&&!viewer.transit&&!viewer.vault&&!viewer.breakWall}:{}),
     ...(inside?{protectReady,protectProgress:protectedTime/OSMAN.protect,echoes:echoEntries(game,viewer).map(([,p])=>p),...(w.expires-s.clock<=OSMAN.collapse?{collapseCenter:{x:w.lastCenter.x,z:w.lastCenter.z}}:{})}:{})};
 }

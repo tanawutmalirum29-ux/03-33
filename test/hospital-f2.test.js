@@ -1,4 +1,5 @@
 import test from "node:test";
+import {HUMAN_SCALE} from "../src/movement-speeds.js";
 import assert from "node:assert/strict";
 import {newGame,stateFor,step} from "../src/game.js";
 import {F1,F2,B,hospitalPlans,hospitalClear,insideHospital,closedDoors} from "../src/hospital-plan.js";
@@ -122,7 +123,8 @@ test("F2 vent pairs are reciprocal across exactly one partition, with the exit f
     const g=fixture(),p=place(g,0,point(q.x,q.z));
     assert(hospitalPassable({...mate,floor:F2},q.end,closedDoors(g,F2)));
     assert(startTravel(g,p,true));
-    for(let i=0;i<105;i++){step(g,{},dt);assert.equal(p.transit.kind,"vent");}
+    const duration=5.3/HUMAN_SCALE;assert.equal(p.transit.duration,duration);
+    for(let i=0;i<Math.ceil(duration/dt)-1;i++){step(g,{},dt);assert.equal(p.transit.kind,"vent");}
     step(g,{},dt);assert.equal(p.yaw,-q.dir*Math.PI/2);
     assert.equal(hospitalTravel(g,p)?.port,mate);assert(dist(p,q.end)<1e-7);
   }

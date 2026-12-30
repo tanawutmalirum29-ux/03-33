@@ -513,7 +513,7 @@ function plan(floor){
 }
 function indexGeometry(solid){
   const opaque=solid.filter(b=>!b.chase&&!b.window&&!["bed","cart","bench","station"].includes(b.kind));
-  // Eight metre collision buckets. Long rays fall back to the flat list.
+  // Eight metre collision buckets, padded conservatively for the body radius.
   const buckets=new Map();
   for(const b of solid){
     const ex=(b.cos!=null?Math.abs(b.w*b.cos)+Math.abs(b.d*b.sin):b.w)/2+.5;
@@ -566,11 +566,30 @@ export function hospitalPlan(h,floor){
 const scopedFeeds=Object.fromEntries(Object.values(hospitalProfiles).map(p=>[p.profileId,hospitalFeeds.filter(q=>insideHospital(q,p))]));
 export const hospitalFeedsFor=h=>h?.profileId?scopedFeeds[hospitalScope(h).profileId]:hospitalFeeds;
 const empty=[];
+const segmentBuckets=new WeakMap();
 export function barriersNear(x,z,floor,to,opaque=false,h){
   const plan=hospitalPlan(h,floor),key=opaque?"opaque":"solid";
   if(!plan)return empty;
   const a=Math.floor(x/8),b=Math.floor(z/8);
-  if(to&&(a!==Math.floor(to.x/8)||b!==Math.floor(to.z/8)))return plan[key];
+  if(to&&(a!==Math.floor(to.x/8)||b!==Math.floor(to.z/8))){
+    // All boxes are indexed by their conservative rotated AABB plus 0.5 m,
+    // greater than the expanded body radius (0.23 m even on a diagonal).
+    // Every real ray hit must belong to a bucket in the segment's AABB.
+    // Preserve the exact narrow-phase intersection; avoid a full-floor
+    // scan only when the rectangle is small enough to be worthwhile.
+    const c=Math.floor(to.x/8),d=Math.floor(to.z/8),loX=Math.min(a,c),hiX=Math.max(a,c),loZ=Math.min(b,d),hiZ=Math.max(b,d);
+    const count=(hiX-loX+1)*(hiZ-loZ+1);
+    if(!Number.isFinite(count)||count>36)return plan[key];
+    let cache=segmentBuckets.get(plan);
+    if(!cache){cache=new Map();segmentBuckets.set(plan,cache);}
+    const id=[key,loX,hiX,loZ,hiZ].join(":");
+    if(cache.has(id))return cache.get(id);
+    const union=new Set();
+    for(let i=loX;i<=hiX;i++)for(let j=loZ;j<=hiZ;j++)for(const box of plan.buckets.get(i*100+j)?.[key]||empty)union.add(box);
+    const boxes=[...union];
+    if(cache.size>=128)cache.delete(cache.keys().next().value);
+    cache.set(id,boxes);return boxes;
+  }
   return plan.buckets.get(a*100+b)?.[key]||empty;
 }
 export function devicePose(q,h){

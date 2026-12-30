@@ -7,6 +7,7 @@ import { actionAt } from "./story.js";
 import { distance, sight } from "./floor.js";
 import { CAPACITY, lightCharge, wardCount } from "./inventory.js";
 import { standing } from "./rescue.js";
+import {survivorLevel} from "./bot-level.js";
 
 const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const cost=(a,b)=>range(a,b)+Math.abs(a.floor-b.floor)*24;
@@ -95,7 +96,7 @@ function watchPoints(game,task){
 export function hospitalSupportAssignments(game,primary){
   if(!game.hospital?.questMode)return new Map();
   const old=caches.get(game),now=game.elapsedPlay;
-  const entries=Object.entries(game.players).filter(([slot,p])=>ready(p)&&!primary.has(slot)&&p.rescuing==null);
+  const entries=Object.entries(game.players).filter(([slot,p])=>ready(p)&&!primary.has(slot)&&p.rescuing==null&&!(survivorLevel(game).rank===3&&p.firstAidPose));
   const signature=entries.map(([s,p])=>s+":"+p.lives+":"+p.items.map(i=>i.id).join(",")).join("|")+";"+[...primary].map(([s,q])=>s+":"+q.floor+":"+q.x+":"+q.z).join("|")+";"+game.hospital.chapter+";"+game.hospital.log.length+";"+game.hospital.used.length+";"+game.drops.length+";"+(game.hospital.event||0);
   if(old?.signature===signature&&now-old.time<.5)return old.goals;
   const goals=new Map(),taken=new Set(),h=game.hospital;
@@ -106,7 +107,7 @@ export function hospitalSupportAssignments(game,primary){
   const candidates=[];
   const add=(slot,q,score)=>{if(q)candidates.push({slot,q,cost:score});};
   const workerRooms=[...primary].map(([s,q])=>[s,taskRoom(game,q),q]).filter(([,r])=>r);
-  const specs=hospitalQuestSpecs(game),done=new Set(h.log.map(([c,i])=>"hospital:chapter:"+c+":"+i));
+  const specs=hospitalQuestSpecs(game).filter(q=>!(survivorLevel(game).rank===3&&(game.partner||h.profileId==="standard")&&q.optional)),done=new Set(h.log.map(([c,i])=>"hospital:chapter:"+c+":"+i));
   const openIds=new Set(specs.filter(q=>q.status==="open").map(q=>q.id));
   if(game.installed>=2)done.add("hospital:chapter:2:0");
   for(const [slot,p] of entries){

@@ -178,6 +178,9 @@ export function shadowBotEnter(game,g,target,pace=BASE_SPEED){
 const angles=[0,.38,-.38,.8,-.8,1.57,-1.57,2.35,-2.35,Math.PI];
 export function shadowBotIntent(game,g,target,pace=BASE_SPEED){
  if(!target||!Number.isFinite(target.x)||target.job&&!ghostCanSee(g,target,game))return {cancel:true};
+ // Expert waits for the current legal rush to land. Cancelling early
+ // for a strike leaves unused travel just as evasive runners turn.
+ if(hunterLevel(game,g).rank===3&&g.shadowRush)return {};
  const strike=shadowStrike(game,g,target,SHADOW.reform,pace);
  if(strike){
   pursuitNote(game,g,"คืนร่างเพื่อฟาดดักทาง");

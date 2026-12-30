@@ -281,3 +281,41 @@ test("after the case, native team reserves four distinct unlocked routes, priori
  assert.equal(questView(mixed,human)?.id,hospitalTaskId(mixed,chosen));
  assert.ok([...hospitalBotAssignments(mixed).values()].every(q=>q.route!==1));
 });
+
+test("expert hospital assigns a safe ally rather than a close helper already under visible pursuit",async()=>{
+ const {hospitalRescueAssignment}=await import("../src/hospital-bot.js");
+ const {beginDown}=await import("../src/rescue.js");
+ const g=newGame([0,1,2,3],{map:"hospital",questEnabled:true,ghostSlot:8,rescuePilot:true,botSlots:[0,1,2,3],difficulty:"expert"});
+ const [a,b,c,d]=Object.values(g.players),floor=11;
+ put(a,{x:-6,z:0,floor});put(b,{x:-5,z:0,floor});put(c,{x:-10,z:0,floor});put(d,{x:-6,z:0,floor:12});
+ Object.assign(g.ghost,{x:-2,z:0,floor,active:true,wakeRemaining:0,delay:0,stun:0});
+ a.lives=1;beginDown(g,a,{x:a.x,z:a.z,floor});
+ assert.equal(hospitalRescueAssignment(g,b),null);
+ assert.equal(hospitalRescueAssignment(g,c),a);
+ assert.equal(hospitalRescueAssignment(g,d),null);
+});
+
+test("expert hospital can reach an adjacent-floor fallen ally by actual stairs before the timer expires",async()=>{
+ const {hospitalRescueAssignment}=await import("../src/hospital-bot.js");
+ const {beginDown}=await import("../src/rescue.js");
+ const g=newGame([0,1,2],{map:"hospital",dormV2:true,questEnabled:true,ghostSlot:2,rescuePilot:true,botSlots:[1],difficulty:"expert",survivorsLevel:"expert",mapScope:"full"});
+ const p=g.players[0],q=g.players[1];g.ghost.active=false;g.ghost.wakeRemaining=999;
+ Object.assign(p,{x:-38,z:18,floor:11,lives:1,shield:0});
+ Object.assign(q,{x:-38,z:18,floor:12,shield:0});
+ assert(beginDown(g,p,{x:p.x,z:p.z,floor:p.floor}));
+ assert.equal(hospitalRescueAssignment(g,q),p);
+ for(let i=0;i<2000&&p.downed&&!p.eliminated;i++)step(g,{},.025);
+ assert.equal(p.downed,null);assert(!p.eliminated);
+ assert.equal(p.lives,1);assert.equal(q.floor,11);assert.equal(g.rescueStats.saved,1);
+});
+
+test("expert hospital leaves a nearly recovered ally on self rescue but sends a nearby helper early",async()=>{
+ const {hospitalRescueAssignment}=await import("../src/hospital-bot.js");
+ const {beginDown,toggleSelfRevive}=await import("../src/rescue.js");
+ const g=newGame([0,1,2],{map:"hospital",questEnabled:true,ghostSlot:2,rescuePilot:true,selfRevive:true,botSlots:[1],difficulty:"expert"});
+ const p=g.players[0],q=g.players[1];g.ghost.active=false;
+ put(p,{x:-6,z:0,floor:11});put(q,{x:-5,z:0,floor:11});p.lives=1;
+ assert(beginDown(g,p,{x:p.x,z:p.z,floor:p.floor}));assert(toggleSelfRevive(g,p));
+ p.downed.progress=4.95;assert.equal(hospitalRescueAssignment(g,q),null);
+ g.elapsedPlay+=.3;p.downed.progress=1;assert.equal(hospitalRescueAssignment(g,q),p);
+});

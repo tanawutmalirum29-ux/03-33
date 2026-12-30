@@ -1,3 +1,4 @@
+import {rescueFraction} from "./rescue.js";
 import {DROP_SECONDS} from "./chase-plan.js";
 import { hospitalHideVisual } from "./hospital-hide-motion.js";
 // Visual-only host cues. They never delay actions, alter collision, or affect AI.
@@ -23,7 +24,7 @@ export function visualHuman(p,fear=0,questPose=p.questPose) {
     vault:p.vault,photoPoseTime:p.photoPoseTime,photoPosePhase:p.photoPosePhase,moving:p.motion||0, motionX:p.motionX,motionZ:p.motionZ,
     firstAidPose:p.firstAidPose,rescuing:p.rescuing!=null,repairing:!!p.repair,camera:p.camera!=null, running:!!p.running, yaw:p.yaw||0,pitch:p.pitch||0,
     action:a?.kind||"",actionProgress:a?1-a.remaining/a.duration:0,
-    crouch:!!p.crouch,downed:!!p.downed,hurt:p.downed?1:(a?.kind==="caught"||a?.kind==="injured")?a.remaining/a.duration:0,
+    crouch:!!p.crouch,downed:!!p.downed,selfRescue:p.downed?.self?(Number.isFinite(p.downed.gestureStep)?p.downed.gestureStep/24:rescueFraction(p.downed)):null,hurt:p.downed?1:(a?.kind==="caught"||a?.kind==="injured")?a.remaining/a.duration:0,
     skill:!!p.power,taskLinkShock:Math.max(0,Number(p.taskLinkShock)||0),guardDaze:Math.max(0,p.guardDaze||0),photoAiming:!!p.photoAiming||a?.kind==="photo",photoFlash:a?.kind==="photo"&&a.remaining>a.duration-.12,hidden:!!p.hidden,light:!!p.light,fear,questPose,
     ...(p.hospitalHide?{shelter:hospitalHideVisual(p.hospitalHide)}:{}),
   };

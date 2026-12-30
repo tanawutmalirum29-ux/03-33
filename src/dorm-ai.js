@@ -1,27 +1,33 @@
-import {botPalletInput} from "./roman-wall.js";
+import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
+import {canWard} from "./game.js";
+import {samePhotoDimension} from "./world-dimension.js";
+import {botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
 import {dormPlan,dormDrawersFor,dormLevelsFor} from "./dorm-scope.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {dialDirection} from "./quest-dial.js";
 import { nextDuct } from "./dorm-vent.js";
 import { clearDormBotIntent,markDormBotIntent } from "./dorm-task-focus.js";
 import {survivorLevel,hunterLevel} from "./bot-level.js";
-import {specialistDefense,compareThreats} from "./arena-tactics.js";
+import {specialistDefense,compareThreats,shortEscapeInput} from "./arena-tactics.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
-import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan.js";
+import { curtains, drawers, plans, sites, flights, stairFoot, stairAt, run } from "./dorm-plan.js";
 import { dormRoutes, available, neededZone, objectives, recommendationObjectives, target, routes, done, tasks } from "./dorm-quests.js";
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
+import {inactivityPatrolChoice} from "./inactivity.js";
+import {publicPatrolChoice,bloodTrailChoice} from "./bot-patrol.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
-import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
+import { canRescue, rescueAction, rescueSecondsLeft, selfRecoveryBeatsHelp, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
 import { boost, walkSeconds } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
 import { hunters as roundHunters,asHunter } from "./hunters.js";
 import {exitOpeningState,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
+import {linkStations} from "./task-link-stations.js";
 
 // The bot remembers only symbols it actually saw. It submits the same
 // per-revision button packet as a touch player and never calls complete().
@@ -120,7 +126,7 @@ function direction(game,p,goal,dt,speed=HUMAN_WALK*boost(p),travel=false){
     if(gap(p,at)<.18)return {...input,use:true,yaw:Math.atan2(p.x-d.x,p.z-d.z)};
   }
   const walk={...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed))};
-  walk.routeGoal=goal;
+  walk.routeGoal=goal;walk.routeStep={x:at.x,z:at.z,floor:at.floor??p.floor};
   if(travel&&!d&&gap(p,at)>1.3)return {...walk,straight:true};
   return walk;
 }
@@ -133,6 +139,16 @@ const fresh=()=>({nextChoice:0,nextFlee:0,job:null,avoid:new Map(),threat:null,l
 function brainOf(p){let b=brains.get(p);if(!b){b=fresh();brains.set(p,b);}return b;}
 const yawTo=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
 const idleFor=p=>({yaw:p.yaw,pitch:0,forward:0,right:0});
+// Net displacement, not the last-frame speed, detects a two-point walking
+// loop. A moving actor, floor change or a new visible target resets memory.
+export function observeDormOscillation(mind,p,now,key){
+ const old=mind.oscillation;
+ if(!old||old.key!==key||old.floor!==p.floor||gap(old,p)>.36){
+   mind.oscillation={...point(p),key,at:now};return false;
+ }
+ if(now-old.at<.65||!(p.motion>1))return false;
+ mind.oscillation={...point(p),key,at:now};return true;
+}
 const usable=(game,p,q)=>dormClear(game,q.x,q.z,q.floor);
 const walkLength=path=>path.slice(1).reduce((sum,q,i)=>sum+Math.hypot(q.x-path[i].x,q.z-path[i].z,(q.floor-path[i].floor)*3.8),0);
 function measuredRoute(game,p,q){
@@ -168,6 +184,41 @@ function escapeCost(game,p,o,b){
   const rem=(EXIT_OPEN_SECONDS-exitOpeningState(game,id).elapsed)/exitWorkRate(p);
   const work=complete?0:rem+(o.key.endsWith("Key")?20:0);
   return walkSeconds(p,length)+work+(danger?12:0);
+}
+
+// Repeatedly seeing a hunter at an open exit is a real reason to finish
+// another legal route. Memory contains only this survivor's own sightings,
+// never the current unseen hunter position or another bot's knowledge.
+function observeExitPressure(game,b,g,now){
+  if(!done(game,"report")||g.stun||g.frozen)return;
+  b.exitHazards??=new Map();
+  for(const id of routes){
+    if(!done(game,id))continue;
+    const at=target(game,id)?.stand;
+    if(!at||g.floor!==at.floor||gap(g,at)>8)continue;
+    const old=b.exitHazards.get(id);
+    const mark=old&&now-old.last<=15?old:{first:now,last:now,until:0};
+    mark.last=now;
+    if(now-mark.first>=1.25)mark.until=now+35;
+    b.exitHazards.set(id,mark);
+  }
+}
+function alternativeEscape(game,p,b,options,now){
+  if(survivorLevel(game).rank!==3||!done(game,"report")||!b.exitHazards)return null;
+  const blocked=id=>(b.exitHazards.get(id)?.until||0)>now;
+  const route=o=>o.key.replace(/Key$/,"");
+  const commitment=b.exitDiversion;
+  if(commitment?.until>now){
+    const next=options.find(o=>route(o)===commitment.id&&!blocked(route(o)));
+    if(next&&Number.isFinite(escapeCost(game,p,next,b)))return next;
+  }
+  if(!routes.some(id=>done(game,id)&&blocked(id)))return null;
+  const ranked=options.map(o=>({o,cost:escapeCost(game,p,o,b)+(blocked(route(o))?55:0)}))
+    .filter(x=>Number.isFinite(x.cost)).sort((a,b)=>a.cost-b.cost||String(a.o.key).localeCompare(String(b.o.key)));
+  const pick=ranked[0]?.o;
+  if(!pick||blocked(route(pick)))return null;
+  b.exitDiversion={id:route(pick),until:now+30};
+  return pick;
 }
 
 function approach(game,p,prop,range,kind){
@@ -221,7 +272,7 @@ function fleePlan(game,p,b){
 }
 function rescuePlan(game,p,b){
   if(!game.rescuePilot)return null;
-  const allies=Object.values(game.players).filter(q=>q!==p&&q.downed&&!q.eliminated&&(!q.downed.helper||game.players[q.downed.helper]===p));
+  const allies=Object.values(game.players).filter(q=>q!==p&&q.downed&&!q.eliminated&&samePhotoDimension(p,q)&&(!q.downed.helper||game.players[q.downed.helper]===p));
   const own=allies.find(q=>String(p.rescuing)===String(Object.keys(game.players).find(k=>game.players[k]===q)));
   for(const q of own?[own]:allies.sort((a,b)=>estimate(p,a)-estimate(p,b))){
     if(q.downed.remaining<=0)continue;
@@ -234,6 +285,7 @@ function rescuePlan(game,p,b){
     if(!adjacent&&walkSeconds(p,estimate(p,q))>q.downed.remaining+1.2)continue;
     const travel=adjacent?0:walkSeconds(p,measuredRoute(game,p,q).length-RESCUE_RULES.reach);
     if(travel>q.downed.remaining)continue;
+    if(!own&&survivorLevel(game).rank===3&&selfRecoveryBeatsHelp(game,q,p,travel))continue;
     if(Object.values(game.players).some(a=>a!==p&&alive(a)&&((a.rescuing!=null&&game.players[a.rescuing]===q)||(brains.get(a)?.job?.kind==="rescue"&&brains.get(a)?.job?.object===q))))continue;
     const recentlyDangerous=isFreshThreat(game,b)&&estimate(q,b.threat)<6;
     // A visible down/recovery cue, an actual shield or a ready nearby
@@ -242,6 +294,26 @@ function rescuePlan(game,p,b){
     const recovery=visibleThreats.length?Math.min(...visibleThreats.map(h=>Math.max(h.delay||0,h.stun||0))):0;
     const needsShield=false;
     if(recentlyDangerous&&!needsShield&&Math.max(recovery,p.shield||0)<travel+remainingHelp+.1)continue;
+    // The first bot to tick must not take a long rescue from a closer, safe
+    // teammate. Active helpers remain assigned; compare real reachable
+    // routes and only each candidate's own visible/remembered danger.
+    if(!own&&survivorLevel(game).rank===3){
+      const cost=travel+remainingHelp+(p.work||p.exitPose?3:0);
+      const closer=Object.values(game.players).some(a=>{
+        if(a===p||a===q||!a.bot||!alive(a)||a.hidden||a.hospitalHide||a.transit||a.firstAidPose||a.rescuing!=null||a.camera!=null||!samePhotoDimension(a,q))return false;
+        const assignment=brains.get(a)?.job;
+        if(assignment?.kind==="rescue"&&assignment.object!==q&&assignment.object?.downed)return false;
+        const rough=walkSeconds(a,Math.max(0,estimate(a,q)-RESCUE_RULES.reach))+rescueSecondsLeft(q.downed,a)+(a.work||a.exitPose?3:0);
+        if(rough+1>=cost)return false;
+        const known=brains.get(a)?.threat;
+        if(known&&game.team.time-known.time<4&&estimate(q,known)<6&&!(a.shield>rescueSecondsLeft(q.downed,a)))return false;
+        const danger=roundHunters(game).some(h=>h.active&&!h.delay&&!h.stun&&!h.frozen&&!isCloaked(h)&&distance(a,h)<8&&sight(a,h,game)&&estimate(q,h)<6);
+        if(danger)return false;
+        const walk=canRescue(game,a,q)?0:walkSeconds(a,Math.max(0,measuredRoute(game,a,q).length-RESCUE_RULES.reach));
+        return walk<=q.downed.remaining&&walk+rescueSecondsLeft(q.downed,a)+(a.work||a.exitPose?3:0)+1<cost;
+      });
+      if(closer)continue;
+    }
     return {kind:"rescue",key:"rescue:"+q.name,at:point(q),object:q,needsShield};
   }
   return null;
@@ -292,24 +364,65 @@ function visibleObjectives(game){
   const list=objectives(game),route=simulationRoute.get(game);
   return route&&game.dorm.done.includes("report")?list.filter(id=>id===route||id===route+"Key"):list;
 }
+// On a compact two-survivor map, finishing one 50-second gate is
+// preferable to leaving two half-open. Reserve the actual opener and use
+// the existing standby/support/evade logic for the other player. A fresh
+// personally observed threat can divert an unowned gate, never active work.
+const sharedCompactGate=new WeakMap();
+function compactGateFocus(game,p,b,now){
+ if(survivorLevel(game).rank!==3||game.dorm.profileId!=="compact"||game.dorm.humanCount!==2||!done(game,"report"))return null;
+ const ids=dormRoutes(game);
+ if(ids.some(id=>done(game,id))||!ids.every(id=>done(game,id+"Key")))return null;
+ const owner=ids.find(id=>exitOpeningState(game,id).owner!=null);
+ if(owner){sharedCompactGate.set(game,owner);return owner;}
+ const previous=sharedCompactGate.get(game);
+ const ranked=ids.filter(id=>available(game,id)).map(id=>{
+    const o={key:id,at:target(game,id).stand},hazard=isFreshThreat(game,b)&&b.threat.floor===o.at.floor&&gap(b.threat,o.at)<7;
+    return {id,cost:escapeCost(game,p,o,b)+(hazard?18:0)};
+ }).filter(x=>Number.isFinite(x.cost)).sort((a,b)=>a.cost-b.cost||a.id.localeCompare(b.id));
+ const old=ranked.find(q=>q.id===previous),pick=old&&old.cost<=ranked[0].cost+6?old:ranked[0];
+ if(pick)sharedCompactGate.set(game,pick.id);
+ return pick?.id??null;
+}
 function choose(game,p,b){
   const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
-  const reservations=new Set(others.flatMap(a=>[brains.get(a)?.job?.key,a.work?.id,a.exitPose?.id]).filter(Boolean));
-  const now=game.team.time;
+  const reservations=new Set(others.flatMap(a=>[
+    survivorLevel(game).rank>=3&&(a.firstAidPose||a.rescuing!=null)?null:brains.get(a)?.job?.key,
+    a.work?.id,a.exitPose?.id]).filter(Boolean));
+  const now=game.team.time,focusGate=compactGateFocus(game,p,b,now);
   // An unclaimed public objective always beats looking for extra supplies.
+  // Large squads should hand an unstarted critical station to someone
+  // already near it, rather than reserve it for a distant runner while
+  // the team waits. Genuine active work remains exclusive.
+  const nearerBreaker=id=>{
+    if(id!=="breaker"||survivorLevel(game).rank!==3||roundHunters(game).length<2||game.dorm.humanCount<6)return false;
+    const at=target(game,id)?.stand;
+    if(!at)return false;
+    const owners=others.filter(a=>brains.get(a)?.job?.key===id);
+    if(!owners.length||owners.some(a=>estimate(a,at)<=estimate(p,at)+8))return false;
+    const own=measuredRoute(game,p,at).length;
+    return Number.isFinite(own)&&owners.every(a=>measuredRoute(game,a,at).length>own+8);
+  };
   const selectable=id=>available(game,id)&&!workOwner(game,id)&&
-    (routes.includes(id)&&done(game,id)||!reservations.has(id))&&!(b.avoid.get(id)>now);
-  let choices=visibleObjectives(game).filter(selectable);
+    (routes.includes(id)&&done(game,id)||!reservations.has(id)||nearerBreaker(id))&&!(b.avoid.get(id)>now);
+  // Against two hunters, optional audits are a costly distraction: they
+  // expose public completion markers without advancing the escape case.
+  // Expert survivors retain supply, route preparation and required work.
+  const caseOnly=survivorLevel(game).rank===3&&roundHunters(game).length>=2&&!done(game,"report");
+  const worthwhile=id=>!caseOnly||!/^audit\d+$/.test(id);
+  let choices=visibleObjectives(game).filter(id=>selectable(id)&&worthwhile(id));
   if(!done(game,"report")){const critical=choices.filter(id=>!tasks[id]?.optional);if(critical.length)choices=critical;}
   // Once all critical work has valid workers, extra hands can explore
   // optional evidence or prepare one route early instead of blocking it.
-  if(!choices.length&&!done(game,"report"))choices=recommendationObjectives(game).filter(selectable);
+  if(!choices.length&&!done(game,"report"))choices=recommendationObjectives(game).filter(id=>selectable(id)&&worthwhile(id));
+  if(focusGate)choices=choices.filter(id=>id===focusGate);
   const options=choices.map(id=>({kind:"work",key:id,at:target(game,id).stand,object:target(game,id)}));
   const rescue=rescuePlan(game,p,b);
   if(rescue)return rescue;
   const safe=options.filter(o=>!b.threat||now-b.threat.time>4||estimate(o.at,b.threat)>4);
   const ranked=safe.length?safe:options;
   if(ranked.length){
+    const alternate=alternativeEscape(game,p,b,ranked,now);if(alternate)return alternate;
     if(done(game,"report")&&ranked.some(o=>routes.includes(o.key)&&done(game,o.key)))
       return ranked.filter(o=>routes.includes(o.key)&&done(game,o.key)).sort((x,y)=>escapeCost(game,p,x,b)-escapeCost(game,p,y,b))[0];
     if(ranked.some(o=>o.key===b.job?.key))return ranked.find(o=>o.key===b.job.key);
@@ -322,7 +435,22 @@ function choose(game,p,b){
     const urgency=id=>game.dorm.humanCount>5||survivorLevel(game).rank>=1?
       (id==="breaker"?22:id==="tools"||id==="spare"?12:
         ["roll","footage","photo","safe","unlock","tape","roofRelay","report"].includes(id)?9:0):0;
-    return ranked.sort((a,b)=>(estimate(p,a.at)-urgency(a.key))-(estimate(p,b.at)-urgency(b.key))||String(a.key).localeCompare(String(b.key)))[0];
+    const rough=ranked.sort((a,b)=>(estimate(p,a.at)-urgency(a.key))-(estimate(p,b.at)-urgency(b.key))||String(a.key).localeCompare(String(b.key)));
+    if(survivorLevel(game).rank===3){
+      // Estimate is only a shortlist: actual traversable route and a
+      // recently observed threat determine whether a job is worth the walk.
+      // A ready engineer prefers a valid public source if another available
+      // public link target exists, but never reads a puzzle's hidden solution.
+      const stations=p.job==="engineer"&&!p.recharge?linkStations(game):[];
+      const scored=rough.slice(0,5).map(o=>{
+        const route=measuredRoute(game,p,o.at),source=stations.find(q=>q.id===o.key&&q.sourceSupported&&q.unlocked&&!q.started&&!q.done);
+        const link=source&&stations.some(q=>q.id!==source.id&&q.supported&&q.unlocked&&!q.done);
+        const danger=isFreshThreat(game,b)&&routeTouchesThreat(route.path,b.threat);
+        return {o,cost:route.length-urgency(o.key)-(link?5:0)+(danger?12:0)};
+      }).filter(o=>Number.isFinite(o.cost)).sort((a,b)=>a.cost-b.cost||String(a.o.key).localeCompare(String(b.o.key)));
+      if(scored.length)return scored[0].o;
+    }
+    return rough[0];
   }
   // Drawers are selected solely by the published map and observed opened
   // state. Never inspect the hidden supply index or hidden puzzle state.
@@ -337,13 +465,21 @@ function choose(game,p,b){
   // Do not pile onto a teammate or block the only work terminal. Spread
   // out among safe patrol points while the others progress their jobs.
   const standby=[];
-  const anchor=visibleObjectives(game).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
+  const anchor=(focusGate?target(game,focusGate)?.stand:null)||visibleObjectives(game).filter(worthwhile).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
   for(const [x,z] of [[-8,-9.8],[8,-9.8],[-8,9.8],[8,9.8],[-19,0],[19,0]]){
     const at={x,z,floor:anchor.floor,v2:true},key="standby:"+at.floor+":"+x+":"+z;
     if(!usable(game,p,at)||reservations.has(key)||others.some(a=>a.floor===at.floor&&gap(a,at)<3)||b.avoid.get(key)>now)continue;
     standby.push({kind:"standby",key,at});
   }
-  return standby.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at))[0]||null;
+  return standby.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at)+(focusGate?(Math.abs(estimate(a.at,anchor)-7)-Math.abs(estimate(b.at,anchor)-7))*.8:0))[0]||null;
+}
+// Estimation uses only a visible active pursuer, the survivor's own
+// remaining focus and the familiar base hunter speed; it does not affect
+// damage, flashlight charge or movement integration.
+export function pinnedRunnerBeamImpossible(game,p,g,free){
+ const charge=g.secondary?p.partnerCharge:p.beamCharge;
+ return !free&&survivorLevel(game).rank===3&&p.job==="runner"&&Object.keys(game.players).length===1&&p.lives===1&&!wardCount(p)&&
+   !g.attack&&!g.stun&&!g.frozen&&(2-(charge||0))>(distance(g,p)-1.8)/4.5+.6;
 }
 export function dormSurvivor(game,p,dt){
   clearDormBotIntent(p);
@@ -354,15 +490,25 @@ export function dormSurvivor(game,p,dt){
     .sort((a,b)=>compareThreats(game,p,a,b));
   const g=visible[0]??game.ghost,seen=visible.length>0;
   const dangerous=seen&&!g.stun&&!g.frozen&&!p.shield;
-  if(seen)b.threat={...point(g),time:now};
+  if(seen){b.threat={...point(g),time:now};if(survivorLevel(game).rank===3)observeExitPressure(game,b,g,now);}
   const escaping=b.threat&&now-b.threat.time<3.3&&!p.shield;
   if(p.hidden){
     // Once hidden, do not continually peek at the ghost's true coordinates.
     const wanted=Math.min(p.quiet||18,6);
     return {...idle,use:p.hideTime>=wanted};
   }
+  const folding=botPalletExitInput(game,p,dt);if(folding)return folding;
+  const hold=botPaidBeamHold(game,p,dt);if(hold)return hold;
   const level=survivorLevel(game);
+  if(seen&&level.rank>=2&&(p.shield>=.6||g.stun>=.6)){
+    const safeWindow=botChaseObstacleInput(game,p,g,dt,true);
+    if(safeWindow){b.job=null;return safeWindow;}
+  }
   const close=dangerous&&distance(g,p)<5.6;
+  if(escaping&&level.rank>=2&&observeDormOscillation(b,p,now,seen?g.type:"last-visible")){
+    b.replanChaseUntil=now+1.6;b.flee=fleePlan(game,p,b);b.nextFlee=now+1.6;
+  }
+  const routeEscape=escaping&&b.replanChaseUntil>now&&!!b.flee;
   if(close){
     b.job=null;
     const drop=botPalletInput(game,p,g);if(drop)return drop;
@@ -371,15 +517,28 @@ export function dormSurvivor(game,p,dt){
   if(tactic&&!tactic.flee)return tactic;
   if(close&&!tactic?.flee){
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
-    if(canStun&&wardCount(p)&&distance(g,p)<level.ward)return {...idle,ward:true,yaw};
-    if(canStun&&usableLight(p)&&remainingLightStuns(p)>0&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
+    // A safe recovery-window escape saves a finite ward for an actual hit.
+    if(level.rank>=2&&g.attack?.phase==="recovery"){
+      const lane=botChaseObstacleInput(game,p,g,dt);
+      if(lane?.use?.startsWith("vault:"))return lane;
+    }
+    if(canStun&&wardCount(p)&&distance(g,p)<level.ward&&canWard({...p,yaw,pitch:0},g,game))return {...idle,ward:true,yaw};
+    const obstacle=botChaseObstacleInput(game,p,g,dt);if(obstacle)return obstacle;
+    const local=!routeEscape&&shortEscapeInput(game,p,g);if(local)return local;
+    if(!routeEscape&&canStun&&botDefensiveBeam(game,p,g)){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};
       const free=usable(game,p,back);
-      return {...idle,light:true,yaw,forward:free?-.8:0,skill:level.rank>=1&&free&&p.job==="runner"&&!p.recharge};
+      // A fragile solo player pinned to a wall cannot charge two seconds
+      // of light while an active visible hunter closes in. Keep the
+      // ordinary safe retreat/ward/vault policies; in this specific case
+      // let the already-existing route escape try another direction.
+      const cannotFinish=pinnedRunnerBeamImpossible(game,p,g,free);
+      if(!cannotFinish)return {...idle,light:true,yaw,forward:free?(level.rank>=2?-1:-.8):0,skill:level.rank>=1&&free&&p.job==="runner"&&!p.recharge};
     }
   }
+  if(dangerous){const obstacle=botChaseObstacleInput(game,p,g,dt);if(obstacle)return obstacle;}
   if(dangerous&&!p.work&&!p.exitPose&&distance(g,p)>2.65){
     // A curtain that actually cuts the visible pursuit line or an open
     // bedroom door between this player and the hunter buys a real escape
@@ -416,6 +575,7 @@ export function dormSurvivor(game,p,dt){
       return approach;
     }
   }else b.rescue=null;
+  if(level.rank===3&&b.job?.kind==="rescue"&&!rescue&&p.rescuing==null){b.job=null;b.nextChoice=now;}
   if(escaping){
     if(!b.flee||now>=b.nextFlee&&!(b.flee.kind==="hide"&&estimate(p,b.flee.at)<.5)||b.flee.kind!=="hide"&&estimate(p,b.flee.at)<.22){
       b.flee=fleePlan(game,p,b);b.nextFlee=now+.8;
@@ -487,6 +647,38 @@ export function dormSurvivor(game,p,dt){
 export {selectPursuitTarget as selectDormGhostTarget};
 const patrol=[{x:-8,z:-9.8},{x:8,z:-9.8},{x:-8,z:9.8},{x:8,z:9.8}];
 const hunters=new WeakMap();
+// Use a straight swept lane only where the current body and every sample
+// are traversable. The standard movement/collision tick still owns travel.
+// This avoids unnecessary half-metre grid zigzags during visible pursuit.
+export function directDormHuntInput(game,g,q,dt,speed){
+ if(!q||g.floor!==q.floor||stairAt(g)||stairAt(q)||!sight(g,q,game))return null;
+ const d=gap(g,q);
+ if(d<.025||d>7)return null;
+ const samples=Math.ceil(d/.12);
+ for(let i=1;i<=samples;i++){
+   const t=i/samples,at={x:g.x+(q.x-g.x)*t,z:g.z+(q.z-g.z)*t,floor:g.floor};
+   if(stairAt(at)||!dormClear(game,at.x,at.z,at.floor,.25))return null;
+ }
+ return {yaw:yawTo(g,q),pitch:0,forward:Math.min(1,d/Math.max(.001,dt*speed)),right:0};
+}
+// A visible lane switching between legal and blocked is not itself a stall.
+// Require repeated switches and a near-stationary body before committing
+// briefly to the normal grid route; no change to movement or collision.
+export function holdDormDirectRoute(mind,g,direct,now){
+  // Repeated legal/blocked direct lanes at a furniture edge can cause
+  // the grid route to pull back to its previous node every other tick.
+  // Commit briefly to the existing collision-safe route after a
+  // fast alternation, then resume ordinary visible interception.
+  if(!mind.directProbe||mind.directProbe.floor!==g.floor||now-mind.directProbe.at>1.4||gap(mind.directProbe,g)>.26)
+    mind.directProbe={...point(g),at:now,switches:0};
+  if(direct&&!mind.directLast&&now-(mind.directLoss??-Infinity)<.25)mind.directProbe.switches++;
+  if(!direct&&mind.directLast)mind.directLoss=now;
+  mind.directLast=!!direct;
+  if(mind.directProbe.switches>=8&&now-mind.directProbe.at>=.6&&gap(mind.directProbe,g)<.26){
+    mind.directHold=now+.65;mind.directProbe.switches=0;
+  }
+  return now<(mind.directHold??0);
+}
 export function dormHunt(game,team,dt,speed,goal=null){
   const g=game.ghost,sensed=selectPursuitTarget(game,team);
   if(goal)return direction(game,g,goal,dt,speed);
@@ -496,21 +688,56 @@ export function dormHunt(game,team,dt,speed,goal=null){
     g.trail={...point(p),slot,score:1,ttl:ghostProfile(g).memory};g.roam=null;
     // Intercept lateral movement. Keep only the last actual sighting as
     // memory and never chase a prediction through a wall or a floor.
+    const rank=hunterLevel(game,g).rank,now=game.team.time;
+    if(rank>=2&&gap(g,p)>2.6&&!stairAt(g)&&observeDormOscillation(mind,g,now,String(slot))){
+      mind.stableChase={slot:String(slot),goal:point(p),until:now+1.8};
+    }
+    const stable=mind.stableChase;
+    if(stable?.slot===String(slot)&&now<stable.until&&gap(p,stable.goal)<2.2&&gap(g,stable.goal)>.3)
+      return direction(game,g,stable.goal,dt,speed);
     const lead=interceptPoint(game,g,sensed,speed);
+    if(rank>=1){
+      const direct=directDormHuntInput(game,g,rank>=2?lead||p:p,dt,speed)||directDormHuntInput(game,g,p,dt,speed);
+      if(rank===3){
+        if(holdDormDirectRoute(mind,g,direct,now))return direction(game,g,p,dt,speed);
+      }
+      if(direct)return direct;
+    }
     if(lead&&usable(game,p,lead))return direction(game,g,lead,dt,speed);
   }else if(g.trail&&((g.trail.ttl-=dt)<=0||distance(g,g.trail)<.24))g.trail=null;
   if(inspectCompactRoom(game,dt,g.roam&&distance(g,g.roam)<.24,goal)){
     mind.last=null;mind.stuck=0;
     return direction(game,g,null,dt,speed);
   }
+  // Remember our own travel direction on a stair, not any unseen actor.
+  // On loss of a visible trail, completing the current flight may be
+  // more coherent than reversing to the same-floor landing.
+  const flight=stairAt(g);
+  if(g.type==="shadow"&&flight&&flight.id!=="C"&&mind.last&&stairAt(mind.last)===flight&&Math.abs(g.z-mind.last.z)>.003)
+    mind.flightTravel={id:flight.id,up:g.z<mind.last.z,at:game.team.time};
   mind.stuck=mind.last&&mind.last.floor===g.floor&&gap(mind.last,g)<.004?mind.stuck+dt:0;
   mind.last=point(g);
   if(mind.stuck>3){g.trail=null;g.roam=null;mind.stuck=0;}
   if(!g.trail){
     // Once escape is announced, sweep the known gates between
     // sightings. Never consult which gate has a worker or their progress.
-    const gates=hunterLevel(game,g).rank>=2&&done(game,"report");
-    if(gates&&!mind.gates){mind.gates=true;g.roam=null;}
+    const rank=hunterLevel(game,g).rank,openGates=dormRoutes(game).filter(id=>done(game,id));
+    const gates=rank>=1&&done(game,"report")&&(rank>=2||openGates.length>0);
+    const gateSignature=openGates.join(",");
+    if(gates&&(!mind.gates||mind.gateSignature!==gateSignature)){
+      mind.gates=true;mind.gateSignature=gateSignature;mind.gateVisited=new Set();g.roam=null;
+    }
+    if(!gates){
+      const points=floor=>{
+        const plan=dormPlan(game.dorm,floor);if(!plan)return [];
+        return [...patrol,...plan.rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
+          .map(q=>({...sites[q.id]?.stand??q,floor,v2:true})).filter(q=>dormClear(game,q.x,q.z,floor));
+      }, reachable=q=>dormRoute(game,g,q).length>0;
+      const publicArea=bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);
+      if(publicArea){g.roam=publicArea;g.roamClock=0;}
+    }
+    const idlePing=inactivityPatrolChoice(game,g,q=>dormRoute(game,g,q).length>0);
+    if(idlePing){g.roam=idlePing;g.roamClock=0;}
     g.roamClock+=dt;
     if(!g.roam||distance(g,g.roam)<.24||g.roamClock>25){
       g.roamSeed=(Math.imul(g.roamSeed,1664525)+1013904223)>>>0;
@@ -521,12 +748,35 @@ export function dormHunt(game,team,dt,speed,goal=null){
         .filter(q=>dormClear(game,q.x,q.z,floor));
       const ranked=options.map((_,i)=>options[(g.roamSeed+i)%options.length]);
       if(gates){
-        const exits=dormRoutes(game).map(id=>target(game,id).stand)
-          .filter(q=>distance(g,q)>2).sort((a,b)=>estimate(g,a)-estimate(g,b));
-        ranked.unshift(...exits);
+        const ids=openGates.length?openGates:dormRoutes(game),available=ids.map(id=>({id,q:target(game,id).stand}));
+        if(ids.every(id=>mind.gateVisited?.has(id)))mind.gateVisited=new Set();
+        const chosen=available.filter(({id,q})=>!mind.gateVisited?.has(id)&&distance(g,q)>2).sort((a,b)=>estimate(g,a.q)-estimate(g,b.q));
+        if(chosen.length){mind.gateVisited??=new Set();mind.gateVisited.add(chosen[0].id);ranked.unshift(...chosen.map(({q})=>q));}
+        else if(openGates.length){
+          // One opened gate can be guarded from its legal nearby approach,
+          // not by walking randomly to unrelated rooms.
+          const q=available[0].q,near=[];
+          for(const r of [6,4])for(let k=0;k<8;k++){const a=k*Math.PI/4,p={x:q.x+Math.cos(a)*r,z:q.z+Math.sin(a)*r,floor:q.floor,v2:true};if(dormClear(game,p.x,p.z,p.floor)&&sight(q,p,game))near.push(p);}
+          ranked.unshift(...near);
+        }
       }
       g.roam=ranked.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
         ??ranked.find(q=>dormRoute(game,g,q).length)??null;
+      // If a public gate update (or Warden pursuit ending) leaves no patrol while the body is
+      // already on a flight, its baked grid has no middle-flight cell.
+      // Exit the current legal half-flight first; nextTurn already walks
+      // ordinary stairs. Do not alter general route costs/assignments or
+      // let the hunter use a hidden worker location.
+      if(!g.roam&&rank===3&&(gates&&openGates.length||g.type==="warden"||g.type==="shadow")&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4){
+        const s=stairAt(g);
+        if(s){
+          const upper=g.z<=s.z-run/2,travel=mind.flightTravel;
+          const follow=g.type==="shadow"&&!gates&&travel?.id===s.id&&game.team.time-travel.at<2;
+          const lower=g.floor-Number(upper),up=follow?travel.up:upper;
+          const foot=stairFoot(s,lower+Number(up),!up);
+          if(dormClear(game,foot.x,foot.z,foot.floor))g.roam=foot;
+        }
+      }
     }
   }
   return direction(game,g,g.trail||g.roam,dt,speed);

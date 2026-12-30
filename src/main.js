@@ -23,6 +23,7 @@ import { hunterRespawning, createHunterLifeHUD, smoothRoundActor } from "./hunte
 import { hunters,asHunter } from "./hunters.js";
 import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
 import { showQuestExposure } from "./quest-alarm-ui.js";
+import {inactivityPresentationMarks,inactivityPresentationWarning} from "./inactivity.js";
 import { questCompletionNotices,questCompletionFloor,questFailures,questExposureFor } from "./quest-completion.js";
 import { audibleDormEvents } from "./dorm-audio-events.js";
 import { makeDormPerfOverlay } from "./dorm-perf.js";
@@ -47,7 +48,7 @@ import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
-import { FREE_ORBIT, nextCameraMode, controlAim, actorAimAngles } from "./player-camera.js";
+import { FREE_ORBIT, nextCameraMode, controlAim, actorAimAngles, independentCamera, movementControls, lockedMovementControls } from "./player-camera.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
 import {voiceGain} from "./voice.js";
 import { warningDoorNear } from "./room-door.js";
@@ -65,13 +66,14 @@ import { createTraceGesture,insideTraceCancel } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { createPracticeUI } from "./practice-ui.js";
 import { applyPracticeCommand,practiceSandboxView } from "./practice-sandbox.js";
-import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel, showScorePopup } from "./panels.js";
+import {recommendedMinorPerks,minorNames,hasMinor} from "./minor-perks.js";
+import { chooseMinorPerksPopup, choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel, showScorePopup } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
 import { setActionIcon, setText, syncSkillCaption } from "./action-ui.js";
 import {osmanCameraBearing,syncOsmanBearing} from "./osman-hud.js";
-import { syncLoadout, syncUseButton, syncRescueCallButton } from "./survivor-ui.js";
+import { syncLoadout, syncUseButton, syncRescueCallButton,syncSelfReviveButton } from "./survivor-ui.js";
 import { canUseHunterPerk, syncHunterPerk, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
@@ -93,7 +95,7 @@ import { updateJournal } from "./journal.js";
 import { createLiveMinimap } from "./live-minimap.js";
 import { exitWorkView,exitRouteInfo,exitProgress,exitStateText,EXIT_SECONDS } from "./exit-ui.js";
 import { cancelExitOpening } from "./exit-opening.js";
-import { difficultyLabels as practiceLevels,ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
+import { difficultyLabels as practiceLevels,ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks, chooseMinorPerks, resolveHumanMinorPerks } from "./room.js";
 import { scopeSummary } from "./map-scope.js";
 import { caseChapter, hospitalScenario,hospitalPanelLocation,hospitalEscapePlans, hospitalTravel, hospitalCaseComplete, hospitalCaseProgress, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
 import { liftPickerState, liftDestinationRequest } from "./lift-ui.js";
@@ -176,9 +178,8 @@ function syncPerspectiveButton(){
 }
 function togglePerspective(){
   if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter()||actor()?.work||actor()?.transit||questUI.open||view.traceAim||actor()?.traceChannel)return;
-  const previous=view.perspective;
-  view.perspective=nextCameraMode(previous);
-  if(previous===FREE_ORBIT)Object.assign(view,actorAimAngles(actor()));
+  view.perspective=nextCameraMode(view.perspective);
+  // Preserve the camera angle when switching presentation modes.
   if(view.perspective===FREE_ORBIT){view.pitch=clamp(view.pitch,-1,.55);notice("มุมมองอิสระ · ลากหมุนรอบตัว · เดินเพื่อหันหน้า",2300);}
 
   syncPerspectiveButton();
@@ -196,7 +197,7 @@ const active = () => game && !paused && !finished && !playing() && !teamUI.open 
 const ownHunter=()=>game&&me!=null?hunters(game).find(g=>g.slot===me):null;
 const hunting = () => !!ownHunter();
 const deadHunter=()=>hunterRespawning(ownHunter());
-const hunterWorld=(world,g)=>g&&world.partner===g?{...world,ghost:g,partner:world.ghost}:world;
+const hunterWorld=(world,g)=>g&&world.partner===g?{...world,ghost:g,partner:world.ghost,inactivityMarks:inactivityPresentationMarks(world,g)}:world;
 let cachedPhotoView=null,cachedPhotoSource=null,cachedPhotoSlot=null;
 const clearPhotoView=()=>{cachedPhotoView=cachedPhotoSource=cachedPhotoSlot=null;};
 const localWorld=()=>{
@@ -212,11 +213,12 @@ const hiding = () => !spectating() && !!(game?.players[me]?.hidden||game?.player
 const actor = () => ownHunter() || game?.players[me];
 const motionAxes=()=>({forward:held("KeyW")-held("KeyS")+stick.forward,right:held("KeyD")-held("KeyA")+stick.right});
 const aimingWhileMoving=axes=>Math.hypot(axes.forward,axes.right)>.05&&!immobilised()&&!hiding()&&!monitoring()&&!spectating()&&!downed()&&(!hunting()||!listening(actor()));
-const aimForControls=(moving=false)=>view.traceAim||photoHeld()?{yaw:view.yaw,pitch:view.pitch}:controlAim(view,actor(),moving);
+const explicitControlAim=()=>!!(view.traceAim||photoHeld()||romanAim||use==="roman:place"||hunting()&&shadowActive(actor()));
+const aimForControls=(moving=false)=>explicitControlAim()?{yaw:view.yaw,pitch:view.pitch}:controlAim(view,actor(),moving,motionAxes());
 const nextControlAim=()=>aimForControls(aimingWhileMoving(motionAxes()));
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
-const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||actor().stun||actor().frozen||(actor().delay&&!hitRecovery(actor())));
+const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||actor().stun||actor().frozen||actor().delay||hitRecovery(actor()));
 function teamReply(result){
   if(result?.rescue)return; // rescue cooldown is shown only on its action button
   const reasons={reserved:"มีคนจองของแล้ว","light-locked":"ไฟฉายเป็นของประจำตัว ส่งต่อไม่ได้",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
@@ -510,7 +512,12 @@ musicInput.oninput=()=>{
   setMusic(Number(musicInput.value)/100);
   try {localStorage.setItem("0333-music-volume",musicInput.value);} catch {}
 };
-let soloHumanPerk="composure";
+let soloHumanPerk="composure",soloMinorPerks=[],soloGhostMinorPerks=[];
+function minorButton(id,side,ids,label="เสริม"){
+ const button=$(id),names=minorNames(side,ids);button.textContent=label+" "+names.length+"/2";button.title=names.join(" · ")||"เลือกเปิร์กเสริม";button.setAttribute("aria-label",button.textContent+" · "+button.title);
+}
+$("soloMinorPerks").onclick=()=>chooseMinorPerksPopup($("soloMinorPerks"),"survivors",soloMinorPerks,ids=>{soloMinorPerks=ids;minorButton("soloMinorPerks","survivors",ids);});
+$("soloGhostMinorPerks").onclick=()=>chooseMinorPerksPopup($("soloGhostMinorPerks"),"hunters",soloGhostMinorPerks,ids=>{soloGhostMinorPerks=ids;minorButton("soloGhostMinorPerks","hunters",ids);});
 function setHumanPerkIcon(button,id){
  const name=HUMAN_PERKS[id]?.name||"เลือกเปิร์ก";
  button.querySelector("use").setAttribute("href","#i-perk-"+id);button.title=name;button.setAttribute("aria-label","เลือกเปิร์กมนุษย์ · "+name);
@@ -574,6 +581,8 @@ function opponentItems(cfg){
 }
 function renderPractice(){
   const cfg=practiceConfig=practiceOptions(practiceConfig||{}),ghost=cfg.side==="ghost";
+  minorButton("practiceMinorPerks",ghost?"hunters":"survivors",cfg.minorPerks,"เสริมตัวเอง");
+  minorButton("practiceOpponentMinorPerks",ghost?"survivors":"hunters",cfg.opponentMinorPerks,"เสริมคู่ฝึก");
   for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.setAttribute("aria-pressed",String(button.dataset.practiceSide===cfg.side));
   for(const button of $("practice").querySelectorAll("[data-practice-map]"))button.setAttribute("aria-pressed",String(button.dataset.practiceMap===cfg.map));
   for(const button of $("practiceScope").querySelectorAll("button"))
@@ -620,6 +629,8 @@ for(const button of $("practice").querySelectorAll("[data-practice-map]"))button
 for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.onclick=()=>{
  const side=button.dataset.practiceSide;if(side!==practiceConfig.side)changePractice({side,count:side==="ghost"?3:1});
 };
+$("practiceMinorPerks").onclick=()=>chooseMinorPerksPopup($("practiceMinorPerks"),practiceConfig.side==="ghost"?"hunters":"survivors",practiceConfig.minorPerks,ids=>changePractice({minorPerks:ids}));
+$("practiceOpponentMinorPerks").onclick=()=>chooseMinorPerksPopup($("practiceOpponentMinorPerks"),practiceConfig.side==="ghost"?"survivors":"hunters",practiceConfig.opponentMinorPerks,ids=>changePractice({opponentMinorPerks:ids}));
 $("practiceHumanPerk").onclick=()=>humanPicker($("practiceHumanPerk"),practiceConfig.job,practiceConfig.humanPerk,id=>changePractice({humanPerk:id}));
 $("practiceJob").onclick=()=>chooseCharacterPopup($("practiceJob"),"อาชีพของคุณ",roleItems(jobs),practiceConfig.job,key=>changePractice({job:key}));
 $("practiceGhost").onclick=()=>chooseCharacterPopup($("practiceGhost"),"ชนิดผี",roleItems(ghosts),practiceConfig.ghostType,key=>changePractice({ghostType:key}));
@@ -649,10 +660,10 @@ function startSolo() {
   // as a lobby team. Zero remains the original solo default.
   const bots=Array.from({length:soloBots},(_,i)=>i+1),job=$("soloJob").value;
   const otherJobs=Object.keys(jobs).filter(id=>id!==job);
-  const careers={0:job},humanPerks={0:soloHumanPerk};
-  bots.forEach((slot,i)=>{careers[slot]=otherJobs[i%otherJobs.length];humanPerks[slot]="random";});
+  const careers={0:job},humanPerks={0:soloHumanPerk},humanMinorPerks={0:soloMinorPerks};
+  bots.forEach((slot,i)=>{careers[slot]=otherJobs[i%otherJobs.length];humanPerks[slot]="random";humanMinorPerks[slot]=recommendedMinorPerks("survivors",careers[slot]);});
   begin(newGame([0,...bots], { map:selectedMap,mapScope:soloScope,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*Object.keys(ghosts).length)]}:null, difficulty: $("soloLevel").value, careers,
-    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks, botSlots:bots,rescuePilot:bots.length>0, investigation:true,archiveMode:false,questEnabled:true }), 0);
+    ghostType: $("soloGhost").value, ghostPerk:"random",ghostMinorPerks:soloGhostMinorPerks, humanMinorPerks,humanPerks, botSlots:bots,rescuePilot:true,selfRevive:true, investigation:true,archiveMode:false,questEnabled:true }), 0);
 }
 
 
@@ -939,6 +950,13 @@ $("roster").onclick=e=>{
   const seat=e.target.closest(".seat");if(!seat||!lobby||game||!room)return;
   const index=Number(seat.dataset.index),perm=seatPermission(room,me,index,false);
   const card=ghostCard(room,index);
+  if(e.target.closest(".seatMinorPerk")&&perm.slot===me){
+    const side=perm.ghost?"hunters":"survivors",current=perm.ghost?card.ghostMinorPerks:room.humanMinorPerks?.[me];
+    chooseMinorPerksPopup(e.target.closest("button"),side,current,ids=>{
+      if(!lobby||game||seatIndex(room,me)!==index)return;
+      if(lobby.host){if(chooseMinorPerks(room,me,ids))broadcastRoom();}else lobby.send({type:"minor-perk-choice",ids});
+    });return;
+  }
   if(e.target.closest(".seatPerk")&&perm.ghost&&perm.slot===me){
     const allowed=roomPerks(room,card);choosePerkPopup(e.target.closest("button"),Object.entries(PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),card.ghostPerk,id=>{if(!lobby||game||seatIndex(room,me)!==index)return;if(lobby.host){if(chooseGhostPerk(room,me,id))broadcastRoom();}else lobby.send({type:"perk-choice",id});});return;
   }
@@ -1109,6 +1127,7 @@ function openLobby(host, code, saved=null) {
         if(!game&&msg.type==="seat-move"){handleSeatMove(slot,msg);return;}
         if(!game&&msg.type==="seat-reply"){handleSeatReply(slot,msg);return;}
         if(!game&&msg.type==="perk-choice"&&chooseGhostPerk(room,slot,msg.id))broadcastRoom();
+        if(!game&&msg.type==="minor-perk-choice"&&chooseMinorPerks(room,slot,msg.ids))broadcastRoom();
         if(!game&&msg.type==="human-perk-choice"&&chooseHumanPerk(room,slot,msg.id))broadcastRoom();
         if (!game && msg.type === "abilities") {
           chooseAbilities(room, slot, msg.job, msg.ghostType);
@@ -1202,7 +1221,7 @@ $("start").onclick = () => {
   if (!canStart(room)) return broadcastRoom();
   clearTimeout(seatExpiryTimer);
   lobby.start();
-  const world = newTeamRound(room.slots, {...room,mapScope:room.mapScope==="full"?"full":"auto",...roundHunters(room),humanPerks:resolveHumanPerks(room)});
+  const world = newTeamRound(room.slots, {...room,mapScope:room.mapScope==="full"?"full":"auto",...roundHunters(room,Math.random,true),humanPerks:resolveHumanPerks(room),humanMinorPerks:resolveHumanMinorPerks(room)});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);
@@ -1253,7 +1272,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("hud").classList.toggle("humanHud", !ghost);
   lastAudioState = audioSnapshot(localWorld(),actor(),{ghost});
   Object.assign(view, { yaw: ghost ? (world.practice&&actor()?.type==="shadow"?(actor().yaw||0)-Math.PI:Math.PI) : 0, pitch: 0, perspective:3, shadowAimYaw:null, light: false, crouch:false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
-  $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
+  $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;$("rescueCall").hidden=true;
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
@@ -1516,7 +1535,7 @@ function lock() {
   }
 }
 function rotate(x, y) {
-  if (practiceUI.isOpen||questUI.open||(immobilised()&&!waitingToHunt(actor())) || monitoring()) return;
+  if (practiceUI.isOpen||questUI.open||(immobilised()&&!waitingToHunt(actor())&&!hitRecovery(actor())&&!independentCamera(view.perspective)) || monitoring()) return;
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
@@ -1621,7 +1640,7 @@ function syncRomanBreak(){
 function useItem(attackFallback=true) {
   if(romanAim&&actor()?.job==="roman"){if(refreshRomanAim(true)){use="roman:place";resetRomanAim();}return;}
   if(actor()?.vault||actor()?.breakWall)return;
-  if(active()&&downed()){sendTeamMessage({type:"requestRescue"});return;}
+  if(active()&&downed()){if(game.selfRevive)use="self:toggle";else sendTeamMessage({type:"requestRescue"});return;}
   if(actor()?.exitPose&&!hunting()&&active())return requestExitCancel();
   if(view.traceAim||actor()?.traceChannel)return;
   if (questUI.open || !active() || spectating() || downed() || immobilised()) return;
@@ -1663,7 +1682,7 @@ function photoPressed(){
 function photoHeld(){return photoPressed()&&photoReady(actor());}
 function sendPhotoRelease(){
   if(game&&lobby&&!hosting()&&actor()?.job==="journalist"&&!spectating()){
-    lobby.send({type:"input",input:{...aimForControls(),...motionAxes(),light:view.light,lightLife:view.lightLife,photoHold:false}});
+    const axes=motionAxes();lobby.send({type:"input",input:{...movementControls(view,actor(),axes,aimingWhileMoving(axes),explicitControlAim()),light:view.light,lightLife:view.lightLife,photoHold:false}});
   }
 }
 function releasePhotoPointer(){
@@ -2047,7 +2066,7 @@ window.addEventListener("keydown", (e) => {
     if(!e.repeat){if(e.code==="Escape")cancelAid();else hitAidTarget();}
     return;
   }
-  if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {teamUI.toggle();return;}
+  if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {if(downed())sendTeamMessage({type:"requestRescue"});else teamUI.toggle();return;}
   if(e.code==="KeyC"&&!e.repeat&&game&&!e.target?.closest?.("input,textarea,select")){togglePerspective();return;}
   if(e.code==="KeyV"&&!e.repeat&&lobby&&game&&!e.target?.closest?.("input,textarea,select")){toggleVoice();return;}
   if (playing()) {
@@ -2186,6 +2205,7 @@ window.visualViewport?.addEventListener("resize", () => { if (movement || look |
 // A second finger may never generate a click while the pad owns the first.
 $("use").onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();useItem();};
 $("use").onclick=e=>{if(e.detail===0)useItem();};
+$("rescueCall").onclick=()=>{if(active()&&downed())sendTeamMessage({type:"requestRescue"});};
 $("crouch").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();toggleCrouch();};
 $("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
 $("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem(false);};
@@ -2253,6 +2273,7 @@ function checkEvents() {
       routeStatus:game.hospital&&!ghost?hospitalRouteStatus(game):[],dormExits:game.dorm&&!ghost?["front","rear","fire"].filter(id=>exitProgress(game,id).open):[]});
     lastAudioState=audioSnapshot(game,actor(),{ghost});
   }
+  if(g.flickerSeq&&g.flickerSeq!==(events.flickerSeq||0)&&(ghost||p&&distance(p,g)<=8&&sight(p,g,game)))sound("flicker");
   if(g.dashSeq&&g.dashSeq!==(events.dashSeq||0)&&(ghost||p&&distance(p,g)<=8&&sight(p,g,game)))sound("dash-warden");
   if(ghost&&g.cloakSeq&&g.cloakSeq!==(events.cloakSeq||0))sound("cloak-blackout");
   const stepCue=!ghost&&(isCloaked(g)?cloakSound(game,p):normalStepCue(game,p));
@@ -2263,6 +2284,7 @@ function checkEvents() {
     const cue=isCloaked(partner)?cloakSound(state,p):normalStepCue(state,p);
     if(cue&&cue.id!==events.otherStep){ghostStep(cue.distance,isCloaked(partner)?.45:1);events.otherStep=cue.id;}
     if(partner.attackSeq&&partner.attackSeq!==events.otherAttack&&distance(p,partner)<=7)sound("windup-"+partner.type);
+    if(partner.flickerSeq&&partner.flickerSeq!==events.otherFlicker&&distance(p,partner)<=8&&sight(p,partner,game))sound("flicker");
     if(partner.dashSeq&&partner.dashSeq!==events.otherDash&&distance(p,partner)<=8&&sight(p,partner,game))sound("dash-warden");
   }
   if((g.attackSeq||0)!==(events.attackSeq||0)&&g.attackSeq){
@@ -2273,7 +2295,7 @@ function checkEvents() {
   const hits = ghost ? g.catches : p.hits;
   const scare = closetThreat(p);
   const nextAudio = audioSnapshot(game, actor(), {ghost,scare});
-  const rescueCue=rescueFeedback(lastAudioState,nextAudio,p?.lives,RULES.lives);
+  const rescueCue=rescueFeedback(lastAudioState,nextAudio,p?.lives,RULES.lives,!!game.selfRevive&&(p?.selfRevives||0)<2);
   for(const cue of gameSoundCues(lastAudioState,nextAudio))sound(cue);
   lastAudioState = nextAudio;
   const self = actor(), found = game.found.filter(Boolean).length, water = game.water.filter(Boolean).length;
@@ -2312,8 +2334,13 @@ function checkEvents() {
     }
   }
   const frozen = !!immobilised();
-  const controlBlocked=!!movementInterrupted();
-  if (controlBlocked !== (events.controlBlocked||false)) clearControls();
+  const controlBlocked=!!movementInterrupted(),hitWipe=!!(ghost&&hitRecovery(self));
+  if (controlBlocked !== (events.controlBlocked||false)){
+    // Keep the camera finger/pointer and arrow look active throughout the
+    // hit wipe. The host still rejects movement, attacks and skills.
+    if(hitWipe||events.hitWipe||independentCamera(view.perspective)){for(const key of ["KeyW","KeyA","KeyS","KeyD"])keys.delete(key);stopMovement();use=ward=skill=drop=channel=attack=perk=false;}
+    else clearControls();
+  }
   if(rescueCue){
     if(rescueCue.kind!=="saved"){clearControls();teamUI.close();}
     if(rescueCue.kind==="expired"){view.yaw=p.yaw;view.pitch=p.pitch;}
@@ -2377,10 +2404,11 @@ function checkEvents() {
   const transit=self.transit?.kind;
   if(transit&&!events.transit){clearControls();if(game.hospital&&transit==="lift"){stopHospitalSounds();hospitalSound("liftStart",{gain:.48,at:[0,0,-1.5]});}else sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
   if(events.transit&&!transit){if(game.hospital&&events.transit==="lift")hospitalSound("liftArrive",{gain:.48,at:[0,0,-1.5]});else{view.pitch=0;view.yaw=events.arrivalYaw;sound("doorOpen");}}
+  const questWorldPrefix=ghost&&game.osman?.inside&&g.type==="osman"?"โลกจริง · ":"";
   const completions=ghost?questCompletionNotices(game).filter(q=>q.seq>(events.completionSeq||0)):[];
   if(completions.length){
     events.completionSeq=Math.max(...completions.map(q=>q.seq));
-    notice("ทำภารกิจสำเร็จ · "+(completions.length>1?completions.length+" จุด · "+[...new Set(completions.map(q=>questCompletionFloor(q.floor)))].join(" / "):questCompletionFloor(completions[0].floor))+" · ดูจุดที่ทำเสร็จ",3000);
+    notice(questWorldPrefix+"ทำภารกิจสำเร็จ · "+(completions.length>1?completions.length+" จุด · "+[...new Set(completions.map(q=>questCompletionFloor(q.floor)))].join(" / "):questCompletionFloor(completions[0].floor))+" · ดูจุดที่ทำเสร็จ",3000);
   }
   const failure=ghost&&!deadHunter()?questFailures(game).at(-1):null;
   if(failure&&failure.seq>(events.failureSeq||0)){
@@ -2389,12 +2417,19 @@ function checkEvents() {
     // A Task Link shock already has one dedicated fixed-position alert.
     // Consume the original failure sequence without duplicating its notice.
     const shockPoint=(ownTaskLinkView()?.shockNotices||[]).some(q=>q.failureSeq!=null?q.failureSeq===failure.seq:q.floor===failure.floor&&Math.hypot(q.x-failure.x,q.z-failure.z)<.05);
-    if(!shockPoint)notice("ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
+    if(!shockPoint)notice(questWorldPrefix+"ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
   }
-  events = { osmanRealm:realm,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  const idleWarning=!ghost?inactivityPresentationWarning(game,me):null;
+  if(idleWarning&&idleWarning.seq!==(events.idleWarnSeq||0)){
+    events.idleWarnSeq=idleWarning.seq;
+    notice(idleWarning.exposed?"ไม่ได้ช่วยงาน · เปิดเผยตำแหน่ง 3 วิ":"ช่วยทีมทำภารกิจหรือถ่วงผู้ล่าภายใน "+idleWarning.remaining+" วิ",3500);
+  }
+  const idleMark=ghost?inactivityPresentationMarks(game,ownHunter()).at(-1):null;
+  if(idleMark&&idleMark.seq>(events.idleMarkSeq||0)){events.idleMarkSeq=idleMark.seq;notice("พบผู้รอดชีวิตไม่ช่วยงาน · "+questCompletionFloor(idleMark.floor),3000);}
+  events = { osmanRealm:realm,idleWarnSeq:events.idleWarnSeq,idleMarkSeq:events.idleMarkSeq,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq,otherFlicker:partner?.flickerSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked,hitWipe, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
-    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
+    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,flickerSeq:g.flickerSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }
 
 const soundCards=[...$("soundDirections").children];
@@ -2599,13 +2634,14 @@ function refreshHUD() {
     button.querySelector(".attackRange").textContent=reach+" ม."+(targetHit?" ✓":"");
     button.querySelector("span").textContent=g.attack?.phase==="recovery"?g.attack.remaining.toFixed(1):g.attack?.phase==="windup"?"ง้าง":g.attack?.phase==="strike"?"ตี":"โจมตี";
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
-    $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":game.hospital&&g.type==="blackout"?g.warpWait>0?"วาร์ป "+Math.ceil(g.warpWait)+" วิ":"M เลือกห้องวาร์ป":"ตามเสียง")+(game.partner?" · ผู้ล่า 2":"") ;
+    $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":game.hospital&&g.type==="blackout"?g.warpWait>0?"วาร์ป "+Math.ceil(g.warpWait)+" วิ":"M เลือกห้องวาร์ป":"ตามเสียง")+(game.partner?" · ผู้ล่า 2":"")+(hasMinor(g,"windowSeal")?(g.windowSealCooldown>0?" · ปิดช่อง "+Math.ceil(g.windowSealCooldown)+" วิ":" · ปิดช่องพร้อม"):"") ;
     $("prompt").textContent = g.vault?"กำลังปีนข้าม":g.breakWall?"กำลังทำลาย":status || (interaction?.text||stairHint(game,g));
     $("threat").textContent = swinging(g)?"กำลังโจมตี!":"";
     return;
   }
   $("attack").hidden=$("ghostInteract").hidden=true;
   const p = game.players[me], action = actionAt(game, p);
+  $("rescueCall").hidden=!(p.downed&&game.selfRevive);
   if(p.vault){$("prompt").textContent="กำลังปีนข้าม";$("threat").textContent="";syncUseButton($("use"),"busy","กำลังข้าม",false);return;}
   if(p.downed){
     view.light=false;
@@ -2614,7 +2650,10 @@ function refreshHUD() {
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=.25;
     $("use").hidden=false;
-    syncRescueCallButton($("use"),rescueCallRemaining(game,me));
+    if(game.selfRevive){
+      syncSelfReviveButton($("use"),p,game);
+      syncRescueCallButton($("rescueCall"),rescueCallRemaining(game,me),"T");
+    }else syncRescueCallButton($("use"),rescueCallRemaining(game,me));
     return;
   }
   const short=game.dorm||game.hospital?task:compactMission(game,p,task);
@@ -2764,13 +2803,13 @@ function update(now, dt) {
   if(game.result){stopExitOpeningSounds();if(localImpactFrame(now))return;}
   const priorRespawn=ownHunter()?.respawnSeq??0,priorDead=deadHunter();
   if (priorDead) {clearControls();}
-  else if(hunting()&&actor()?.osmanPhoto&&view.perspective!==FREE_ORBIT){
+  else if(hunting()&&actor()?.osmanPhoto&&view.perspective===1){
     const turn=actor().yaw-Math.PI-view.yaw;
     const k=1-Math.exp(-dt*12);
     view.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k;
     view.pitch+=(actor().pitch-view.pitch)*k;
   }
-  else if ((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor())))) {
+  else if (!independentCamera(view.perspective)&&!hitRecovery(actor())&&((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor()))))) {
     view.yaw = actor().yaw - Math.PI;
     view.pitch = actor().pitch;
   } else if (!monitoring()) {
@@ -2786,7 +2825,9 @@ function update(now, dt) {
     }
   }
   const axes=motionAxes();
-  const aim=aimForControls(aimingWhileMoving(axes));
+  view.explicitAim=explicitControlAim();
+  const motion=hunting()&&swinging(actor())&&!view.explicitAim?lockedMovementControls(view,actor(),axes):movementControls(view,actor(),axes,aimingWhileMoving(axes),view.explicitAim);
+  const aim={yaw:motion.yaw,pitch:motion.pitch};
   if(hunting()&&actor()?.type==="shadow")view.shadowAimYaw=aim.yaw+Math.PI;
   const crouch=view.crouch&&!shadowActive(actor());
   const taskLinkBusy=taskLinkGuard.busy;
@@ -2803,16 +2844,17 @@ function update(now, dt) {
     ...(osmanProtectHeld()?{photoProtect:true}:{}),
     ...(workInput?{work:workInput}:{}),
     ...(traceCommands.length?{trace:traceCommands.slice(0,TRACE_COMMAND_LIMIT)}:{}),
-    ...axes,
+    forward:motion.forward,right:motion.right,
     crouch,
   };
+  if(hunting()&&hitRecovery(actor()))Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(actor()?.vault)Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(view.traceAim||actor()?.traceChannel)Object.assign(input,{use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(actor()?.traceChannel)Object.assign(input,{forward:0,right:0});
   if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(questUI.open)Object.assign(input,{forward:0,right:0,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
-  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,light:false,use:!spectating()&&downed()&&game.selfRevive&&input.use==="self:toggle"?"self:toggle":false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed()){delete input.dollAction;delete input.shadowHold;}
   if(practiceUI.isOpen||spectating()||downed()||priorDead||questUI.open){delete input.photoProtect;delete input.taskLink;delete input.taskLinkBusy;}
   if (hosting()) {

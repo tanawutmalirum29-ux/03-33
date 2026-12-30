@@ -1,3 +1,4 @@
+import {hasMinor} from "./minor-perks.js";
 import {echoEntries} from "./osman-world.js";
 import {chaseAt} from "./chase-plan.js";
 import {wallProjection} from "./roman-wall-geometry.js";
@@ -54,7 +55,7 @@ export function meleeBarrierBlocked(game,a,b){
 export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false){
  const g=game.ghost,r=attackRules(g);
  if(g.hearts===0||!Number.isFinite(yaw))return null;
- return [...magicianDecoyEntries(game),...Object.entries(game.players),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([,p])=>{
+ return [...magicianDecoyEntries(game),...Object.entries(game.players),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0&&!p.echoDowned)].filter(([,p])=>{
    if(!samePhotoDimension(g,p)||visibleOnly&&magicianInvisible(p)||p.vault?.hit||p.eliminated||p.echo!==true&&p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game)||meleeBarrierBlocked(game,g,p))return false;
    const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
    return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;
@@ -95,7 +96,7 @@ function recover(g,outcome="interrupted"){
  const r=attackRules(g);
  // Hit and miss cooldowns are 10% shorter; stun interruptions retain
  // their existing independent recovery, and Bloodlust still stacks on misses.
- const duration=outcome==="hit"?HIT_RECOVERY_SECONDS:(outcome==="interrupted"?r.interruptedRecovery:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
+ const duration=outcome==="hit"?HIT_RECOVERY_SECONDS:(outcome==="interrupted"?r.interruptedRecovery:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1)*(outcome==="miss"&&hasMinor(g,"steadyStrike")?.95:1);
  // The authored ghost visual follow-through resumes at the exact contact point,
  // even if a survivor enters the arc late. No change to hit timing/rules.
  const strikeElapsed=outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;

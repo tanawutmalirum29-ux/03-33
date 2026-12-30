@@ -64,11 +64,15 @@ export function renderRoom(room, me, locked, portraits) {
     seat.querySelector(".seatSpeaking").hidden=true;
     for(const [c,v] of [["present",present],["spooky",ghost],["botSeat",ai],["self",me===slot],["selectable",select]])seat.classList.toggle(c,v);
     const selectButton=seat.querySelector(".seatSelect"),actionButton=seat.querySelector(".seatAction");
-    const perkButton=seat.querySelector(".seatPerk");
+    const perkButton=seat.querySelector(".seatPerk"),minorButton=seat.querySelector(".seatMinorPerk");
     const ownHuman=!ghost&&slot===me,ownGhost=ghost&&slot===me;
     const teammate=!hunting&&!ghost&&present&&!ai&&slot!==me;
     perkButton.hidden=!(ownHuman||ownGhost||teammate);
     perkButton.disabled=teammate;
+    minorButton.hidden=!(ownHuman||ownGhost);
+    const minorIds=ownGhost?card.ghostMinorPerks:room.humanMinorPerks?.[slot];
+    minorButton.textContent="เสริม "+(minorIds?.length||0)+"/2";
+    minorButton.setAttribute("aria-label","เลือกเปิร์กเสริม "+(minorIds?.length||0)+"/2");
     if(!perkButton.hidden){
       const id=ownGhost?card.ghostPerk||"lightborn":room.humanPerks?.[slot]||"composure";
       perkButton.classList.toggle("humanPerk",!ownGhost);

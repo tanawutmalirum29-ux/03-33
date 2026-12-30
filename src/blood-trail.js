@@ -1,5 +1,6 @@
 // Physical evidence only: owner/path clocks stay in host-only WeakMap.
 // Snapshots contain anonymous, individually visible ground marks.
+import {hasMinor} from "./minor-perks.js";
 import { magicianInvisible } from "./magician.js";
 import { distance,sight } from "./floor.js";
 import { height } from "./stairs.js";
@@ -7,6 +8,7 @@ import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 // Spread the same bounded 16 droplets over the longer physical path.
 // At .67m spacing, 15 intervals cover 10.05m: no extra wire or render slots.
 export const BLOOD_TRAIL=Object.freeze({path:10,spacing:.67,ttl:12,standingInterval:1.2,limit:16,minSize:.07,maxSize:.18});
+export const bloodTrailTTL=viewer=>BLOOD_TRAIL.ttl*(hasMinor(viewer,"bloodhound")?1.2:1);
 const states=new WeakMap();
 const EPS=1e-7;
 const quantize=(n,resolution)=>Math.round(n*resolution)/resolution;
@@ -21,7 +23,7 @@ function append(state,t,at,path,size){
   return mark;
 }
 function trim(state,t){
-  t.marks=t.marks.filter(m=>state.now-m.born<BLOOD_TRAIL.ttl-EPS&&t.path-m.path<BLOOD_TRAIL.path-EPS);
+  t.marks=t.marks.filter(m=>state.now-m.born<BLOOD_TRAIL.ttl*1.2-EPS&&t.path-m.path<BLOOD_TRAIL.path-EPS);
 }
 export function tickBloodTrails(game,dt){
  if(!game||!Number.isFinite(dt)||dt<=0)return;
@@ -102,7 +104,7 @@ export function bloodMarksFor(game,viewer){
   if(live&&visible(game,viewer,live))result.push({...live});
   for(const m of live?t.marks.slice(-(BLOOD_TRAIL.limit-1)):t.marks){
    if(!visible(game,viewer,m))continue;
-   const time=Math.max(0,1-(state.now-m.born)/BLOOD_TRAIL.ttl);
+   const time=Math.max(0,1-(state.now-m.born)/bloodTrailTTL(viewer));
    const range=Math.max(0,1-(t.path-m.path)/BLOOD_TRAIL.path);
    const alpha=quantize(time*range,100);
    if(alpha>0)result.push({id:m.id,x:m.x,z:m.z,floor:m.floor,alpha,size:quantize(m.size,100)});

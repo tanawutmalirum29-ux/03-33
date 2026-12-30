@@ -110,3 +110,13 @@ test("allocation snapshot is read-only and reflects the actual reserved work",()
   assert.equal(observeDormBotAllocation(g,p).key,actual);
   assert.equal(JSON.stringify(g),before);
 });
+
+test("expert Dorm keeps work when an ally is about to finish self rescue, but helps an early recovery",async()=>{
+ const {beginDown,toggleSelfRevive}=await import("../src/rescue.js");
+ const g=newGame([0,1],{dormV2:true,rescuePilot:true,selfRevive:true,difficulty:"expert"}),p=pose(g.players[0],0,-8,1),q=pose(g.players[1],1,-8,1);
+ g.ghost.active=false;q.lives=1;assert(beginDown(g,q,{x:q.x,z:q.z,floor:q.floor}));assert(toggleSelfRevive(g,q));
+ q.downed.progress=4.95;p.work={id:"safe",session:22,step:5};
+ const input=dormSurvivor(g,p,.08);assert.notEqual(input.work?.button,-1);
+ g.team.time+=1;q.downed.progress=1;
+ const next=dormSurvivor(g,p,.08);assert.equal(next.work?.button,-1);
+});

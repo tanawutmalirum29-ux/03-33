@@ -1,11 +1,12 @@
+import {FLICKER} from "./flicker-perk.js";
 import { setActionIcon, setText } from "./action-ui.js";
 import { INITIAL_SKILL_LOCK } from "./hunter-skill-lock.js";
 import { PERKS, GOLD_COOLDOWN, perkActionReady } from "./ghost-perks.js";
 import { LISTEN, listening, remainingListens } from "./listen-perk.js";
 import { TRACE, traceReady,traceBlockReason,traceReasonText } from "./trace-state.js";
 
-const perkNames={listen:"ฟังเสียง",golden:"ร่างทอง",trace:"วาร์ป"};
-const recharge={listen:LISTEN.cooldown,golden:GOLD_COOLDOWN,trace:TRACE.cooldown};
+const perkNames={listen:"ฟังเสียง",golden:"ร่างทอง",trace:"วาร์ป",flicker:"พริบตา"};
+const recharge={listen:LISTEN.cooldown,golden:GOLD_COOLDOWN,trace:TRACE.cooldown,flicker:FLICKER.cooldown};
 const interactionIcons={doorForce:"break",ghostWardrobe:"search",roomLight:"light",switch:"light",lift:"lift",liftCall:"lift",locked:"lock",busy:"lock"};
 const verbs={doorForce:"พัง",ghostWardrobe:"ค้น",busy:"รอ",locked:"ล็อก",lift:"ลิฟต์"};
 

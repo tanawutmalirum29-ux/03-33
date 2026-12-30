@@ -879,6 +879,7 @@ export function createAudioEngine({
       case "hauntStep": near(310,.18,.28);grit(1050,.12,.12);near(260,.16,.17,.21);break;
       case "closet": near(330,1.65,.84); grit(2400,.77,.36); tone(210,93,.95,.13,{type:"triangle"});break;
       case "dash-warden": tone(160,360,.35,.12,{type:"triangle"});burst(330,.22,.10);break;
+      case "flicker":burst(1300,.09,.2,{type:"bandpass"});tone(680,180,.16,.11,{type:"triangle"});break;
       case "cloak-blackout": tone(220,75,.45,.09,{type:"sine"});break;
       case "ward-miss": burst(950,.18,.10);break;
       case "windup-warden": tone(490,210,.14,.10,{type:"triangle"});tone(270,145,.23,.10,{type:"triangle",delay:.07});break;
@@ -922,6 +923,7 @@ export function createAudioEngine({
         thump(225,.18,.79);grit(2600,.13,.52);
         tone(1240,930,.19,v*.21,{type:"triangle",pan});
         tone(760,350,.32,v*.24,{type:"triangle",delay:.13,pan});break;
+      case "questWork":grit(1900,.12,.32);thump(580,.07,.18);break;
       case "device":grit(1100,.52,.58);ring(160,.7,.12);break;
       case "bell":grit(2900,.15,.4);ring(760,1.3,.21);ring(1117,.8,.09);break;
       case "cane":thump(680,.25,.87);grit(2800,.13,.35);ring(415,.2,.17);break;

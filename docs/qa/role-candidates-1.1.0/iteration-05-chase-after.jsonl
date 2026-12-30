@@ -1,0 +1,16 @@
+{"map":"dorm","kind":"window","point":"W01","level":"easy","usedAt":0.05,"completedAt":1.15,"hit":false,"success":true}
+{"map":"dorm","kind":"window","point":"W01","level":"normal","usedAt":0.05,"completedAt":1.15,"hit":false,"success":true}
+{"map":"dorm","kind":"window","point":"W01","level":"hard","usedAt":0.05,"completedAt":1.15,"hit":false,"success":true}
+{"map":"dorm","kind":"window","point":"W01","level":"expert","usedAt":0.025,"completedAt":1.125,"hit":false,"success":true}
+{"map":"hospital","kind":"window","point":"HW01","level":"easy","hit":false,"success":false}
+{"map":"hospital","kind":"window","point":"HW01","level":"normal","hit":false,"success":false}
+{"map":"hospital","kind":"window","point":"HW01","level":"hard","hit":false,"success":false}
+{"map":"hospital","kind":"window","point":"HW01","level":"expert","usedAt":0.025,"completedAt":1.125,"hit":false,"success":true}
+{"map":"dorm","kind":"pallet","point":"P01","level":"easy","hit":false,"success":false}
+{"map":"dorm","kind":"pallet","point":"P01","level":"normal","hit":false,"success":false}
+{"map":"dorm","kind":"pallet","point":"P01","level":"hard","hit":false,"success":false}
+{"map":"dorm","kind":"pallet","point":"P01","level":"expert","usedAt":0.325,"completedAt":0.775,"hit":false,"success":true}
+{"map":"hospital","kind":"pallet","point":"HP01","level":"easy","usedAt":0.35,"completedAt":0.8,"hit":false,"success":true}
+{"map":"hospital","kind":"pallet","point":"HP01","level":"normal","usedAt":0.35,"completedAt":0.8,"hit":false,"success":true}
+{"map":"hospital","kind":"pallet","point":"HP01","level":"hard","hit":false,"success":false}
+{"map":"hospital","kind":"pallet","point":"HP01","level":"expert","usedAt":0.35,"completedAt":0.8,"hit":false,"success":true}

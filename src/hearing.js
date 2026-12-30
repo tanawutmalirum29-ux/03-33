@@ -3,13 +3,13 @@ import { magicianInvisible } from "./magician.js";
 import { therapySilent } from "./psychologist-rules.js";
 import { hunters,asHunter } from "./hunters.js";
 import { QUEST_COMPLETION_TTL } from "./quest-completion.js";
-import { EXIT_HEARING } from "./exit-opening-audio.js";
+import { EXIT_HEARING,exitNoiseProfile } from "./exit-opening-audio.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { sanityFear } from "./sanity-ui.js";
 import { sameLiftTrip } from "./hospital.js";
+import {hasMinor} from "./minor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
-import { huntPressure } from "./investigation.js";
 import { orbitActorOccluded } from "./player-camera.js";
 import { actorDistance, actorLayer, distance, sight, walkingDistance } from "./floor.js";
 import { height } from "./stairs.js";
@@ -28,6 +28,7 @@ export const HEARING = {
   pickup:{range:5,ttl:3.2,label:"หยิบของ"},
   paper:{range:4,ttl:3,label:"กระดาษ"},
   device:{range:15,ttl:3.1,label:"อุปกรณ์"},
+  questWork:{range:5,ttl:1.05,label:"กำลังทำภารกิจ"},
   questFail:{range:Infinity,ttl:QUEST_COMPLETION_TTL,label:"ทำเควสพลาด"},
   bell:{range:24,ttl:4,label:"กระดิ่ง"},
   cane:{range:20,ttl:4,label:"ไม้เท้า"},
@@ -36,8 +37,7 @@ export const HEARING = {
   fear:{range:9,ttl:3,label:"หายใจหวาดกลัว"},
   heartbeat:{range:12,ttl:.85,label:"เสียงหัวใจ"},
 };
-const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2,fear:2.1,heartbeat:1.5};
-const hearingScale={easy:.8,normal:1,hard:1.2};
+const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,questWork:1.05,bell:4,cane:4,voice:1.5,skill:2,fear:2.1,heartbeat:1.5};
 function routeMemory(game,point,kind){
  const profile=ghostProfile(game.ghost);
  const minimum=Math.max(profile.soundMemory,(originalTtl[kind]??HEARING[kind]?.ttl??2));
@@ -75,6 +75,15 @@ export function noiseLevel(game,point,kind){
   if(therapySilent(point,kind))return 0;
   // A station fault is broadcast over the PA on every floor.
   if(kind==="questFail")return .9;
+  // Routine work is a strictly local 5m physical sound. Walls muffle,
+  // rather than reveal a live player marker. No other-floor or photo
+  // world hearing; loudness fades smoothly to zero at the boundary.
+  if(kind==="questWork"){
+    if(g.floor!==point.floor||g.transit||point.transit||point.hidden||point.hospitalHide||point.downed)return 0;
+    const d=distance(g,point);
+    if(!Number.isFinite(d)||d>=profile.range)return 0;
+    return Math.min(1,(1-d/profile.range)*(sight(g,point,game)?1:.55)*hearingMultiplier(g));
+  }
   const cabin=fearSound(kind)&&sameLiftTrip(g,point);
   const cover=(cabin||sight(g,point,game))&&(!fearSound(kind)||!point.hidden&&!point.hospitalHide);
   if(fearSound(kind)){
@@ -84,7 +93,9 @@ export function noiseLevel(game,point,kind){
     if(!range||!Number.isFinite(d)||d>=range)return 0;
     return Math.max(.08,1-d/range)*(cover?1:.63)*(kind==="heartbeat"?fear:1);
   }
-  const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(g.slot===null?(hearingScale[g.difficulty]||1)*(1+huntPressure(game)):1)*(cover?1:.58);
+  // Sound reach is identical for human and autonomous hunters. Difficulty
+  // changes cue selection/memory, not the underlying physical signal.
+  const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(exitNoiseProfile(kind)&&hasMinor(g,"gateEcho")?1.12:1)*(cover?1:.58);
   const d=distance(g,point);
   if(!Number.isFinite(d)||d>=range)return 0;
   return Math.max(.08,1-d/range)*(cover?1:.63);
@@ -100,6 +111,18 @@ export function emitNoise(game,point,kind,options={}){
   let heard=false;
   for(const g of hunters(game))if(asHunter(game,g,()=>listenForNoise(game,point,kind,options)))heard=true;
   return heard;
+}
+// Host-validated work packets call this after real mechanical input.
+ // A sustained session emits one short click at most every 0.8 seconds
+ // regardless of network packet rate. Opening an idle panel is silent.
+const lastWorkSound=new WeakMap();
+export function pulseQuestWorkSound(game,p,slot){
+  if(!game||!p||p.downed||p.eliminated||p.escaped||p.hidden||p.hospitalHide||p.transit||game.result||therapySilent(p,"questWork"))return false;
+  const now=Number.isFinite(game.team?.time)?game.team.time:Number.isFinite(game.elapsedPlay)?game.elapsedPlay:game.questWork?.clock??0;
+  const last=lastWorkSound.get(p);
+  if(last?.game===game&&now-last.time<.8-1e-8)return false;
+  lastWorkSound.set(p,{game,time:now});
+  return emitNoise(game,p,"questWork",{slot});
 }
 function listenForNoise(game,point,kind,{slot=null,sourceSlot=slot,level=null,remember=null,bpm=null}){
   const g=game.ghost,profile=HEARING[kind];
@@ -162,7 +185,7 @@ function cueRange(g,e){
   if(Number.isFinite(e.rangeRatio))return clamp01(e.rangeRatio);
   if([g.x,g.z,e.x,e.z].every(Number.isFinite)){
     const dy=g.floor&&e.floor?height(g)-height(e):0;
-    return Math.round(clamp01(Math.hypot(g.x-e.x,g.z-e.z,dy)/SOUND_ARROW_DISTANCE)*255)/255;
+    return Math.round(clamp01(Math.hypot(g.x-e.x,g.z-e.z,dy)/(e.kind==="questWork"?HEARING.questWork.range:SOUND_ARROW_DISTANCE))*255)/255;
   }
   // Old redacted snapshots have only loudness; never fabricate a nearby
   // source from a loud sound. A current host always supplies rangeRatio.

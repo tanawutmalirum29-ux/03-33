@@ -18,7 +18,7 @@ test("an all-AI match has two extra upstairs routes and no observer seat",()=>{
   const g=createBotArena(()=>.5);
   assert.equal(g.dorm.profileId,"arena");
   assert(!scopeIds.includes("arena"));
-  assert.equal(g.ghost.slot,null);assert.equal(g.ghost.difficulty,"hard");
+  assert.equal(g.ghost.slot,null);assert.equal(g.ghost.difficulty,"expert");
   assert.deepEqual(Object.values(g.players).map(p=>p.job),["runner","guard","novice","magician"]);
   assert(Object.values(g.players).every(p=>p.bot&&p.perk));
   assert.equal(g.roundOutcomeRoster.survivors.length,4);
@@ -120,7 +120,7 @@ for(const map of ["dorm","hospital","arena"])test(map+" exhibition honors all te
   assert(Object.values(g.players).every(p=>p.bot&&Number.isFinite(p.x)&&Number.isFinite(p.z)));
   const first=g.ghost,second=g.partner;
   for(const h of [first,second]){
-    assert.equal(h.slot,null);assert.equal(h.difficulty,"hard");
+    assert.equal(h.slot,null);assert.equal(h.difficulty,"expert");
   }
   a.advance(.1);
   assert.ok(g.team.time>0);
@@ -183,7 +183,7 @@ test("one-on-one auto and manual scopes are independent from ordinary solo round
     for(const [mapScope,expected] of [["auto","compact"],["standard","standard"],["large","large"]]){
       const a=new BotArena({map,mapScope,survivorCount:1,hunterCount:1}),g=a.game;
       assert.equal(a.tracks.length,2);
-      assert.equal(g.partner,undefined);assert(!g.rescuePilot);
+      assert.equal(g.partner,undefined);assert(g.rescuePilot&&g.selfRevive);
       assert.equal(scopeName(g.hospital??g.dorm),expected);
       assert.equal(a.escaped,"0/1");
       assert(isArena(g));

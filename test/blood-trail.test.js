@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {newGame,step,stateFor,removePlayer} from "../src/game.js";
 import {BLOOD_TRAIL,bloodMarksFor,tickBloodTrails} from "../src/blood-trail.js";
 import {clear,sight} from "../src/floor.js";
+import {HUMAN_WALK} from "../src/movement-speeds.js";
 const dt=.025,idle={yaw:0,pitch:0,forward:0,right:0,light:false,run:false};
 const tick=(g,n,control={})=>{for(let i=0;i<n;i++)step(g,Object.fromEntries(Object.entries(control).map(([k,v])=>[k,{...idle,...v}])),dt);};
 function fixture(dual=false){
@@ -17,7 +18,8 @@ function fixture(dual=false){
 test("actual wounded movement paints a distance-limited fading 10m trail, healthy movement paints none",()=>{
  const {g,p,q}=fixture();
  p.lives=2;p.hits=0;tick(g,15,{0:{forward:1}});assert.equal(bloodMarksFor(g,p).length,0);
- p.lives=1;p.hits=1;tick(g,96,{0:{forward:1,run:true}});
+ p.lives=1;p.hits=1;const startZ=p.z;tick(g,Math.ceil(10.6/(HUMAN_WALK*dt)),{0:{forward:1,run:true}});
+ assert(Math.abs(p.z-startZ)>10,"walk long enough to measure the actual 10m limit");
  const marks=bloodMarksFor(g,p);
  assert(marks.length>=10&&marks.length<=BLOOD_TRAIL.limit);
  assert(marks.every(m=>m.floor===p.floor&&Math.hypot(m.x-p.x,m.z-p.z)<=BLOOD_TRAIL.path+.02));
@@ -106,4 +108,26 @@ test("heartbeat snapshots expose only self or same-floor visible teammate, hunte
  q.floor=3;
  assert.equal(stateFor(g,1).players[0].heartbeat,undefined);
  assert.deepEqual(stateFor(g,3).players[0],{obscured:true});
+});
+test("bloodhound extends only actual visible blood age and never its path or owner information",async()=>{
+ const {bloodTrailTTL}=await import("../src/blood-trail.js");
+ const {bloodTrailChoice}=await import("../src/bot-patrol.js");
+ const g=newGame([0,1],{map:"hospital",ghostSlot:1,ghostMinorPerks:["bloodhound"],spawnRandom:()=>.5});
+ const p=g.players[0],h=g.ghost;
+ Object.assign(p,{x:-3,z:0,floor:11,lives:1,hits:1,hidden:0});
+ Object.assign(h,{x:-6,z:0,floor:11,active:true,delay:0,stun:0,hidden:0});
+ assert(sight(p,h,g));
+ tickBloodTrails(g,.1);assert(Math.abs(bloodTrailTTL(h)-14.4)<1e-9);
+ const marks=bloodMarksFor(g,h);assert.equal(marks.length,1);assert.equal(marks[0].x,-3);
+ // Move the wounded actor elsewhere unseen; the prior mark is independent.
+ Object.assign(p,{x:15,z:35,hidden:1});tickBloodTrails(g,12.2);
+ assert.equal(bloodMarksFor(g,h).length,1);
+ const mark=bloodMarksFor(g,h)[0];assert.equal(mark.x,-3);assert.equal(mark.z,0);
+ assert.deepEqual(Object.keys(mark).sort(),["alpha","floor","id","size","x","z"]);
+ const choice=bloodTrailChoice(g,h,()=>true);assert.deepEqual(choice,{x:-3,z:0,floor:11});
+ assert.equal(bloodTrailChoice(g,h),null,"same physical mark is not selected repeatedly");
+ h.worldId=1;assert.equal(bloodTrailChoice(g,h),null);h.worldId=0;
+ h.minorPerks=[];assert.equal(bloodTrailTTL(h),12);assert.equal(bloodMarksFor(g,h).length,0);
+ h.minorPerks=["bloodhound"];tickBloodTrails(g,2.3);assert.equal(bloodMarksFor(g,h).length,0);
+ assert.equal(BLOOD_TRAIL.path,10);assert.equal(BLOOD_TRAIL.limit,16);
 });

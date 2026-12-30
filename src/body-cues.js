@@ -94,7 +94,7 @@ export function createOwnHeartAura(scene){
 }
 
 export const BLOOD_RENDER_CAP=128;
-export const BLOOD_RENDER_SCALE=1.2; // 20% wider actual floor decals, unchanged wire sizes.
+export const BLOOD_RENDER_SCALE=2.2; // Readable floor stains, unchanged host wire sizes and path.
 // The locomotion height interpolates smoothly, but the physical treads
 // have discrete tops. Paint on their real elevation rather than the slope.
 export function bloodFloorY(mark,v2){
@@ -129,11 +129,11 @@ export function createBloodMarks(scene){
       void main(){at=uv*2.-1.;fading=markAlpha;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec2 at;varying float fading;
       void main(){
-        // Irregular dark drying droplet, no bright decals or emissive pixels.
+        // Irregular crimson stain with visible contrast in dark rooms, no glow or x-ray.
         float edge=length(at)+.06*sin(at.x*15.+at.y*8.)+.06*sin(at.y*15.-at.x*7.);
         float shape=1.-smoothstep(.58,.96,edge);
         if(shape<.012)discard;
-        gl_FragColor=vec4(.23,.018,.024,fading*shape*.67);
+        gl_FragColor=vec4(.52,.025,.038,pow(clamp(fading,0.,1.),.68)*shape*.90);
       }`
   });
   const mesh=new T.InstancedMesh(geometry,material,BLOOD_RENDER_CAP);

@@ -1,4 +1,6 @@
 import {therapySilent} from "./psychologist-rules.js";
+import {inactivityPresentationMarks} from "./inactivity.js";
+import {mapDimension} from "./world-dimension.js";
 // Host-owned, stationary completion breadcrumbs. These are not sound cues,
 // player positions, or AI targets. Keep payload bounded and anonymous.
 export const QUEST_COMPLETION_TTL=8;
@@ -6,7 +8,7 @@ export const QUEST_COMPLETION_LIMIT=8;
 const floorValid=f=>[1,2,3,4,10,11,12,13].includes(f);
 const pointValid=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&floorValid(q.floor);
 export function publishQuestCompletion(game,point){
-  if(!game||game.result||!pointValid(point))return false;
+  if(!game||game.result||mapDimension(game)>0||!pointValid(point))return false;
   if(game.questFailures)game.questFailures=game.questFailures.filter(q=>!sameStation(q,point));
   const prior=game.questCompletionNotices??[];
   const seq=(game.questCompletionSeq||0)+1;
@@ -32,7 +34,7 @@ export const questCompletionFloor=f=>({1:"ชั้น 1",2:"ชั้น 2",3:"
 // Failure alerts share the fixed station, audience and lifetime of completions,
 // but never count as progress. The host alone keeps the recipient of the warning.
 export function publishQuestFailure(game,point,slot,ttl=QUEST_COMPLETION_TTL,quiet=therapySilent(game?.players?.[slot],"questFail")){
-  if(!game||game.result||game.drill||!pointValid(point)||slot==null)return false;
+  if(!game||game.result||game.drill||mapDimension(game)>0||!pointValid(point)||slot==null)return false;
   const old=game.questFailures??[];
   const seq=(game.questFailureSeq??0)+1;
   game.questFailureSeq=seq;
@@ -50,14 +52,16 @@ export function questExposureFor(game,slot){
   const q=game.questFailures?.findLast(f=>f.slot===String(slot)&&f.ttl>0);
   return q?{seq:q.seq,ttl:q.ttl}:game.questExposure??null;
 }
-export function questMarkers(game){
-  return [...questCompletionNotices(game),...questFailures(game)].sort((a,b)=>a.ttl-b.ttl);
+export function questMarkers(game,viewer=null){
+  return [...questCompletionNotices(game),...questFailures(game),...(viewer?inactivityPresentationMarks(game,viewer):game?.inactivityMarks??[]).filter(q=>pointValid(q)&&q.inactive&&q.ttl>0)].sort((a,b)=>a.ttl-b.ttl);
 }
 export function questFloorBadge(marks,floor){
+  if(marks.some(q=>q.floor===floor&&q.inactive))return " ◇";
   if(marks.some(q=>q.floor===floor&&q.failed))return " !";
   return marks.some(q=>q.floor===floor)?" ●":"";
 }
 export function drawQuestMark(svg,q,x,y){
+  if(q.inactive){svg("circle",{cx:x,cy:y,r:8,fill:"#7652a9",stroke:"#e4d3ff","stroke-width":2,"data-inactivity-mark":q.seq});return svg("path",{d:"M"+(x-4)+" "+y+"l4 -3 4 3 -4 2z",fill:"#171325"});}
   if(!q.failed)return svg("circle",{cx:x,cy:y,r:6,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
   svg("circle",{cx:x,cy:y,r:7,fill:"#b9103c",stroke:"#ffb5c1","stroke-width":1.5,"data-quest-failure":q.seq});
   svg("path",{d:"M"+x+" "+(y-4)+"v5m0 1.5v1.8",stroke:"#fff","stroke-width":2.2});

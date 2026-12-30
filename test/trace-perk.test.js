@@ -28,7 +28,7 @@ function release(g,h,q,token=1){
 }
 function ticks(g,h,seconds,input={}){for(let i=0;i<Math.round(seconds/.025);i++)stepAt(g,h,input);}
 test("retired doom cannot change down duration, trace replaces it everywhere including solo",()=>{
- assert.equal(Object.keys(PERKS).length,12);assert(!PERKS.doom);assert(PERKS.trace.active);assert(eligiblePerks("doll",false).includes("trace"));assert.equal(resolvePerk("doom","warden",true),"lightborn");
+ assert.equal(Object.keys(PERKS).length,13);assert(!PERKS.doom);assert(PERKS.trace.active);assert(eligiblePerks("doll",false).includes("trace"));assert.equal(resolvePerk("doom","warden",true),"lightborn");
  const g=world({perk:"doom"});g.ghost.perk="doom";g.partner.perk="doom";assert.equal(rescueDuration(g,g.players[0]),50);
 });
 test("every active native/perk is blocked until 30 seconds after actual wake; movement and melee remain legal",()=>{

@@ -9,6 +9,8 @@ import {readKairosFear,writeKairosFear} from "./fear-awareness.js";
 import {hunters} from "./hunters.js";
 import {actorDistance,actorSight} from "./floor.js";
 import {HUNTER_VISUAL_RANGE} from "./hunter-vision-range.js";
+import {survivorLevel} from "./bot-level.js";
+import {attackRules} from "./ghost-combat.js";
 
 export const KAIROS=Object.freeze({duration:10,cooldown:120,fallback:.9});
 const records=new WeakMap(),EPS=1e-8;
@@ -115,6 +117,21 @@ export function kairosBotReady(g,p,input){
  if(!p.bot||!input||input.use||input.ward||input.drop||!kairosCanPress(g,p))return false;
  const r=personal(g,p),near=hunters(g).filter(h=>h.active&&!h.delay&&h.hearts!==0&&!isCloaked(h)&&samePhotoDimension(h,p)&&distance(h,p)<7&&sight(h,p,g));
  if(!r?.anchor)return near.length>0&&p.lives>=2;
- const a=r.anchor;if(p.lives<a.lives)return true;
- return remaining(g,r)<1.2&&near.some(h=>distance(h,p)<3)&&Math.hypot(p.x-a.x,p.z-a.z)>5;
+ const a=r.anchor,ttl=remaining(g,r);
+ if(survivorLevel(g).rank===3){
+   const unsafe=near.some(h=>h.floor===a.floor&&Math.hypot(h.x-a.x,h.z-a.z)<attackRules(h).reach+1.1&&sight(h,a,g));
+   const clearReturn=!unsafe&&near.every(h=>h.floor!==a.floor||Math.hypot(h.x-a.x,h.z-a.z)>distance(h,p)+1.2);
+   if(p.lives<a.lives){
+     // A real first-hit shield is ours to use. Wait briefly if a visible
+     // pursuer is still on the anchor, rather than rewind into the melee.
+     if(unsafe&&p.shield>.3&&ttl>.4)return false;
+     return true;
+   }
+   // Preempt the actual visible windup with the legitimate second press;
+   // no automatic revive, no extra charge and no unseen hunter position.
+   const imminent=near.some(h=>h.attack?.phase==="windup"&&distance(h,p)<attackRules(h).reach+.6);
+   if(imminent&&clearReturn&&(a.floor!==p.floor||Math.hypot(p.x-a.x,p.z-a.z)>2.5))return true;
+ }
+ if(p.lives<a.lives)return true;
+ return ttl<1.2&&near.some(h=>distance(h,p)<3)&&Math.hypot(p.x-a.x,p.z-a.z)>5;
 }

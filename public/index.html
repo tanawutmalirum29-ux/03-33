@@ -200,6 +200,7 @@
   <g id="i-sanity" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".28" d="M12 4C9 1 5 3 5 6c-3 1-4 4-2 6-2 3 0 7 3 7 1 3 5 3 6 0 1 3 5 3 6 0 3 0 5-4 3-7 2-2 1-5-2-6 0-3-4-5-7-2Z"/><path d="M12 4v15M5 6c1 0 3 1 3 3m-5 3 4 1m-1 6c0-2 1-3 3-4m10-9c-1 0-3 1-3 3m5 3-4 1m1 6c0-2-1-3-3-4"/></g>
   <g id="i-perk-hopeExtinguished" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 12c5-7 15-7 20 0-5 7-15 7-20 0Z"/><circle cx="12" cy="12" r="3"/><path d="M4 3l16 18"/></g>
   <g id="i-perk-fear" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21C9 19 2 13 2 8.5 2 3 8 1 12 6c4-5 10-3 10 2.5C22 13 15 19 12 21Z"/><path d="M1 12h6l2-3 3 7 2-6 1.6 2H23"/></g>
+  <g id="i-perk-flicker" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h13M13 5l7 7-7 7M3 7h6M3 17h6"/></g>
   <g id="i-perk-trace" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8V4h4m8 0h4v4M4 16v4h4m8 0h4v-4"/><path d="M2 12q10-11 20 0-10 11-20 0Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm-4-3-1.2 3 1.2 3 1.2-3Z"/></g>
   <g id="i-perk-doom"><path d="M4 10a8 8 0 1 1 16 0c0 4-2 5-4 6v4H8v-4c-2-1-4-2-4-6Z"/><circle cx="9" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/><path d="M12 16v4"/></g>
   <g id="i-skill-runner" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="16" cy="4" r="2.45" fill="currentColor" stroke="none"/><path d="M6 11l3-4 5 1 3 4h5M14 8l-4 6 5 2 1 5m-6-7-3 5H2" stroke-width="2.4"/><path d="M2 6h4m-5 8h4" stroke-width="1.45"/></g>
@@ -554,6 +555,7 @@
     <button id="team" type="button" aria-label="ส่งสัญญาณ · T · กดค้างแล้วลากเพื่อเลือก" aria-expanded="false" aria-controls="calloutMenu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play-ping"/></svg><span class="actionCaption">ทีม</span><kbd>T</kbd></button>
     <button id="torch" type="button" aria-label="ไฟฉาย" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play-light"/></svg><small id="torchCharge">100%</small><small id="torchStuns">หยุด –</small><div id="torchBar" class="chargeBar" aria-hidden="true"><i></i></div><kbd>F</kbd></button>
     <button id="use" type="button" aria-label="โต้ตอบ" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play-hand"/></svg><span class="actionCaption">ใช้</span><kbd>E</kbd></button>
+    <button id="rescueCall" type="button" aria-label="ขอความช่วยเหลือ · T" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play-ping"/></svg><span class="actionCaption">ขอความช่วยเหลือ</span><kbd>T</kbd></button>
     <button id="ghostInteract" type="button" hidden aria-label="โต้ตอบ"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hunt-door"/></svg><span class="actionCaption">เปิด</span><kbd>E</kbd></button>
     <button id="skill" type="button" aria-label="สกิล" data-state="ready" hidden><svg id="ability" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-skill-runner"/></svg><svg id="osmanBearing" viewBox="0 0 32 32" aria-hidden="true" hidden><path d="M16 2L29 28L16 21L3 28Z" fill="currentColor"/></svg><span class="skillShade" aria-hidden="true"></span><b id="charge" aria-hidden="true"></b><small class="skillUses" aria-hidden="true" hidden></small><span id="skillCaption" class="actionCaption" aria-hidden="true"></span><kbd aria-hidden="true">R</kbd></button>
     <div id="cursedDollControls" role="group" aria-label="ลิลิธ" data-character-name="cursedDoll" data-character-attribute="aria-label" hidden>
@@ -607,7 +609,7 @@
       <div class="setupLoadout setupHuman">
         <button type="button" class="setupPortrait" aria-label="เลือกตัวละครของคุณ" data-picker="soloJob"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloHumanPortrait" alt="" draggable="false" hidden></button>
         <div class="setupLoadoutBody">
-          <div class="perkLabelRow"><label for="soloJob"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg>ผู้รอดชีวิต</label><button id="soloHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button></div>
+          <div class="perkLabelRow"><label for="soloJob"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg>ผู้รอดชีวิต</label><button id="soloHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button><button id="soloMinorPerks" type="button" class="minorPerkChoice">เสริม 0/2</button></div>
           <button type="button" class="choice" id="soloJob" value="" data-label="อาชีพของคุณ"></button>
           <div class="setupSkill"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-skill-runner"/></svg><span id="jobPower"></span></h3><p id="jobHint" tabindex="0"></p></div>
         </div>
@@ -615,7 +617,7 @@
       <div class="setupLoadout setupGhost">
         <button type="button" class="setupPortrait" aria-label="เลือกผู้ล่า" data-picker="soloGhost"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloGhostPortrait" alt="" draggable="false" hidden></button>
         <div class="setupLoadoutBody">
-          <div class="perkLabelRow"><label for="soloGhost"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ghost"/></svg>ผู้ล่า</label><span id="soloHunterInfo">บอท</span></div>
+          <div class="perkLabelRow"><label for="soloGhost"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ghost"/></svg>ผู้ล่า</label><span id="soloHunterInfo">บอท</span><button id="soloGhostMinorPerks" type="button" class="minorPerkChoice">เสริม 0/2</button></div>
           <button type="button" class="choice" id="soloGhost" value="" data-label="ชนิดผี"></button>
           <div class="setupSkill"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-skill-warden"/></svg><span id="ghostPower"></span></h3><p id="ghostHint" tabindex="0"></p></div>
         </div>
@@ -665,6 +667,7 @@
         <button type="button" class="botRole" aria-haspopup="dialog">
           <img alt=""><em></em><span><b></b><small></small></span><i aria-hidden="true">+</i>
         </button>
+        <button type="button" class="botMinor minorPerkChoice">เสริม 0/2</button>
         <button type="button" class="botPerk" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use/></svg><span></span></button>
       </div>
     </template>
@@ -716,7 +719,7 @@
       </div>
     </div>
     <div class="setupFooter">
-      <div class="setupSettings practiceOptions">
+      <div class="setupSettings practiceOptions"><button id="practiceMinorPerks" type="button" class="minorPerkChoice">เสริมตัวเอง 0/2</button><button id="practiceOpponentMinorPerks" type="button" class="minorPerkChoice">เสริมคู่ฝึก 0/2</button>
         <label for="practiceCount"><span id="practiceBotLabel">เพื่อนบอท</span><button type="button" id="practiceCount" class="choice"></button></label>
         <label class="practiceOpponent" for="practiceOpponentPerk"><span>เปิร์กคู่ฝึก</span><button type="button" id="practiceOpponentPerk" class="humanPerkChoice" aria-label="เปิร์กคู่ฝึก"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-perk-random"/></svg></button></label>
         <label for="practiceLevel">ความยาก <button type="button" id="practiceLevel" class="choice"></button></label>
@@ -844,6 +847,7 @@
       <template id="seat">
         <div class="seat">
           <button type="button" class="seatSelect" aria-haspopup="listbox" aria-label="เลือกตัวละคร"></button>
+          <button type="button" class="seatMinorPerk minorPerkChoice" hidden>0/2</button>
           <button type="button" class="seatPerk" aria-label="เลือกเปิร์ก" aria-haspopup="listbox" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-lightborn"/></svg></button>
           <button type="button" class="seatAction" aria-label="จัดการที่นั่ง" hidden></button>
           <span class="seatNo"></span>

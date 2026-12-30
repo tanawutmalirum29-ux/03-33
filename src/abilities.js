@@ -63,7 +63,7 @@ export const ghosts = {
   cursedDoll: {name:characterName("cursedDoll"),skill:"สลับร่างตุ๊กตา",cooldown:10,duration:0,custom:true,
     detail: "วางตุ๊กตาไว้แล้วกดปุ่มเดิมเพื่อสลับที่กับตุ๊กตา ปุ่มจะสว่างเมื่อมีคนเข้าใกล้" },
   blackout: { name:characterName("blackout"), skill: "หายในความมืด", cooldown: 25, duration: 6,
-    detail: "ล่องหนเพื่อฝ่าแสงไฟฉายและเข้าประชิดเป้าหมาย เมื่อโจมตีจะปรากฏตัวอีกครั้ง" },
+    detail: "พรางตัวอัตโนมัติหลังอยู่นอกระยะหัวใจชั่วครู่ ค่อยเผยร่างเมื่อเข้าใกล้ · กดสกิลเพื่อฝ่าไฟฉายและล่องหน" },
   shadow: {name:characterName("shadow"),skill:"เลื้อยตามเงา",cooldown:20,duration:0,
     detail: "กดสกิลใกล้กำแพงเพื่อเลื้อยตามผนังหรือพุ่งไปยังเงาถัดไป กดซ้ำเพื่อคืนร่าง" },
 };
