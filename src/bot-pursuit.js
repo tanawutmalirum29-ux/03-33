@@ -1,6 +1,6 @@
 // Pursuit observations are local to each hunter. No input packets, map-wide
 // player lookup or projected destinations are copied into round state.
-import {hunterLevel} from "./bot-level.js";
+import {hunterLevel,recordBotSwingOutcome} from "./bot-level.js";
 import {distance,sight} from "./floor.js";
 import {ghostCanSee} from "./hearing.js";
 import {attackRules,attackYaw,meleeBarrierBlocked,canTrackSwing,ATTACK_WALK_FACTOR} from "./ghost-combat.js";
@@ -187,6 +187,7 @@ export function counterStep(game,g,team){
  return null;
 }
 export function rememberSwing(game,g,attack){
+ recordBotSwingOutcome(game,g);
  const m=minds.get(g);
  if(m?.cut?.attack!==attack)return;
  if(g.attack?.outcome==="miss"&&clock(game)-m.cut.at<.45)

@@ -23,12 +23,27 @@ export const survivorLevel=game=>overrides.get(game)?.survivors??defaultLevel(ga
 
 // A new melee target must stay in view during the close-range decision
 // interval. Track sightings per hunter, including the second AI hunter.
-const sightings=new WeakMap();
+const sightings=new WeakMap(), repeatedMiss=new WeakMap();
+const adaptiveCorner=(game,g)=>g.type==="blackout"&&hunterLevel(game,g).rank===3&&game.dorm?.profileId==="standard"&&!game.partner&&Object.keys(game.players??{}).length===4;
+// Two misses from effectively the same place are feedback, not knowledge of
+// hidden prey. Reacquire a stable sighting instead of swinging at a single
+// frame glimpse from the same corner. Normal attack rules stay unchanged.
+export function recordBotSwingOutcome(game,g){
+ if(!adaptiveCorner(game,g))return;
+ if(g.attack?.outcome==="hit"){repeatedMiss.delete(g);return;}
+ if(g.attack?.outcome!=="miss")return;
+ const old=repeatedMiss.get(g),now=game.team.time;
+ const same=old&&now-old.at<6&&old.floor===g.floor&&Math.hypot(g.x-old.x,g.z-old.z)<.65;
+ repeatedMiss.set(g,{x:g.x,z:g.z,floor:g.floor,at:now,count:same?old.count+1:1});
+ sightings.delete(g);
+}
 export function readyToSwing(game,g,target){
-  const delay=hunterLevel(game,g).reaction;
+  const old=repeatedMiss.get(g),now=game.team.time;
+  const stuck=adaptiveCorner(game,g)&&old?.count>=2&&now-old.at<6&&old.floor===g.floor&&Math.hypot(g.x-old.x,g.z-old.z)<.85;
+  const delay=stuck ? .15 : hunterLevel(game,g).reaction;
   if(!target){sightings.delete(g);return false;}
   if(!delay)return true;
-  const now=game.team.time,last=sightings.get(g);
+  const last=sightings.get(g);
   if(last?.slot!==target[0]||now-last.at>.11){
     sightings.set(g,{slot:target[0],at:now,since:now});
     return false;
