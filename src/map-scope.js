@@ -34,11 +34,35 @@ const wardsClosed=list([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,53,54
 function profile(mapId,profileId,floors,minutes,required,routes,other={}){
  return Object.freeze({mapId,profileId,profileVersion:scopeProtocol,floors:list(floors),seconds:minutes*60+33,required,routes:list(routes),...other});
 }
+// Existing building stays intact. These are contiguous playable-zone
+// fences, not arbitrary room deletions: keep the case rooms, four stair
+// cores and actual escape apertures. Standard/Large close parking-ramp
+// wings; Full retains the ramp routes but closes excess exterior grounds.
+const outline=points=>Object.freeze(points.map(Object.freeze));
+const standardZones=Object.freeze({
+ 10:outline([[-47,-40],[47,-40],[47,-12],[33.73,-12],[33.73,12],[47,12],[47,40],[-47,40],[-47,12],[-33.73,12],[-33.73,-12],[-47,-12]]),
+ 11:outline([[-50,-43],[50,-43],[50,43],[18,43],[18,60],[-18,60],[-18,43],[-50,43],[-50,-5],[-70,-5],[-70,-18],[-50,-18]])
+});
+// A whole unused south ward row 211–220 can be boarded off. Its
+// original rooms/models remain in the authored floor; no core or optional
+// Full objective/escape preparation uses this strip. Keep the four stair
+// landings and lift bank, and leave all north ward chase points intact.
+const southWardOutline=outline([[-45,-40],[45,-40],[45,-31],[50,-26],[50,26],[47,29],[-47,29],[-50,26],[-50,-26],[-45,-31]]);
+const southWardRooms=list([26,27,28,29,30,31,32,33,34,35]);
+const largeZones=Object.freeze({
+ 12:southWardOutline,
+ 10:outline([[-47,-40],[47,-40],[47,-12],[33.73,-12],[33.73,12],[47,12],[47,40],[-47,40],[-47,12],[-33.73,12],[-33.73,-12],[-47,-12]]),
+ 11:outline([[-50,-43],[50,-43],[50,43],[18,43],[18,60],[-18,60],[-18,43],[-50,43],[-50,-5],[-70,-5],[-70,-18],[-50,-18]])
+});
+const fullZones=Object.freeze({
+ 12:southWardOutline,
+ 11:outline([[-52,-43],[52,-43],[52,-21],[61,-21],[61,22],[52,22],[52,43],[18,43],[18,60],[-18,60],[-18,43],[-52,43],[-52,22],[-61,22],[-61,-5],[-70,-5],[-70,-15],[-61,-15],[-61,-21],[-52,-21]])
+});
 export const hospitalProfiles=Object.freeze({
  compact:hospitalCompact,
- standard:profile("hospital","standard",[10,11],20,15,[0,1,2],{closed:Object.freeze({11:outpatientClosed})}),
- large:profile("hospital","large",[10,11,12],23,19,[0,1,2],{closed:Object.freeze({11:outpatientClosed,12:wardsClosed})}),
- full:profile("hospital","full",[10,11,12,13],26,22,[0,1,2,3])
+ standard:profile("hospital","standard",[10,11],20,15,[0,1,2],{profileVersion:3,zoneOutlines:standardZones,closed:Object.freeze({11:outpatientClosed})}),
+ large:profile("hospital","large",[10,11,12],23,19,[0,1,2],{profileVersion:3,zoneOutlines:largeZones,closed:Object.freeze({11:outpatientClosed,12:wardsClosed})}),
+ full:profile("hospital","full",[10,11,12,13],26,22,[0,1,2,3],{zoneOutlines:fullZones,closed:Object.freeze({12:southWardRooms})})
 });
 const dormClosed=list([202,203,208,209]);
 // Earlier clients have solid walls at the new through passages.

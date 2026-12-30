@@ -884,7 +884,7 @@ export function tickHospitalHide(game,p,input,dt){
 export function utility(game,p,q){
   if(p.hospitalHide)return false;
   const h=game.hospital;
-  if(q.kind!=="door"&&h.profileId&&!hospitalPlan(h,q.floor)?.spots.some(spot=>spot.id===q.id&&spot.kind===q.kind))return false;
+  if(q.kind!=="door"&&!hospitalPlan(h,q.floor)?.spots.some(spot=>spot.id===q.id&&spot.kind===q.kind))return false;
   switch(q.kind){
     case "hide":
       if(!q.shelter||p.hospitalHide||p.downed||p.eliminated||p.transit||Object.values(game.players).some(a=>samePhotoDimension(p,a)&&!a.eliminated&&(a.hidden===q.id||a.hospitalHide?.id===q.id)))return false;

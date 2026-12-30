@@ -46,7 +46,7 @@ export function bakeHospitalGrid(floor,h){
   const cells=new Uint8Array(width*height);
   for(let i=0;i<cells.length;i++){
     const x=left+Math.floor(i/height),z=top+i%height;
-    if(isCompact(h)?!hospitalStaticClear(x,z,floor,h):!hospitalClear(x,z,floor,h?.profileId?{hospital:h,staticGrid:true}:null))continue;
+    if(isCompact(h)?!hospitalStaticClear(x,z,floor,h):!hospitalClear(x,z,floor,h?{hospital:h,staticGrid:true}:null))continue;
     const p={x,z,floor};
     cells[i]=1;
     if(cells[i-height]&&hospitalPassable(p,{x:x-1,z,floor},[],h))cells[i]|=2;

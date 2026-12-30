@@ -110,7 +110,7 @@ test("a different observed target or sight loss resets the uninterrupted chase, 
 });
 test("actual hospital movement sustains a real same-player chase over 20s and reduces remaining physical role cooldown",()=>{
  const game=newGame([0,1,2],{map:"hospital",ghostSlot:0,ghostType:"malphas",ghostMinorPerks:["devilsPatience"],mapScope:"full",spawnRandom:()=>.5});
- const g=game.ghost,p=game.players[1],center={x:61,z:-47},r=6,dt=.025,omega=3/r,offset=.45;
+ const g=game.ghost,p=game.players[1],center={x:0,z:48},r=6,dt=.025,omega=3/r,offset=.45;
  const point=a=>({x:center.x+r*Math.cos(a),z:center.z+r*Math.sin(a),floor:11});
  Object.assign(g,point(0),{active:true,wakeRemaining:0,skillLock:0,delay:0,stun:0,recharge:25,yaw:0,pitch:0});
  Object.assign(p,point(offset),{shield:0,lives:2});Object.assign(game.players[2],{x:0,z:0,floor:12,shield:0});

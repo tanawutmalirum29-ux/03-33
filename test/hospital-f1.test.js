@@ -65,7 +65,9 @@ test("F1 dimensions, routes, refuges and outpatient equipment match the host rec
   assert.deepEqual(vans.map(q=>[q.x,q.z]),[[-55,-19],[27,47]]);
   assert(plan.spots.every(q=>q.shelter?.kind!=="ambulance"));
   for(const p of vans)assert(!hospitalClear(p.x,p.z,F1,g));
-  assert(hospitalClear(-27,47,F1,g));
+  assert(!hospitalClear(-27,47,F1,g)); // boarded-off Full exterior, original ground retained in blueprint
+  assert(hospitalClear(-27,47,F1));
+  assert(hospitalClear(0,47,F1,g));
 });
 
 function place(g,slot,at){

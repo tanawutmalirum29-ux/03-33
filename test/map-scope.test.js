@@ -279,3 +279,26 @@ test("walk the entire "+mapScope+" case and escape via route "+route,()=>{
     assert.deepEqual(h.escapedSlots,[0]);
   }finally{Math.random=original;}
 });
+
+test("hospital zone sizes shrink monotonically by survivor count using the host's real movement grid",()=>{
+ const old=[3560,19711,24888,31479],expected=[3560,11740,16548,24547];
+ for(const [i,id] of scopeIds.entries()){
+   const profile=mapProfile("hospital",id),g=newGame([0],{map:"hospital",mapScope:id,questEnabled:true,spawnRandom:()=>.5});
+   const active=hospitalLevelsFor(g.hospital);
+   const area=active.reduce((n,f)=>n+bakeHospitalGrid(f,g.hospital).filter(Boolean).length,0);
+   assert.equal(area,expected[i],id);
+   assert(i===0?area===old[i]:area<old[i],id);
+   assert.deepEqual(active,profile.floors);
+   for(const f of active){
+     const plan=hospitalPlan(g.hospital,f);
+     for(const q of plan.ports){
+       assert(insideHospital({...q,floor:q.floor??f},g.hospital),id+" port");
+       if(q.end)assert(insideHospital({...q.end,floor:q.end.floor??f},g.hospital),id+" destination");
+     }
+   }
+ }
+ const full=newGame([0],{map:"hospital",mapScope:"full",questEnabled:true});
+ assert.equal(hospitalPlan(full.hospital,F2).rooms.length,50);
+ assert.equal(hospitalPlans[F2].rooms.length,60);
+ assert(hospitalPlan(full.hospital,F2).walls.some(w=>w.zoneBoundary&&w.shutter&&w.z===29));
+});

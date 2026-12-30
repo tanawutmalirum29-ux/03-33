@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hospitalPlans, levels, outlines, insideHospital, hospitalClear, B,F1,F2,ROOF, elevation, closedDoors } from "../src/hospital-plan.js";
+import { hospitalPlans, hospitalPlan, levels, outlines, insideHospital, hospitalClear, B,F1,F2,ROOF, elevation, closedDoors } from "../src/hospital-plan.js";
 import { hospitalWaypoint } from "../src/hospital-bot.js";
 import { newGame, step } from "../src/game.js";
 import { chapters, escapePlans, hospitalTravel } from "../src/hospital.js";
@@ -87,7 +87,7 @@ test("every room entrance, spawn, warp, mission station, utility and port has a 
   for(const p of [...Object.values(game.players),game.ghost,...game.drops])assert.ok(hospitalClear(p.x,p.z,p.floor,game),"initial position");
   let total=0;
   for(const floor of levels){
-    const plan=hospitalPlans[floor];
+    const plan=hospitalPlan(game.hospital,floor);
     const points=new Map();
     const add=(p,name)=>points.set(p.x+":"+p.z,{...p,floor,label:name});
     for(const r of plan.rooms){
@@ -98,7 +98,7 @@ test("every room entrance, spawn, warp, mission station, utility and port has a 
     }
     for(const p of plan.spots)add(p,"utility "+p.kind+" "+p.id);
     for(const p of plan.ports)add(p,"port "+p.kind);
-    for(const f of levels)for(const port of hospitalPlans[f].ports)if(port.end?.floor===floor)add(port.end,"arrival "+port.kind);
+    for(const f of levels)for(const port of hospitalPlan(game.hospital,f).ports)if(port.end?.floor===floor)add(port.end,"arrival "+port.kind);
     for(const p of [...chapters.flat(),...escapePlans.flatMap(p=>[p.key,p.exit])].filter(p=>p.floor===floor))
       add(p,"chapter "+p.title);
     for(const target of points.values()){
@@ -123,7 +123,7 @@ test("every room entrance, spawn, warp, mission station, utility and port has a 
       total++;
     }
   }
-  assert.ok(total>=850,"must exercise all room points and all landings");
+  assert.ok(total>=790,"must exercise all room points and all landings");
 });
 
 const idle=(more={})=>({yaw:0,pitch:0,forward:0,right:0,...more});
@@ -148,7 +148,8 @@ test("every authored stair landing sends a human and a controlled ghost to the o
 
 test("each room code resolves to a collision-safe Blackout arrival through actual host input",()=>{
   let count=0;
-  for(const floor of levels)for(const r of hospitalPlans[floor].rooms){
+  const active=newGame([0],{map:"hospital"}).hospital;
+  for(const floor of levels)for(const r of hospitalPlan(active,floor).rooms){
     const game=newGame([0,1],{map:"hospital",ghostSlot:1,ghostType:"blackout"});
     const g=game.ghost;
     // Keep the sole survivor far from arrival points so warp's legitimate
@@ -162,5 +163,18 @@ test("each room code resolves to a collision-safe Blackout arrival through actua
     assert.ok([r.warp,r.spawn,r.station].some(p=>distance(g,p)<1e-8),r.code);
     count++;
   }
-  assert.equal(count,134);
+  assert.equal(count,124);
+});
+
+test("the ten boarded ward rooms reject actual host Blackout warp input",()=>{
+ const game=newGame([0,1],{map:"hospital",ghostSlot:1,ghostType:"blackout"}),g=game.ghost;
+ Object.assign(g,{active:true,skillLock:0,delay:0});
+ const raw=hospitalPlans[F2].rooms.filter(r=>!hospitalPlan(game.hospital,F2).rooms.some(q=>q.code===r.code));
+ assert.equal(raw.length,10);
+ for(const r of raw){
+   const before={x:g.x,z:g.z,floor:g.floor};
+   step(game,{1:idle({use:"warp:"+r.code})},.025);
+   assert.deepEqual({x:g.x,z:g.z,floor:g.floor},before,r.code);
+   assert(!g.warpWait,r.code);
+ }
 });

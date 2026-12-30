@@ -169,7 +169,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
 export function hospitalRadar(c,game,p,yaw,ghost){
   c.save();c.translate(360,176);c.scale(3.8,3.8);c.lineWidth=.35;
   c.strokeStyle="#b6dfdc";c.beginPath();
-  for(const [x,z] of isCompact(game.hospital)?hospitalOutline(game.hospital,p.floor):outlines[p.floor])c.lineTo(x,z);
+  for(const [x,z] of hospitalOutline(game.hospital,p.floor))c.lineTo(x,z);
   c.closePath();c.stroke();
   c.fillStyle="#7e9898";
   for(const b of hospitalPlan(game.hospital,p.floor).walls)if(!b.edge)c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);

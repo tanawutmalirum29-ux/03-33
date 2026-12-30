@@ -2,12 +2,12 @@ import test from "node:test";
 import {HUMAN_SCALE} from "../src/movement-speeds.js";
 import assert from "node:assert/strict";
 import {newGame,stateFor,step} from "../src/game.js";
-import {F1,F2,B,hospitalPlans,hospitalClear,insideHospital,closedDoors} from "../src/hospital-plan.js";
+import {F1,F2,B,hospitalPlans,hospitalPlan,hospitalClear,insideHospital,closedDoors} from "../src/hospital-plan.js";
 import {routes} from "../src/hospital-inpatients.js";
 import {hospitalObjectiveInput,hospitalHunt,hospitalWaypoint} from "../src/hospital-bot.js";
 import {hospitalHideVisual} from "../src/hospital-hide-motion.js";
 import {hospitalAcoustics} from "../src/hospital-sound.js";
-import {hospitalTravel,startTravel} from "../src/hospital.js";
+import {hospitalTravel,startTravel,utility} from "../src/hospital.js";
 import {actionAt,interact} from "../src/story.js";
 import {hospitalPassable,sight} from "../src/floor.js";
 import {thirdPersonCamera} from "../src/player-camera.js";
@@ -18,7 +18,8 @@ const fixture=()=>newGame([0],{map:"hospital",questEnabled:true,ghostSlot:1,spaw
 const point=(x,z)=>({x,z,floor:F2});
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const overlaps=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2-1e-7&&Math.abs(a.z-b.z)<(a.d+b.d)/2-1e-7;
-const shut=Object.fromEntries(plan.doors.map(d=>[d.id,true]));
+const active=hospitalPlan(fixture().hospital,F2);
+const shut=Object.fromEntries(active.doors.map(d=>[d.id,true]));
 const atDoor=(d,t)=>point(d.x+(d.w<d.d?t:0),d.z+(d.w>d.d?t:0));
 function place(g,slot,at){
   Object.assign(g.ghost,{active:true,delay:0,wakeRemaining:0});
@@ -60,7 +61,7 @@ test("F2 room inventory, real refuge count, service doors and non-overlapping eq
 
 test("F2 internal flood at 5 cm leaves no disconnected body tiles, with all room leaves shut",()=>{
   const g=fixture();g.hospital.closed={...shut};
-  for(const r of plan.rooms){
+  for(const r of active.rooms){
     const cells=new Set();
     for(let i=Math.ceil(-r.w*10+1);i<r.w*10;i++)for(let j=Math.ceil(-r.d*10+1);j<r.d*10;j++)
       if(hospitalClear(r.x+i/20,r.z+j/20,F2,g))cells.add(i*1024+j);
@@ -71,7 +72,7 @@ test("F2 internal flood at 5 cm leaves no disconnected body tiles, with all room
 });
 
 test("each F2 door blocks body, voice line and view, both AI controllers open it and cross without a detour",()=>{
-  for(const d of plan.doors)for(const s of [-1,1])for(const slot of [0,1]){
+  for(const d of active.doors)for(const s of [-1,1])for(const slot of [0,1]){
     const g=fixture(),p=place(g,slot,atDoor(d,-s*.95)),goal=atDoor(d,s*.94),axis=d.w>d.d?"z":"x";
     g.hospital.closed={...shut,[d.id]:false};
     assert(hospitalPassable(p,goal,closedDoors(g,F2))&&sight(p,goal,g),d.id);
@@ -132,7 +133,7 @@ test("F2 vent pairs are reciprocal across exactly one partition, with the exit f
 
 test("F2 shoulder and observer views stay within the swept body volume",()=>{
   const g=fixture();
-  for(const r of plan.rooms)for(const p of [r.entry,r.warp,r.spawn,r.station,...r.hides,...r.links.slice(1)])for(let i=0;i<24;i++){
+  for(const r of active.rooms)for(const p of [r.entry,r.warp,r.spawn,r.station,...r.hides,...r.links.slice(1)])for(let i=0;i<24;i++){
     for(const lens of [thirdPersonCamera(g,p,i*Math.PI/12,Math.sin(i)*.44),orbitCamera(g,p,i*Math.PI/12,-.22)]){
       const at=lens.position;
       assert(spectatorClear(g,at,F2)&&insideHospital({...at,floor:F2})&&hospitalPassable(p,at,closedDoors(g,F2)),r.code);
@@ -141,7 +142,7 @@ test("F2 shoulder and observer views stay within the swept body volume",()=>{
 });
 
 test("all F2 hide cameras enter and return through their own aperture, concealed coordinates stay private",()=>{
-  for(const r of plan.rooms)for(const q of r.hides){
+  for(const r of active.rooms)for(const q of r.hides){
     const g=fixture(),p=place(g,0,point(q.x,q.z)),h=q.shelter;
     assert.equal(actionAt(g,p)?.point?.id,q.id,r.code);
     assert.equal(interact(g,p,true).kind,"hide");
@@ -174,4 +175,21 @@ test("F2 approach from lift to stair B does not board the adjacent flight",()=>{
     }
     assert(dist(p,target)<.055);assert.notEqual(hospitalTravel(g,p)?.kind,"stairs");
   }
+});
+
+test("Full closes ten southern ward rooms without destroying their authored geometry",()=>{
+  const g=fixture(),actual=hospitalPlan(g.hospital,F2);
+  const closed=plan.rooms.filter(r=>!actual.rooms.some(a=>a.code===r.code));
+  assert.equal(plan.rooms.length,60);assert.equal(actual.rooms.length,50);
+  assert.deepEqual(closed.map(r=>r.name),Array.from({length:10},(_,i)=>"วอร์ด "+(211+i)));
+  for(const r of closed){
+    assert(!hospitalClear(r.x,r.z,F2,g),r.code);
+    assert(!hospitalClear(r.spawn.x,r.spawn.z,F2,g),r.code);
+    for(const q of r.hides){
+      assert(!actual.spots.some(s=>s.id===q.id),r.code);
+      assert.equal(utility(g,g.players[0],q),false,r.code);
+    }
+    for(const d of r.doors)assert(!actual.doors.some(s=>s.id===d),r.code);
+  }
+  for(const r of actual.rooms)assert(hospitalClear(r.spawn.x,r.spawn.z,F2,g),r.code);
 });

@@ -89,9 +89,21 @@ try{
     assert.equal(await page.locator("#hospitalLevels button:visible").count(),5);
     assert.match(await page.locator("#noteTotal").textContent(),/^\d+\/22$/);
     assert.equal(await page.locator("[data-escape-route]").count(),4);
+    await shot("full-map");
+    for(const [scope,seconds,floors,tasks,routes] of [["standard","20:",3,15,3],["large","23:",4,19,3]]){
+      await tap("#quit");await tap("#leaveNow");await tap("#solo");await tap("#openPractice");
+      await tap('[data-practice-scope="'+scope+'"]');await tap("#practicePlay");
+      await page.waitForFunction(t=>document.querySelector("#timer").textContent.includes(t),seconds);
+      if(mobile)await tap("#map");else await page.keyboard.press("m");
+      await page.locator("#paused").waitFor({state:"visible"});
+      assert.equal(await page.locator("#hospitalLevels button:visible").count(),floors);
+      assert.match(await page.locator("#noteTotal").textContent(),new RegExp("^\\d+/"+tasks+"$"));
+      assert.equal(await page.locator("[data-escape-route]").count(),routes);
+      await shot(scope+"-map");
+    }
     assert.deepEqual(errors,[]);
     assert.deepEqual(requests,[]);
-    console.log(width,height,"Auto dorm, Compact and Full hospital OK, no external requests");
+    console.log(width,height,"Auto dorm and all four hospital profiles OK, no external requests");
     await page.close();
   }
 }finally{await browser.close();}

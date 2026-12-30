@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {B,F1,F2,ROOF,levels,hospitalPlans,hospitalClear,closedDoors} from "../src/hospital-plan.js";
+import {B,F1,F2,ROOF,levels,hospitalPlans,hospitalPlan,hospitalClear,closedDoors} from "../src/hospital-plan.js";
 import {roofRoom} from "../src/hospital-roof-finish.js";
 import {newGame,step} from "../src/game.js";
 import {hospitalPassable,sight} from "../src/floor.js";
@@ -53,7 +53,9 @@ test("one partition or operable leaf covers every metre of each of the 133 enclo
 
 test("every leaf blocks both roles and sight in either direction until opened, including the entrance",()=>{
   let crossings=0;
-  for(const f of levels)for(const d of hospitalPlans[f].doors){
+  const active=newGame([0],{map:"hospital"}).hospital;
+  assert.equal(levels.reduce((n,f)=>n+hospitalPlans[f].doors.length,0),160);
+  for(const f of levels)for(const d of hospitalPlan(active,f).doors){
     for(const type of ["warden","shadow"]){
       const g=newGame([0,1],{map:"hospital",ghostSlot:1,ghostType:type});
       Object.assign(g.ghost,{active:true,delay:0,wakeRemaining:0});
@@ -79,7 +81,7 @@ test("every leaf blocks both roles and sight in either direction until opened, i
       }
     }
   }
-  assert.equal(crossings,160*3*2*2);
+  assert.equal(crossings,150*3*2*2);
 });
 
 test("every marked cross passage has clear mouths and a straight route for both controllers",()=>{

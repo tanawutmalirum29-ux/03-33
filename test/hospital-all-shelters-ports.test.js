@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step} from "../src/game.js";
 import {actionAt,interact} from "../src/story.js";
-import {hospitalPlans,levels,hospitalClear,closedDoors} from "../src/hospital-plan.js";
+import {hospitalPlans,hospitalPlan,levels,hospitalClear,closedDoors} from "../src/hospital-plan.js";
 import {hospitalTravel,startTravel} from "../src/hospital.js";
 import {hospitalPassable} from "../src/floor.js";
 
@@ -15,9 +15,10 @@ function fixture(){
 }
 function advance(g,seconds){for(let i=0;i<Math.ceil(seconds/dt);i++)step(g,{},dt);}
 
-test("all 145 real shelter prompts admit, conceal, then return a survivor to a collision-clear body tile",()=>{
-  let total=0;
-  for(const f of levels)for(const q of hospitalPlans[f].spots.filter(s=>s.kind==="hide")){
+test("all 135 active Full shelter prompts admit, conceal, then return a survivor to a collision-clear body tile",()=>{
+  let total=0;const initial=fixture();
+  assert.equal(levels.reduce((n,f)=>n+hospitalPlans[f].spots.filter(q=>q.kind==="hide").length,0),145);
+  for(const f of levels)for(const q of hospitalPlan(initial.hospital,f).spots.filter(s=>s.kind==="hide")){
     const g=fixture(),p=g.players[0];g.installed=2;let approach=null;
     // Position fixtures, not live play: exercise the actual contextual
     // selection and host entry/exit rather than directly setting hidden.
@@ -41,7 +42,7 @@ test("all 145 real shelter prompts admit, conceal, then return a survivor to a c
     assert.ok(hospitalClear(p.x,p.z,p.floor,g),q.id);
     total++;
   }
-  assert.equal(total,145);
+  assert.equal(total,135);
 });
 test("all vent and ramp host transitions land on safe body tiles; hunters cannot use vents",()=>{
   let total=0,denied=0;

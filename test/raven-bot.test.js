@@ -8,6 +8,8 @@ import {scoreSnapshot} from "../src/score-system.js";
 const dt=.025,idle={yaw:0,pitch:0,forward:0,right:0,light:false};
 function fixture(map,level,bot=true){
  const g=newGame([0,1,2],{map,dormV2:map==="dorm",mapScope:"full",ghostSlot:2,botSlots:bot?[0]:[],careers:{0:"raven"},survivorsLevel:level,rescuePilot:true,spawnRandom:()=>.5}),p=g.players[0],h=g.ghost;
+ // Fixed legal room from the original test, not the changing spawn pool.
+ if(map==="hospital")Object.assign(p,{x:-39,z:-15,floor:12});
  p.items=[];p.light=false;p.battery=0;Object.assign(h,{active:true,delay:0,stun:0,wakeRemaining:0,attack:null,x:p.x,z:p.z-.4,floor:p.floor,yaw:0,hearts:4});h.yaw=attackYaw(h,p);
  return {g,p,h};
 }

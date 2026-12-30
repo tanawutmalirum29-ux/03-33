@@ -81,11 +81,14 @@ export const hospitalFeeds=[
 ].map(([floor,name,x,z,tx,tz])=>({floor,name,x,z,y:2.8,yaw:Math.atan2(x-tx,z-tz),pitch:-.22}));
 export const hospitalLevelsFor=h=>h?.profileId?hospitalScope(h).floors:levels;
 export const hospitalOutline=(h,floor)=>h?.profileId&&!hospitalLevelsFor(h).includes(floor)?null:
- isCompact(h)?hospitalCompact.outline:floor===F1?grounds:outlines[floor];
+ isCompact(h)?hospitalCompact.outline:(h?hospitalScope(h).zoneOutlines?.[floor]:null)??(floor===F1?grounds:outlines[floor]);
 export function insideHospital({x,z,floor},h){
   const points=hospitalOutline(h,floor);
   if(!points)return false;
-  if(h?.profileId&&!isCompact(h)&&hospitalPlan(h,floor)?.sealed?.some(r=>interior(r,x,z)))return false;
+  if(h&&!isCompact(h)&&hospitalPlan(h,floor)?.sealed?.some(r=>interior(r,x,z)))return false;
+  return polygonContains(points,x,z);
+}
+function polygonContains(points,x,z){
   let inside=false;
   for(let i=0,j=points.length-1;i<points.length;j=i++){
     const [a,b]=points[i],[c,d]=points[j];
@@ -533,24 +536,43 @@ const compactPlan=compactOutpatients(hospitalPlans[F1],({x,z})=>insideHospital({
 compactPlan.solid=[...compactPlan.walls,...compactPlan.props];
 const interior=(r,x,z)=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2;
 function wingPlan(scope,f){
-  const base=hospitalPlans[f],closed=scope.closed[f]??[];
-  if(!closed.length&&scope.floors.includes(f+1))return base;
+  const base=hospitalPlans[f],closed=scope.closed?.[f]??[],zone=scope.zoneOutlines?.[f];
+  if(!closed.length&&!zone&&scope.floors.includes(f+1))return base;
   const sealed=base.rooms.filter(r=>closed.includes(r.id+1));
   const off=new Set(sealed.map(r=>r.code)),lost=p=>off.has(p.roomCode)||sealed.some(r=>interior(r,p.x,p.z));
   const walls=base.walls.slice(),doors=base.doors.filter(q=>!off.has(q.roomCode));
+  // Keep the existing exterior and wall geometry visible behind the
+  // new construction barriers, but do not let an actor cross them.
+  // The only boundary intervals touching the original gate apertures
+  // are inherited from the authored rim.
+  if(zone)for(const [i,[x,z]] of zone.entries()){
+   const [u,v]=zone[(i+1)%zone.length];
+   // F2 follows the original façade until the new south ward shutter.
+   // Do not replace an existing diagonal façade with a thick AABB:
+   // that would erase valid shadow lanes beside the northern corners.
+   if(f===F2&&outlines[F2].some(([a,b],j)=>{
+     const [c,d]=outlines[F2][(j+1)%outlines[F2].length];
+     const on=(px,pz)=>Math.abs((c-a)*(pz-b)-(d-b)*(px-a))<1e-7&&
+       px>=Math.min(a,c)&&px<=Math.max(a,c)&&pz>=Math.min(b,d)&&pz<=Math.max(b,d);
+     return on(x,z)&&on(u,v);
+   }))continue;
+   if(f===F1&&((x===-70&&u===x)||(z===60&&v===z))||f===B&&((z===-40&&v===z)||(z===40&&v===z)))continue;
+   walls.push({x:(x+u)/2,z:(z+v)/2,w:Math.abs(u-x)+.26,d:Math.abs(v-z)+.26,shutter:true,fence:true,zoneBoundary:true});
+  }
+  const inRegion=(q,floor=q.floor??f)=>!scope.zoneOutlines?.[floor]||polygonContains(scope.zoneOutlines[floor],q.x,q.z);
   for(const q of base.doors)if(off.has(q.roomCode))
     walls.push({x:q.x,z:q.z,w:q.w+.04,d:q.d+.04,shutter:true});
-  if(!scope.floors.includes(f+1))for(const c of cores)
+  if(scope.profileId!=="full"&&!scope.floors.includes(f+1))for(const c of cores)
     walls.push({x:c.x-1.37,z:c.z+c.dir*.1,w:2.69,d:.19,shutter:true});
-  const props=base.props.filter(p=>!lost(p)),spots=base.spots.filter(p=>!lost(p)&&(!p.door||doors.some(d=>d.id===p.door)));
-  const ports=base.ports.filter(q=>q.kind==="stairs"?scope.floors.includes(q.to):!lost(q)&&(!q.end||!lost(q.end)));
+  const props=base.props.filter(p=>!lost(p)),spots=base.spots.filter(p=>!lost(p)&&inRegion(p)&&(!p.door||doors.some(d=>d.id===p.door)));
+  const ports=base.ports.filter(q=>q.kind==="stairs"?scope.floors.includes(q.to):!lost(q)&&inRegion(q)&&(!q.end||!lost(q.end)&&inRegion(q.end)));
   const solid=[...base.solid,...walls.slice(base.walls.length),...sealed.map(({x,z,w,d})=>({x,z,w:w-.12,d:d-.12}))];
   return {...base,sealed,walls,props,ports,spots,doors,rooms:base.rooms.filter(r=>!off.has(r.code)),
     devices:base.devices.filter(q=>spots.some(s=>s.id===q.id)),
     passages:base.passages.filter(q=>!off.has(q.from)&&!off.has(q.to)),solid};
 }
-const scopedPlans={compact:{[F1]:compactPlan},full:hospitalPlans};
-for(const scope of [hospitalProfiles.standard,hospitalProfiles.large])
+const scopedPlans={compact:{[F1]:compactPlan}};
+for(const scope of [hospitalProfiles.standard,hospitalProfiles.large,hospitalProfiles.full])
   scopedPlans[scope.profileId]=Object.fromEntries(scope.floors.map(f=>[f,wingPlan(scope,f)]));
 // Scope variants can share a base floor. Rebuild each collision index
 // from its own shell so a Full-only window cannot open a closed ward.
@@ -560,11 +582,18 @@ for(const [id,floors] of Object.entries(scopedPlans))for(const [f,plan] of Objec
   const solid=[...shell,...plan.solid.filter(b=>!source.has(b))];
   floors[f]={...plan,shell,...indexGeometry(solid)};
 }
+// The source blueprint stays available to architectural audits and
+// legacy static geometry helpers. A round's h object, even legacy Full,
+// always selects its real active zone layout.
+for(const f of levels){
+ const plan=hospitalPlans[f],shell=chaseShell(plan.walls,hospitalProfiles.full,f),source=new Set(plan.walls);
+ hospitalPlans[f]={...plan,shell,...indexGeometry([...shell,...plan.solid.filter(b=>!source.has(b))])};
+}
 export function hospitalPlan(h,floor){
-  return h?.profileId?scopedPlans[hospitalScope(h).profileId][floor]??null:hospitalPlans[floor];
+  return h?scopedPlans[hospitalScope(h).profileId][floor]??null:hospitalPlans[floor];
 }
 const scopedFeeds=Object.fromEntries(Object.values(hospitalProfiles).map(p=>[p.profileId,hospitalFeeds.filter(q=>insideHospital(q,p))]));
-export const hospitalFeedsFor=h=>h?.profileId?scopedFeeds[hospitalScope(h).profileId]:hospitalFeeds;
+export const hospitalFeedsFor=h=>h?scopedFeeds[hospitalScope(h).profileId]:hospitalFeeds;
 const empty=[];
 const segmentBuckets=new WeakMap();
 export function barriersNear(x,z,floor,to,opaque=false,h){

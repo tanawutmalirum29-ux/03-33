@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { newGame,step,stateFor } from "../src/game.js";
 import { actionAt,interact } from "../src/story.js";
 import { clear,sight } from "../src/floor.js";
-import { B,F1,F2,ROOF,hospitalPlans,levels,hospitalClear } from "../src/hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,hospitalPlan,levels,hospitalClear } from "../src/hospital-plan.js";
 import { hospitalDoorAction,toggleHospitalDoor,hospitalUtility } from "../src/hospital.js";
 import { beginGhostInteraction,ghostInteraction,tickGhostInteraction } from "../src/ghost-interact.js";
 import { hospitalDoorApproach,hospitalHunt,hospitalWaypoint } from "../src/hospital-bot.js";
@@ -41,7 +41,7 @@ test("a front door is not a clip-through: both floor collision and line of sight
   const g=make(),p=g.players[0];
   let count=0;
   for(const floor of levels){
-    const plan=hospitalPlans[floor];
+    const plan=hospitalPlan(g.hospital,floor);
     for(const room of plan.rooms.filter(r=>r.style!=="lobby")){
       const d=plan.doors.find(q=>q.id===room.doors[0]);
       const a=approach(d,-room.dir),b=approach(d,room.dir);
@@ -63,7 +63,7 @@ test("a front door is not a clip-through: both floor collision and line of sight
       count++;
     }
   }
-  assert.equal(count,levels.reduce((sum,f)=>sum+hospitalPlans[f].rooms.filter(r=>r.style!=="lobby").length,0));
+  assert.equal(count,levels.reduce((sum,f)=>sum+hospitalPlan(g.hospital,f).rooms.filter(r=>r.style!=="lobby").length,0));
 });
 test("a survivor and a controlled hunter can operate a room door, but not remotely or over another actor",()=>{
   const g=make(),p=g.players[0],other=g.players[1],hunter=g.ghost;
@@ -141,7 +141,7 @@ test("a hiding actor moves below a real bed or vehicle and emerges to a free til
 test("all rear and side leaves can be reached and opened from both sides",()=>{
  const g=make(),p=g.players[0];
  let count=0;
- for(const floor of levels)for(const d of hospitalPlans[floor].doors.filter(q=>q.kind==="room")){
+ for(const floor of levels)for(const d of hospitalPlan(g.hospital,floor).doors.filter(q=>q.kind==="room")){
    for(const side of sides){
     g.hospital.closed[d.id]=true;
     at(p,approach(d,side));
@@ -154,7 +154,7 @@ test("all rear and side leaves can be reached and opened from both sides",()=>{
     count++;
    }
  }
- assert.equal(count,2*levels.reduce((sum,f)=>sum+hospitalPlans[f].doors.filter(d=>d.kind==="room").length,0));
+ assert.equal(count,2*levels.reduce((sum,f)=>sum+hospitalPlan(g.hospital,f).doors.filter(d=>d.kind==="room").length,0));
 });
 test("both host AI roles open a closed leaf when their actual path requires it",()=>{
  const r=hospitalPlans[F1].rooms[3],d=hospitalPlans[F1].doors.find(q=>q.id===r.doors[0]);

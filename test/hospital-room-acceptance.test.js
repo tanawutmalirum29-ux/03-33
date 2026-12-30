@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,removePlayer} from "../src/game.js";
 import {actionAt} from "../src/story.js";
-import {hospitalPlans,levels,hospitalClear,closedDoors,F1,F2,B} from "../src/hospital-plan.js";
+import {hospitalPlans,hospitalPlan,levels,hospitalClear,closedDoors,F1,F2,B} from "../src/hospital-plan.js";
 import {hospitalAction,hospitalQuestSpecs,hospitalEscapePlans,caseTotal,currentTasks,hospitalTravel,startTravel} from "../src/hospital.js";
 import {hospitalPassable,sight} from "../src/floor.js";
 import {hospitalWaypoint} from "../src/hospital-bot.js";
@@ -34,7 +34,7 @@ const reachable=(g,q)=>{
 test("each authored utility has an approachable context action, not merely a decorative marker",()=>{
   const g=seededFixture(2),p=g.players[0];g.installed=2;p.lives=1;
   const totals={};
-  for(const f of levels)for(const q of hospitalPlans[f].spots){
+  for(const f of levels)for(const q of hospitalPlan(g.hospital,f).spots){
     if(q.kind==="supply"&&q.id%2===0||q.kind==="heal"){
       if(!g.firstAid.points.includes("hospital:"+q.id)){put(p,q);assert.notEqual(hospitalAction(g,p)?.point?.id,q.id,"unselected finite medkit cache unavailable");continue;}
     }
@@ -49,10 +49,10 @@ test("each authored utility has an approachable context action, not merely a dec
     }
     assert.ok(found,JSON.stringify(q));
   }
-  assert.equal(totals.switch,134);
-  assert.equal(totals.hide,145);
-  assert.equal(totals.door,160);
-  assert.ok(totals.supply>=16);
+  assert.equal(totals.switch,124);
+  assert.equal(totals.hide,135);
+  assert.equal(totals.door,150);
+  assert.ok(totals.supply>=14);
 });
 
 test("a locked randomized escape station cannot steal an ordinary nearby ward supply prompt",()=>{
@@ -93,7 +93,7 @@ test("all 144 authored route search combinations preserve access to every supply
   let tested=0;
   for(const ids of combos){
     const g=seededFixture(2),p=g.players[0];g.hospital.routeSearchRooms=ids;g.installed=2;p.lives=1;
-    for(const f of levels)for(const q of hospitalPlans[f].spots.filter(x=>x.kind==="supply"&&x.id%2===1)){
+    for(const f of levels)for(const q of hospitalPlan(g.hospital,f).spots.filter(x=>x.kind==="supply"&&x.id%2===1)){
       let found=false;
       outer:for(const r of [0,.2,.4,.6,.8,1,1.2])for(let i=0;i<16;i++){
         const a=i*Math.PI/8,at={x:q.x+Math.sin(a)*r,z:q.z+Math.cos(a)*r,floor:f};
@@ -109,7 +109,7 @@ test("all 144 authored route search combinations preserve access to every supply
       assert.equal(hospitalAction(g,p)?.kind,"locked",route.name);
     }
   }
-  assert.equal(tested,144*16);
+  assert.equal(tested,144*14);
 });
 
 test("randomized investigation and exit stations remain body-clear and connected in actual map navigation",()=>{

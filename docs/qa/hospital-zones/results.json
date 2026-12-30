@@ -1,0 +1,6531 @@
+{
+ "old-size-matrix": [
+  {
+   "map": "hospital",
+   "scope": "compact",
+   "n": 1,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76512,
+   "roles": [
+    "novice"
+   ],
+   "foes": [
+    "cursedDoll"
+   ],
+   "caseTotal": 10,
+   "work": 6,
+   "winner": "hunter",
+   "escaped": 0,
+   "seconds": 270.225,
+   "remainingSeconds": 662.775,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "1-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "compact",
+   "n": 1,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76512,
+   "roles": [
+    "novice"
+   ],
+   "foes": [
+    "cursedDoll"
+   ],
+   "caseTotal": 10,
+   "work": 6,
+   "winner": "hunter",
+   "escaped": 0,
+   "seconds": 270.375,
+   "remainingSeconds": 662.625,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "1-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "compact",
+   "n": 2,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76612,
+   "roles": [
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "blackout"
+   ],
+   "caseTotal": 10,
+   "work": 9,
+   "winner": "hunter",
+   "escaped": 0,
+   "seconds": 283.5,
+   "remainingSeconds": 649.5,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "2-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "compact",
+   "n": 2,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76612,
+   "roles": [
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "blackout"
+   ],
+   "caseTotal": 10,
+   "work": 10,
+   "winner": "draw",
+   "escaped": 1,
+   "seconds": 380.05,
+   "remainingSeconds": 552.975,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "2-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 3,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76712,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 462.475,
+   "remainingSeconds": 770.55,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "3-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 3,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76712,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 463.7,
+   "remainingSeconds": 769.325,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "3-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 5,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76912,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 704.6,
+   "remainingSeconds": 708.4,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "5-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 5,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76912,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 616.125,
+   "remainingSeconds": 796.9,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "5-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 6,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77022,
+   "roles": [
+    "blind",
+    "guard",
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "doll",
+    "cursedDoll"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 726.6,
+   "remainingSeconds": 686.4,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "doll",
+     "perk": "hopeExtinguished",
+     "minorPerks": [
+      "swiftBreak",
+      "windowSeal"
+     ]
+    },
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "6-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 6,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77022,
+   "roles": [
+    "blind",
+    "guard",
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "doll",
+    "cursedDoll"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 6,
+   "seconds": 648.075,
+   "remainingSeconds": 764.95,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "doll",
+     "perk": "hopeExtinguished",
+     "minorPerks": [
+      "swiftBreak",
+      "windowSeal"
+     ]
+    },
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "6-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 7,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77122,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "cursedDoll",
+    "blackout"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 853.475,
+   "remainingSeconds": 739.55,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "7-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 7,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77122,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "cursedDoll",
+    "blackout"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 1196.825,
+   "remainingSeconds": 396.175,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "7-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 8,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77222,
+   "roles": [
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic"
+   ],
+   "foes": [
+    "blackout",
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "draw",
+   "escaped": 4,
+   "seconds": 724.35,
+   "remainingSeconds": 868.675,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "8-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 8,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77222,
+   "roles": [
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic"
+   ],
+   "foes": [
+    "blackout",
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 989.225,
+   "remainingSeconds": 603.775,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "8-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 9,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77312,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 6,
+   "seconds": 748.95,
+   "remainingSeconds": 844.075,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "9-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 9,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77312,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 8,
+   "seconds": 732.5,
+   "remainingSeconds": 860.525,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "9-1-survivors.json"
+  }
+ ],
+ "aggressive-size-matrix": [
+  {
+   "map": "hospital",
+   "scope": "compact",
+   "n": 1,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76512,
+   "roles": [
+    "novice"
+   ],
+   "foes": [
+    "cursedDoll"
+   ],
+   "caseTotal": 10,
+   "work": 6,
+   "winner": "hunter",
+   "escaped": 0,
+   "seconds": 270.225,
+   "remainingSeconds": 662.775,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "1-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "compact",
+   "n": 1,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76512,
+   "roles": [
+    "novice"
+   ],
+   "foes": [
+    "cursedDoll"
+   ],
+   "caseTotal": 10,
+   "work": 6,
+   "winner": "hunter",
+   "escaped": 0,
+   "seconds": 270.375,
+   "remainingSeconds": 662.625,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "1-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "compact",
+   "n": 2,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76612,
+   "roles": [
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "blackout"
+   ],
+   "caseTotal": 10,
+   "work": 9,
+   "winner": "hunter",
+   "escaped": 0,
+   "seconds": 283.5,
+   "remainingSeconds": 649.5,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "2-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "compact",
+   "n": 2,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76612,
+   "roles": [
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "blackout"
+   ],
+   "caseTotal": 10,
+   "work": 10,
+   "winner": "draw",
+   "escaped": 1,
+   "seconds": 380.05,
+   "remainingSeconds": 552.975,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "2-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 3,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76712,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 2,
+   "seconds": 525.425,
+   "remainingSeconds": 707.575,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "3-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 3,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76712,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 564.15,
+   "remainingSeconds": 668.875,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "3-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 5,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76912,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 726,
+   "remainingSeconds": 687,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "5-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 5,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76912,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 625.95,
+   "remainingSeconds": 787.075,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "5-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 6,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77022,
+   "roles": [
+    "blind",
+    "guard",
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "doll",
+    "cursedDoll"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 708.875,
+   "remainingSeconds": 704.125,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "doll",
+     "perk": "hopeExtinguished",
+     "minorPerks": [
+      "swiftBreak",
+      "windowSeal"
+     ]
+    },
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "6-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 6,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77022,
+   "roles": [
+    "blind",
+    "guard",
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "doll",
+    "cursedDoll"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 629.35,
+   "remainingSeconds": 783.675,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "doll",
+     "perk": "hopeExtinguished",
+     "minorPerks": [
+      "swiftBreak",
+      "windowSeal"
+     ]
+    },
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "6-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 7,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77122,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "cursedDoll",
+    "blackout"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 891.7,
+   "remainingSeconds": 701.325,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "7-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 7,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77122,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "cursedDoll",
+    "blackout"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 666.925,
+   "remainingSeconds": 926.075,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "7-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 8,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77222,
+   "roles": [
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic"
+   ],
+   "foes": [
+    "blackout",
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 730.75,
+   "remainingSeconds": 862.275,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "8-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 8,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77222,
+   "roles": [
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic"
+   ],
+   "foes": [
+    "blackout",
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 1033.85,
+   "remainingSeconds": 559.15,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "8-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 9,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77312,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 6,
+   "seconds": 779.05,
+   "remainingSeconds": 813.975,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "9-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 9,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77312,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 9,
+   "seconds": 736.45,
+   "remainingSeconds": 856.575,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "9-1-survivors.json"
+  }
+ ],
+ "ward-closure-trial": [
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 5,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76912,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 713.525,
+   "remainingSeconds": 699.5,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "5-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 5,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76912,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "hunter",
+   "escaped": 2,
+   "seconds": 692.225,
+   "remainingSeconds": 720.775,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "5-1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 6,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77022,
+   "roles": [
+    "blind",
+    "guard",
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "doll",
+    "cursedDoll"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 668.525,
+   "remainingSeconds": 744.5,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "doll",
+     "perk": "hopeExtinguished",
+     "minorPerks": [
+      "swiftBreak",
+      "windowSeal"
+     ]
+    },
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "6-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 6,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77022,
+   "roles": [
+    "blind",
+    "guard",
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "foes": [
+    "doll",
+    "cursedDoll"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "draw",
+   "escaped": 3,
+   "seconds": 711.675,
+   "remainingSeconds": 701.35,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "doll",
+     "perk": "hopeExtinguished",
+     "minorPerks": [
+      "swiftBreak",
+      "windowSeal"
+     ]
+    },
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "6-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 7,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77122,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "cursedDoll",
+    "blackout"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 838.025,
+   "remainingSeconds": 755,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "7-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 7,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77122,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "cursedDoll",
+    "blackout"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 700.45,
+   "remainingSeconds": 892.55,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "cursedDoll",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "7-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 8,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77222,
+   "roles": [
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic"
+   ],
+   "foes": [
+    "blackout",
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 6,
+   "seconds": 702.425,
+   "remainingSeconds": 890.6,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "8-2-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 8,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77222,
+   "roles": [
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic"
+   ],
+   "foes": [
+    "blackout",
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 7,
+   "seconds": 656.475,
+   "remainingSeconds": 936.55,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "8-2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 9,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77312,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 8,
+   "seconds": 884.5,
+   "remainingSeconds": 708.525,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "9-1-hunters.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 9,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77312,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 8,
+   "seconds": 715.725,
+   "remainingSeconds": 877.3,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "9-1-survivors.json"
+  }
+ ],
+ "standard-aggressive-trial": [
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31051,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos"
+   ],
+   "type": "warden",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 519.5,
+   "remainingSeconds": 713.525,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "golden",
+   "minorPerks": [
+    "alertEar",
+    "hunterVault"
+   ],
+   "file": "0-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31051,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos"
+   ],
+   "type": "warden",
+   "work": 15,
+   "winner": "draw",
+   "escaped": 2,
+   "seconds": 475.45,
+   "remainingSeconds": 757.55,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hearing",
+   "minorPerks": [
+    "alertEar",
+    "bloodhound"
+   ],
+   "file": "0-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31052,
+   "roles": [
+    "magician",
+    "blind",
+    "electrician",
+    "medic"
+   ],
+   "type": "doll",
+   "work": 15,
+   "winner": "draw",
+   "escaped": 2,
+   "seconds": 459,
+   "remainingSeconds": 774,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hopeExtinguished",
+   "minorPerks": [
+    "swiftBreak",
+    "windowSeal"
+   ],
+   "file": "1-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31052,
+   "roles": [
+    "magician",
+    "blind",
+    "electrician",
+    "medic"
+   ],
+   "type": "doll",
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 536.35,
+   "remainingSeconds": 696.65,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hopeExtinguished",
+   "minorPerks": [
+    "swiftBreak",
+    "windowSeal"
+   ],
+   "file": "1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31053,
+   "roles": [
+    "guard",
+    "psychologist",
+    "kairos",
+    "engineer"
+   ],
+   "type": "cursedDoll",
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 585.3,
+   "remainingSeconds": 647.7,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterPerk": "revenge",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "2-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31053,
+   "roles": [
+    "guard",
+    "psychologist",
+    "kairos",
+    "engineer"
+   ],
+   "type": "cursedDoll",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 478.525,
+   "remainingSeconds": 754.5,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterPerk": "hearing",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31054,
+   "roles": [
+    "journalist",
+    "roman",
+    "runner",
+    "novice"
+   ],
+   "type": "blackout",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 471.2,
+   "remainingSeconds": 761.825,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterPerk": "silent",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "3-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31054,
+   "roles": [
+    "journalist",
+    "roman",
+    "runner",
+    "novice"
+   ],
+   "type": "blackout",
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 506,
+   "remainingSeconds": 727,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterPerk": "fear",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "3-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31055,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "type": "shadow",
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 635.275,
+   "remainingSeconds": 597.75,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "fear",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "4-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31055,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "type": "shadow",
+   "work": 15,
+   "winner": "draw",
+   "escaped": 2,
+   "seconds": 493.8,
+   "remainingSeconds": 739.2,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "restless",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "4-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31056,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "type": "osman",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 567.475,
+   "remainingSeconds": 665.55,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hearing",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "5-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31056,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "type": "osman",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 485.6,
+   "remainingSeconds": 747.425,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hearing",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "5-survivors.json"
+  }
+ ],
+ "standard-moderate-trial": [
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31051,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos"
+   ],
+   "type": "warden",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 420.975,
+   "remainingSeconds": 812.025,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "golden",
+   "minorPerks": [
+    "alertEar",
+    "hunterVault"
+   ],
+   "file": "0-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31051,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos"
+   ],
+   "type": "warden",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 563.475,
+   "remainingSeconds": 669.55,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hearing",
+   "minorPerks": [
+    "alertEar",
+    "bloodhound"
+   ],
+   "file": "0-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31052,
+   "roles": [
+    "magician",
+    "blind",
+    "electrician",
+    "medic"
+   ],
+   "type": "doll",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 609.65,
+   "remainingSeconds": 623.375,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hopeExtinguished",
+   "minorPerks": [
+    "swiftBreak",
+    "windowSeal"
+   ],
+   "file": "1-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31052,
+   "roles": [
+    "magician",
+    "blind",
+    "electrician",
+    "medic"
+   ],
+   "type": "doll",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 495.45,
+   "remainingSeconds": 737.575,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hopeExtinguished",
+   "minorPerks": [
+    "swiftBreak",
+    "windowSeal"
+   ],
+   "file": "1-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31053,
+   "roles": [
+    "guard",
+    "psychologist",
+    "kairos",
+    "engineer"
+   ],
+   "type": "cursedDoll",
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 499,
+   "remainingSeconds": 734,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterPerk": "revenge",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "2-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31053,
+   "roles": [
+    "guard",
+    "psychologist",
+    "kairos",
+    "engineer"
+   ],
+   "type": "cursedDoll",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 424.6,
+   "remainingSeconds": 808.425,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterPerk": "hearing",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "2-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31054,
+   "roles": [
+    "journalist",
+    "roman",
+    "runner",
+    "novice"
+   ],
+   "type": "blackout",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 497.7,
+   "remainingSeconds": 735.325,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterPerk": "silent",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "3-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31055,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "type": "shadow",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 497.425,
+   "remainingSeconds": 735.6,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "fear",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "4-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31055,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "type": "shadow",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 523.05,
+   "remainingSeconds": 709.95,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "restless",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "4-survivors.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "hunter",
+   "block": 2,
+   "seed": 31056,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "type": "osman",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 494.5,
+   "remainingSeconds": 738.525,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hearing",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "5-hunter.json"
+  },
+  {
+   "map": "hospital",
+   "higher": "expert",
+   "lower": "hard",
+   "expert": "survivors",
+   "block": 2,
+   "seed": 31056,
+   "roles": [
+    "novice",
+    "electrician",
+    "journalist",
+    "psychologist"
+   ],
+   "type": "osman",
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 448.25,
+   "remainingSeconds": 784.775,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "electrician",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "journalist",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterPerk": "hearing",
+   "minorPerks": [
+    "alertEar",
+    "resilient"
+   ],
+   "file": "5-survivors.json"
+  }
+ ],
+ "integrated-final": [
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 3,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76712,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 517.675,
+   "remainingSeconds": 715.325,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "3-1-expert-hunters-1.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 3,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76712,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 2,
+   "seconds": 464.575,
+   "remainingSeconds": 768.425,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "3-1-expert-survivors-1.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 4,
+   "h": 1,
+   "higher": "hard",
+   "lower": "normal",
+   "side": "hunters",
+   "block": 2,
+   "seed": 76813,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "draw",
+   "escaped": 2,
+   "seconds": 539.425,
+   "remainingSeconds": 693.6,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "bloodhound"
+     ]
+    }
+   ],
+   "file": "4-1-hard-hunters-2.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 4,
+   "h": 1,
+   "higher": "hard",
+   "lower": "normal",
+   "side": "survivors",
+   "block": 2,
+   "seed": 76813,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "draw",
+   "escaped": 2,
+   "seconds": 579.8,
+   "remainingSeconds": 653.2,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "bloodhound"
+     ]
+    }
+   ],
+   "file": "4-1-hard-survivors-2.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 4,
+   "h": 1,
+   "higher": "normal",
+   "lower": "easy",
+   "side": "hunters",
+   "block": 2,
+   "seed": 76813,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "draw",
+   "escaped": 2,
+   "seconds": 684.3,
+   "remainingSeconds": 548.725,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "bloodhound"
+     ]
+    }
+   ],
+   "file": "4-1-normal-hunters-2.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 4,
+   "h": 1,
+   "higher": "normal",
+   "lower": "easy",
+   "side": "survivors",
+   "block": 2,
+   "seed": 76813,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 610.35,
+   "remainingSeconds": 622.675,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "4-1-normal-survivors-2.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 5,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 76912,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 3,
+   "seconds": 726,
+   "remainingSeconds": 687,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "5-1-expert-hunters-1.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "large",
+   "n": 5,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 76912,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 19,
+   "work": 19,
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 625.95,
+   "remainingSeconds": 787.075,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "5-1-expert-survivors-1.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 8,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77222,
+   "roles": [
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic"
+   ],
+   "foes": [
+    "blackout",
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "draw",
+   "escaped": 4,
+   "seconds": 820.125,
+   "remainingSeconds": 772.9,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "8-2-expert-hunters-1.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 8,
+   "h": 2,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77222,
+   "roles": [
+    "journalist",
+    "psychologist",
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic"
+   ],
+   "foes": [
+    "blackout",
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 5,
+   "seconds": 795.9,
+   "remainingSeconds": 797.1,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "journalist",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "psychologist",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "blackout",
+     "perk": "silent",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    },
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "8-2-expert-survivors-1.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 9,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "hunters",
+   "block": 1,
+   "seed": 77312,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 8,
+   "seconds": 797.4,
+   "remainingSeconds": 795.625,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "9-1-expert-hunters-1.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "full",
+   "n": 9,
+   "h": 1,
+   "higher": "expert",
+   "lower": "hard",
+   "side": "survivors",
+   "block": 1,
+   "seed": 77312,
+   "roles": [
+    "engineer",
+    "magician",
+    "roman",
+    "kairos",
+    "runner",
+    "medic",
+    "blind",
+    "guard",
+    "novice"
+   ],
+   "foes": [
+    "shadow"
+   ],
+   "caseTotal": 22,
+   "work": 22,
+   "winner": "survivors",
+   "escaped": 9,
+   "seconds": 694.875,
+   "remainingSeconds": 898.15,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "engineer",
+     "perk": "quiet",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "magician",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "roman",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    },
+    {
+     "role": "kairos",
+     "perk": "mastery",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    },
+    {
+     "role": "novice",
+     "perk": "mastery",
+     "minorPerks": [
+      "softStep",
+      "steadyHands"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "shadow",
+     "perk": "restless",
+     "minorPerks": [
+      "alertEar",
+      "resilient"
+     ]
+    }
+   ],
+   "file": "9-1-expert-survivors-1.json"
+  }
+ ],
+ "lower-old": [
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 4,
+   "h": 1,
+   "higher": "hard",
+   "lower": "normal",
+   "side": "hunters",
+   "block": 2,
+   "seed": 76813,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 491.85,
+   "remainingSeconds": 741.175,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "bloodhound"
+     ]
+    }
+   ],
+   "file": "4-1-hard-hunters-2.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 4,
+   "h": 1,
+   "higher": "hard",
+   "lower": "normal",
+   "side": "survivors",
+   "block": 2,
+   "seed": 76813,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 537.675,
+   "remainingSeconds": 695.35,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "bloodhound"
+     ]
+    }
+   ],
+   "file": "4-1-hard-survivors-2.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 4,
+   "h": 1,
+   "higher": "normal",
+   "lower": "easy",
+   "side": "hunters",
+   "block": 2,
+   "seed": 76813,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "hunter",
+   "escaped": 1,
+   "seconds": 729.7,
+   "remainingSeconds": 503.3,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "hearing",
+     "minorPerks": [
+      "alertEar",
+      "bloodhound"
+     ]
+    }
+   ],
+   "file": "4-1-normal-hunters-2.json"
+  },
+  {
+   "map": "hospital",
+   "scope": "standard",
+   "n": 4,
+   "h": 1,
+   "higher": "normal",
+   "lower": "easy",
+   "side": "survivors",
+   "block": 2,
+   "seed": 76813,
+   "roles": [
+    "runner",
+    "medic",
+    "blind",
+    "guard"
+   ],
+   "foes": [
+    "warden"
+   ],
+   "caseTotal": 15,
+   "work": 15,
+   "winner": "survivors",
+   "escaped": 4,
+   "seconds": 583.675,
+   "remainingSeconds": 649.35,
+   "clockExpired": false,
+   "survivorBuilds": [
+    {
+     "role": "runner",
+     "perk": "adrenaline",
+     "minorPerks": [
+      "quickVault",
+      "softStep"
+     ]
+    },
+    {
+     "role": "medic",
+     "perk": "solidarity",
+     "minorPerks": [
+      "steadyHands",
+      "softStep"
+     ]
+    },
+    {
+     "role": "blind",
+     "perk": "keen",
+     "minorPerks": [
+      "sharpEar",
+      "softStep"
+     ]
+    },
+    {
+     "role": "guard",
+     "perk": "mastery",
+     "minorPerks": [
+      "spareCharge",
+      "softStep"
+     ]
+    }
+   ],
+   "hunterBuilds": [
+    {
+     "role": "warden",
+     "perk": "bloodlust",
+     "minorPerks": [
+      "alertEar",
+      "hunterVault"
+     ]
+    }
+   ],
+   "file": "4-1-normal-survivors-2.json"
+  }
+ ]
+}
