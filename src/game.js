@@ -1,3 +1,4 @@
+import {tryNoxBotWarp} from "./nox-bot-warp.js";
 import {windowSealBoundary,tickWindowSealCooldown} from "./window-seal.js";
 import {applyMinorPerks} from "./minor-perks.js";
 import {tickNoxAutoVeil,noxAutoObscured} from "./nox-auto-veil.js";
@@ -783,6 +784,7 @@ function haunt(game, inputs, dt) {
     return;
   }
   if(use&&!attack&&hospitalWarp(game,g,use))return;
+  if(!controlled&&tryNoxBotWarp(game,g,team))return;
   if(use&&!attack&&beginGhostInteraction(game,g,use)&&(g.transit||g.vault))return;
   // A bot may inspect a wardrobe only at its actual remembered clue,
   // never by scanning players' hidden IDs. Existing legacy rounds retain

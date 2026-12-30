@@ -112,3 +112,5 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 - [การทดลองที่ปฏิเสธ: หนีหลังชุบ 6v2](role-candidates-1.1.0/iteration-88-rescue-relocation.th.md) · [Quiet ของลูเซียนเมื่อมี minor แนะนำ](role-candidates-1.1.0/iteration-89-magician-minor-holdout.th.md)
 
 ลำดับถัดไป: ทำให้ผู้ล่า Standard โดยเฉพาะโรงพยาบาลถึงเป้า, คน Compact เดี่ยว/6v2 และด่านสกิลนารา/เวสเปอร์ที่ยังไม่ถึงเกณฑ์. เก็บ baseline ทุกครั้งและตรวจ seed ใหม่ก่อนนำกลยุทธ์เข้าเกม. ทดสอบ auto Expert+Hard แยก 36 เกมด้วย `node scripts/run-expert-auto-loadout.mjs --resume <ผลลัพธ์ของ source เดียวกัน> 3 1` และรายงานด้วย `python scripts/report-auto-loadout.py <ผล> <ปลายทาง> <label> --suite expert`. สำหรับ Normal/Easy+Hard/Normal ใช้ `scripts/run-adjacent-auto-loadout.mjs` และ `--suite lower`. ห้ามนำ JSON จากคนละ source มารวมแล้วเรียกว่าเป็นการทดสอบ source เดียวกัน.
+
+07:30 ICT: candidate94 น็อกซ์ Hard Standard hospital 4v1 ใช้วาร์ปห้องตามสกิลเดิมจากเบาะแสสาธารณะ. เกม auto 4 คู่ ชนะ 0→2 เสมอ 4→2 คนหนี 8→6 ตี 45→57 วาร์ปจริง 23; [รายงานและ raw](role-candidates-1.1.0/iteration-94-nox-hard-warp.th.md). Expert คงเดิมเพราะ trial กว้างผลถดถอย. เกณฑ์รวมยังไม่ผ่าน.
