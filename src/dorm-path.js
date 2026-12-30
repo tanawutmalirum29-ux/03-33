@@ -281,9 +281,14 @@ export function nextTurn(game,p,to){
   // barricade. Only when the current leg is physically blocked and the
   // path has a legal node across its face, walk to a proper vault approach.
   // No hidden opponent data or collision override is involved.
-  if(p.job&&p.bot&&step?.floor===p.floor&&(game.dorm.done.includes("report")||game.partner&&game.dorm.humanCount>=6)){
+  // A Roman skill wall can also obstruct the only unfinished station
+  // before report. In Standard solo-hunter rounds use the same physical
+  // blocked-leg and legal vault/detour logic, without waiting for a ghost
+  // to remove the still-immune wall. Pallet evacuation rules stay unchanged.
+  const preReportRoman=game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players??{}).length===4&&!game.dorm.done.includes("report");
+  if(p.job&&p.bot&&step?.floor===p.floor&&(game.dorm.done.includes("report")||game.partner&&game.dorm.humanCount>=6||preReportRoman)){
     for(const w of game.romanWalls||[]){
-      if(w.floor!==p.floor)continue;
+      if(w.floor!==p.floor||preReportRoman&&w.pallet)continue;
       const here=wallProjection(w,p.x,p.z);
       if(!here||Math.abs(here.side)<.05||here.distance>1.35)continue;
       const dynamic={romanWalls:[w]},gap=length(p,step);
@@ -301,7 +306,7 @@ export function nextTurn(game,p,to){
       // Earlier than evacuation, only the demonstrated large two-hunter
       // squad failure activates the correction after a real blocked walk.
       const prior=blockedLegs.get(p),now=game.team.time;
-      if(!game.dorm.done.includes("report")&&entry.stuck<6&&!(prior?.id===w.id&&prior.until>now))continue;
+      if(!game.dorm.done.includes("report")&&!preReportRoman&&entry.stuck<6&&!(prior?.id===w.id&&prior.until>now))continue;
       blockedLegs.set(p,{id:w.id,until:now+3});
       const cross=entry.path.find(q=>q.floor===p.floor&&!romanWallBlocked({romanWalls:[w]},q.x,q.z,p.floor,.24)&&here.side*wallProjection(w,q.x,q.z).side<-.01);
       const detourStep=()=>{
