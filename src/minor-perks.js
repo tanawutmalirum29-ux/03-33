@@ -58,6 +58,10 @@ export function recommendedMinorPerks(side,role,context={}){
  // real public blood trail after using its dash, rather than faster vaults.
  if(side==="hunters"&&role==="warden"&&context.map==="hospital"&&context.scope==="standard"&&
     context.survivors===4&&context.hunters===1&&["normal","hard"].includes(context.level))return ["alertEar","bloodhound"];
+ // Master roles start with their intended skill-ceiling synergies.
+ // Keep the pair advisory and transferable; explicit selections remain.
+ if(side==="hunters"&&role==="velcross")return ["predatorInstinct","killingRhythm"];
+ if(side==="survivors"&&role==="raven")return ["closeCall","beyondInstinct"];
  if(side==="hunters")return role==="doll"?["swiftBreak","windowSeal"]:role==="warden"?["alertEar","hunterVault"]:["alertEar","resilient"];
  if(role==="medic"||role==="psychologist")return ["steadyHands","softStep"];
  if(role==="blind")return ["sharpEar","softStep"];

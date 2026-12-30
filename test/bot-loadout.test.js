@@ -93,3 +93,13 @@ test("Expert hospital Nara chooses Quiet only for Standard 4v1, never override m
  assert(chooseBotCareer(room,0,slot,"journalist"));assert.equal(resolveHumanPerks(room)[slot],"quiet");
  room.mapScope="full";assert.equal(resolveHumanPerks(room)[slot],"mastery");
 });
+
+test("Master bots recommend their own transferable two-slot synergies",async()=>{
+ const {recommendedMinorPerks,normalizeMinorPerks}=await import("../src/minor-perks.js");
+ const raven=recommendedMinorPerks("survivors","raven"),velcross=recommendedMinorPerks("hunters","velcross");
+ assert.deepEqual(raven,["closeCall","beyondInstinct"]);
+ assert.deepEqual(velcross,["predatorInstinct","killingRhythm"]);
+ assert.deepEqual(normalizeMinorPerks("survivors",raven),raven);
+ assert.deepEqual(normalizeMinorPerks("hunters",velcross),velcross);
+ assert.deepEqual(recommendedMinorPerks("survivors","medic"),["steadyHands","softStep"]);
+});

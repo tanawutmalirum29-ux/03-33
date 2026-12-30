@@ -79,3 +79,10 @@ export function ravenDodgeLane(g,p,dx,dz){
  }
  return traveled;
 }
+
+// Read-only, host-local QA probe. Do not use in bot decisions or recipient
+// frames; observing a match must not advance recharges or affect play.
+export function ravenAuditView(game,p){
+ const r=get(game,p),d=r?.dodge;
+ return {activeAt:d?.at??null,success:!!d?.success,effectUntil:r?.effect?.expires??null,stagger:Math.max(0,p?.ravenStagger||0)};
+}
