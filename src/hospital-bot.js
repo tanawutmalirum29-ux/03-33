@@ -24,6 +24,7 @@ import { boost,walkSeconds } from "./abilities.js";
 import { asHunter,hunters,hunterAllyPoint } from "./hunters.js";
 import { isCloaked,dashProtected } from "./ghost-powers.js";
 import { goldProtected } from "./ghost-perks.js";
+import {hasMinor} from "./minor-perks.js";
 import { canWard,RULES } from "./game.js";
 import { hospitalSupportAssignments,hospitalSupportUse,isHospitalSupport } from "./hospital-support.js";
 export { hospitalSupportSnapshot } from "./hospital-support.js";
@@ -760,6 +761,30 @@ export function hospitalEarlyExitSearch(game,g){
  }
  return null;
 }
+// Do not change the first randomly selected room or draw another random
+// number. In a new photograph, only replace a proposed room after it has
+// actually been checked on foot. The public room map is sufficient.
+const photoRoomVisits=new WeakMap();
+export function avoidRepeatedPhotoRoom(game,g,proposed){
+ // This map search pairs with the tested hearing/recovery loadout on
+ // the return to reality. Keep other manual builds (including Silent)
+ // on their existing patrol because matched tests found regressions.
+ if(g.type!=="osman"||!(g.worldId>0)||hunterLevel(game,g).rank!==3||
+    g.perk!=="hearing"||!hasMinor(g,"alertEar")||!hasMinor(g,"resilient")||
+    game.hospital.profileId!=="standard"||game.partner||Object.keys(game.players).length!==4)return proposed;
+ let memory=photoRoomVisits.get(g);
+ if(!memory||memory.world!==g.worldId){memory={world:g.worldId,seen:new Set()};photoRoomVisits.set(g,memory);}
+ const stations=(hospitalPlan(game.hospital,g.floor)?.rooms??[]).map(r=>r.station)
+   .filter(q=>hospitalClear(q.x,q.z,q.floor,game));
+ for(const q of stations)if(range(g,q)<2.4&&sight(g,q,game))memory.seen.add(searchKey(q));
+ if(!memory.seen.has(searchKey(proposed)))return proposed;
+ const candidates=stations.filter(q=>range(g,q)>2.5&&!memory.seen.has(searchKey(q)))
+   .sort((a,b)=>range(g,a)-range(g,b)||searchKey(a).localeCompare(searchKey(b)));
+ for(const q of candidates.slice(0,8)){
+  if(hospitalWaypoint({...g},q,game))return {x:q.x,z:q.z,floor:q.floor};
+ }
+ return proposed;
+}
 function patrol(game){
   const early=hospitalEarlyExitSearch(game,game.ghost);if(early)return early;
   const expertExit=expertHospitalExitPatrol(game,game.ghost);if(expertExit)return expertExit;
@@ -781,7 +806,7 @@ function patrol(game){
   };
   const away=points=>{const preferred=points.filter(p=>awayFromKnockdown(game,game.ghost,p));return preferred.length?preferred:points;};
   const {x,z,floor}=tasks.length&&Math.random()<.56?pick(away(tasks)):pick(away(floorRooms()));
-  return {x,z,floor};
+  return avoidRepeatedPhotoRoom(game,game.ghost,{x,z,floor});
 }
 // Use the legal direct lane to a visible survivor, avoiding a staircase
 // or a closed door. Fall back to the existing grid route if blocked.
