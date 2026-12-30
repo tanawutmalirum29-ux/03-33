@@ -858,11 +858,11 @@ export function dormHunt(game,team,dt,speed,goal=null){
       g.roam=ranked.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
         ??ranked.find(q=>dormRoute(game,g,q).length)??null;
       // If a public gate update (or Warden pursuit ending) leaves no patrol while the body is
-      // already on a flight, its baked grid has no middle-flight cell.
+      // already on a flight, its baked grid has no middle-flight cell. Normal Evelyn reproduced a 44s idle stall here.
       // Exit the current legal half-flight first; nextTurn already walks
       // ordinary stairs. Do not alter general route costs/assignments or
       // let the hunter use a hidden worker location.
-      if(!g.roam&&rank===3&&(gates&&openGates.length||g.type==="warden"||g.type==="shadow")&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4){
+      if(!g.roam&&(rank===3&&(gates&&openGates.length||g.type==="warden"||g.type==="shadow")||rank===1&&g.type==="doll")&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4){
         const s=stairAt(g);
         if(s){
           const upper=g.z<=s.z-run/2,travel=mind.flightTravel;
@@ -877,11 +877,15 @@ export function dormHunt(game,team,dt,speed,goal=null){
   // A public gate waypoint can become an oscillating path near furniture.
   // Check own net displacement, not a hidden survivor. Keep the same gate
   // destination and take one measured, collision-clear lateral step.
-  if(!sensed&&!g.trail&&g.type==="shadow"&&g.perk==="shadowEcho"&&hunterLevel(game,g).rank>=2&&
-     game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&
-     done(game,"report")&&g.roam?.floor===g.floor&&gap(g,g.roam)>1.2&&!stairAt(g)){
-    const now=game.team.time,goal=g.roam,memory=mind.echoGateWalk;
-    if(!memory||memory.floor!==g.floor||gap(memory.goal,goal)>.6)mind.echoGateWalk={...point(g),at:now,goal:point(goal)};
+  const ownRoute=g.trail||g.roam,rank=hunterLevel(game,g).rank;
+  const shadowGate=!g.trail&&g.type==="shadow"&&g.perk==="shadowEcho"&&rank>=2&&done(game,"report")&&g.roam?.floor===g.floor;
+  // Hard Evelyn can remain oscillating on a legal route even while the
+  // destination changes floors. Only own movement and public route count.
+  const dollRoute=g.type==="doll"&&rank===2;
+  if(!sensed&&(shadowGate||dollRoute)&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&
+     ownRoute&&(ownRoute.floor!==g.floor||gap(g,ownRoute)>1.2)&&!stairAt(g)){
+    const now=game.team.time,goal=ownRoute,memory=mind.echoGateWalk;
+    if(!memory||memory.floor!==g.floor||memory.goal.floor!==goal.floor||gap(memory.goal,goal)>.6)mind.echoGateWalk={...point(g),at:now,goal:point(goal)};
     else {
       if(memory.detour&&now<memory.until&&gap(g,memory.detour)>.15){
         const walk=directDormHuntInput(game,g,memory.detour,dt,speed);

@@ -47,3 +47,14 @@ test("Vesper with a recent own upward approach continues the same physical fligh
  assert.equal(g.floor,2,"continue own upward travel when no legal patrol node is reachable");
  assert(dormClear(game,g.x,g.z,g.floor));
 });
+test("Normal Evelyn with no sensed trail or patrol node leaves the actual flight-A dead end",()=>{
+ const game=createBotArena({map:"dorm",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"normal",survivorsLevel:"easy",hunters:[{role:"doll",perk:"silent"}]});
+ const g=game.ghost,at={x:-19.98,z:-8.06,floor:2,v2:true};
+ Object.assign(g,at,{active:true,delay:0,wakeRemaining:0,skillLock:120,roam:null,trail:null});
+ for(const p of Object.values(game.players))Object.assign(p,{x:18,z:10,floor:1,shield:10});
+ assert.equal(stairAt(g).id,"A");assert(dormClear(game,g.x,g.z,g.floor));
+ assert.equal(dormRoute(game,g,target(game,"front").stand).length,0);
+ for(let n=0;n<120&&!game.result;n++)advanceRound(game,{},.025);
+ assert(Math.hypot(g.x-at.x,g.z-at.z)>2,"leaves the flight through ordinary collision checked walking");
+ assert(dormClear(game,g.x,g.z,g.floor));
+});
