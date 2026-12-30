@@ -1,3 +1,4 @@
+import {createMalphasVisual} from "./malphas-visual.js";
 import {createRavenVisual} from "./raven-visual.js";
 import {hunterMinorView} from "./hunter-minor-tactics.js";
 import {createVelcrossVisual} from "./velcross-visual.js";
@@ -447,8 +448,13 @@ export function createScene(canvas) {
     return obj;
   }
   const osmanVisual=createOsmanVisual(scene,materials,releaseModel,colors,u);
-  const velcrossVisual=createVelcrossVisual(scene);
+  const velcrossVisual=createVelcrossVisual(scene),malphasVisual=createMalphasVisual(scene);
   const minorObstacle=new T.Group();minorObstacle.visible=false;scene.add(minorObstacle);
+  const minorSilhouette=new T.Group();minorSilhouette.name="last-observed-silhouette";minorSilhouette.visible=false;scene.add(minorSilhouette);
+  const silhouetteMat=new T.MeshBasicMaterial({color:0xf1b16c,transparent:true,opacity:.35,depthTest:false,depthWrite:false});
+  const silhouetteParts=[[new T.SphereGeometry(.12,12,8),0,1.65,0],[new T.CapsuleGeometry(.16,.38,5,10),0,1.26,0]];
+  for(const side of [-1,1]){silhouetteParts.push([new T.CapsuleGeometry(.055,.40,4,8),side*.23,1.2,0],[new T.CapsuleGeometry(.07,.64,4,8),side*.10,.48,0]);}
+  for(const [geo,x,y,z] of silhouetteParts){const mesh=new T.Mesh(geo,silhouetteMat);mesh.position.set(x,y,z);minorSilhouette.add(mesh);}
   const minorObstacleMat=new T.MeshBasicMaterial({color:0xffb743,transparent:true,opacity:.8,depthWrite:false,depthTest:false,side:T.DoubleSide});
   const minorRing=new T.Mesh(new T.RingGeometry(.45,.60,32),minorObstacleMat);minorRing.rotation.x=-Math.PI/2;minorRing.position.y=.025;minorObstacle.add(minorRing);
   const minorDiamond=new T.Mesh(new T.OctahedronGeometry(.16),minorObstacleMat);minorDiamond.position.y=1.5;minorObstacle.add(minorDiamond);
@@ -485,7 +491,7 @@ export function createScene(canvas) {
   function render(time, game, me, view, shot) {
     u.lampRange.value=LIGHT_NORMAL_RANGE;
     if(game&&osmanState(game)&&!game.result)game=stateFor(game,me);
-    const bloodGame=game;osmanVisual.hide();velcrossVisual.hide();minorObstacle.visible=false;if(!game||game.result||shot)osmanVisual.clear();
+    const bloodGame=game;osmanVisual.hide();velcrossVisual.hide();malphasVisual.hide();minorObstacle.visible=false;minorSilhouette.visible=false;if(!game||game.result||shot)osmanVisual.clear();
     if(dot)dot.style.visibility="";
     traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(!game||!!game.result||!!shot);taskLinkDetachArms.hide();obstacleArms.hide();
     // A host may control either hunter; render that hunter as self without
@@ -793,8 +799,9 @@ export function createScene(canvas) {
     traceVisual.update(game,self,view,camera,!feed&&!spectating&&!self?.hidden,t);
     if(normalHunterView&&!feed&&!spectating)shadowVisual.update(game,g,view,me);
     if(!feed&&!spectating){
-      velcrossVisual.update(game,self,aim,t);
-      const cue=hunterMinorView(game,self)?.escape;
+      velcrossVisual.update(game,self,aim,t);malphasVisual.update(game,self,aim,t);
+      const tactics=hunterMinorView(game,self),cue=tactics?.escape,silhouette=tactics?.silhouette;
+      if(silhouette&&silhouette.floor===self?.floor){minorSilhouette.visible=true;minorSilhouette.position.set(silhouette.x,height({...self,...silhouette}),silhouette.z);minorSilhouette.rotation.y=silhouette.yaw+Math.PI;silhouetteMat.opacity=.37*Math.min(1,silhouette.remaining/.6);}
       if(cue&&cue.floor===self?.floor){minorObstacle.visible=true;minorObstacle.position.set(cue.x,height({...self,...cue}),cue.z);minorDiamond.rotation.y=t*2;minorObstacleMat.opacity=.65+.25*Math.sin(t*8);}
     }
     const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
@@ -842,7 +849,7 @@ export function createScene(canvas) {
     wardGlow.visible = !hunterRespawning(g)&&!!g?.stun && !masked && !isCloaked(g);
     const ownDetach=!!(hunting&&!third&&!spectating&&!feed&&g?.taskLinkDetach&&!g?.stun&&!g?.frozen&&!game.result&&!g.transit&&!hunterRespawning(g));
     const ownObstacle=!!(normalHunterView&&!third&&!spectating&&!feed&&!game.result&&g.active&&
-      !hunterRespawning(g)&&!g.stun&&!g.frozen&&(g.vault||g.breakWall));
+      !hunterRespawning(g)&&!g.stun&&!g.frozen&&(g.vault||g.breakWall||g.type==="malphas"&&(g.malphasCharge||g.attack?.charged&&g.attack.phase==="strike")));
     const ownFork=shortDoll&&!ownDetach&&!ownObstacle&&hunting&&!third&&!spectating&&!feed&&g?.active&&!hunterRespawning(g)&&!game.result&&!g.transit;
     if(ghost.visible||ownFork||ownDetach||ownObstacle) {
       detailLevel(model,self&&g?actorDistance(game,self,g):0);
@@ -1030,7 +1037,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    romanWallVisual.hide();kairosVisual.hide();ravenVisual.hide();velcrossVisual.hide();minorObstacle.visible=false;hospitalQuestMarkers.hide();inactivityClock.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
+    romanWallVisual.hide();kairosVisual.hide();ravenVisual.hide();velcrossVisual.hide();malphasVisual.hide();minorObstacle.visible=false;minorSilhouette.visible=false;hospitalQuestMarkers.hide();inactivityClock.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -1054,7 +1061,7 @@ export function createScene(canvas) {
       lens.position.set(0,center,z);
       lens.lookAt(0,center,-2.55);
       obj.position.set(0,0,-2.55);
-      obj.rotation.y=type==="osman"?.52:type==="velcross"?-.31:type==="kairos"?-.27:.15;
+      obj.rotation.y=type==="osman"?.52:type==="malphas"?-.31:type==="velcross"?-.31:type==="kairos"?-.27:.15;
       // A portrait is a single frame. Settle the pose before taking it.
       if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",
         kairosPortrait:type==="kairos",therapy:type==="psychologist",action:type==="novice"?"skill":type==="engineer"?"taskLink":"",actionProgress:.5},0,.1);

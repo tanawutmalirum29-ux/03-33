@@ -63,7 +63,7 @@ export function mainPowerCount(game){
 export const lightbornMultiplier=(g,game)=>g.perk==="lightborn"?1-.1*Math.min(3,mainPowerCount(game)):1;
 export const stunMultiplier=(g,game)=>(g.type==="doll"?.4:1)*lightbornMultiplier(g,game)*(hasMinor(g,"resilient")?.95:1);
 export function publicGhost(g){
- const {perk,minorPerks,windowSealCooldown,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,velcrossRift,velcrossDash,velcrossNotice,traceAiming,traceToken,traceChannel,traceStations,traceOutcome,skillLock,...visible}=g;
+ const {perk,minorPerks,windowSealCooldown,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,malphasChargeCooldown,malphasChargeSeq,malphasBindSeq,velcrossRift,velcrossDash,velcrossNotice,traceAiming,traceToken,traceChannel,traceStations,traceOutcome,skillLock,...visible}=g;
  // Fear/heart events are host-internal tracking information. Survivors
  // need only their shared meter, never another actor's directional cues.
  const privateCue=q=>q?.kind==="heartbeat"||q?.kind==="fear"||q?.kind==="questWork";

@@ -1,0 +1,1 @@
+export const MALPHAS=Object.freeze({chargeMin:.25,chargeMax:1.5,chargeSpeed:3.4,chargeCooldown:12,chargeMiss:1.8,chargeContact:.22,chargeStrike:.34,bindRange:6,bindRadius:2.5,bindLife:15,bindLimit:2,bindSlow:.8,bindDuration:2,bindCooldown:25});

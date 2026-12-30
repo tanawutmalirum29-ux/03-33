@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {newGame,step} from "../src/game.js";
+import {MALPHAS,malphasMarksFor,startMalphasCharge} from "../src/malphas.js";
+import {malphasBotIntent} from "../src/malphas-bot.js";
+function setup(map="dorm",difficulty="expert",range=2.8){
+ const game=newGame([0,1],{map,dormV2:map==="dorm",ghostSlot:null,ghostType:"malphas",difficulty,spawnRandom:()=>.5});
+ const g=game.ghost,p=game.players[0],at=map==="dorm"?{x:-22.5,z:-15.5,floor:3}:{x:0,z:46,floor:11};
+ Object.assign(g,{...at,difficulty,active:true,wakeRemaining:0,skillLock:0,delay:0,stun:0,yaw:0,pitch:0});
+ Object.assign(p,{...at,z:g.z+range,shield:0,lives:2});
+ Object.assign(game.players[1],{...at,floor:g.floor+1,shield:0});
+ const tick=()=>step(game,{0:{yaw:0,pitch:0,forward:0,right:0},1:{yaw:0,pitch:0,forward:0,right:0}},.025);
+ return {game,g,p,tick};
+}
+for(const map of ["dorm","hospital"]){
+ test(map+" four real AI tiers visibly charge, release after varied hold, use legal cap and actual ordinary contact",()=>{
+  const starts=[],holds=[];
+  for(const rank of ["easy","normal","hard","expert"]){
+   const {g,p,tick}=setup(map,rank);let start=null,release=null,hit=null;
+   for(let i=0;i<100;i++){
+    const before={x:g.x,z:g.z,charge:!!g.malphasCharge};tick();
+    if(before.charge&&g.malphasCharge)assert(Math.hypot(g.x-before.x,g.z-before.z)<=MALPHAS.chargeSpeed*.025+1e-6);
+    if(g.malphasCharge&&start==null){start=i;assert.equal(p.lives,2);}
+    if(g.attack?.charged&&release==null){release=i;assert.equal(p.lives,2);}
+    if(g.attack?.charged&&g.attack.outcome){hit=i;assert.equal(g.attack.outcome,"hit");assert.equal(p.lives,1);assert.equal(g.attackSeq,1);break;}
+   }
+   assert(start!=null&&release!=null&&hit!=null&&release>start&&hit>release,rank);
+   assert((release-start)*.025>=MALPHAS.chargeMin&&((release-start)*.025)<=MALPHAS.chargeMax);
+   starts.push(start);holds.push(release-start);
+  }
+  assert(starts[0]>starts[1]&&starts[1]>starts[2]&&starts[2]>starts[3]);assert(new Set(holds).size>=3);
+ });
+ test(map+" AI lays a physically visible Soul Bind in a real chase, not on an unseen player",()=>{
+  const f=setup(map,"expert",5.0);for(let i=0;i<10&&!malphasMarksFor(f.game,f.g).length;i++)f.tick();
+  assert.equal(malphasMarksFor(f.game,f.g).length,1);assert(f.g.recharge>24.5);
+  const h=setup(map,"expert",5);h.p.hidden=true;assert.equal(malphasBotIntent(h.game,h.g,[["0",h.p]]),null);
+ });
+}
+test("visible loss cancels hold instead of reading unknown location; skill cannot auto-target human",()=>{
+ const {game,g,p}=setup();assert(startMalphasCharge(game,g));p.hidden=true;p.x+=100;
+ assert.deepEqual(malphasBotIntent(game,g,[["0",p]]),{cancel:true});
+ g.slot=0;assert.equal(malphasBotIntent(game,g,[["0",p]]),null);
+});

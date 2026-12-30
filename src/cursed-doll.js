@@ -169,3 +169,5 @@ export function botCursedDoll(game,g,visibleTarget=false){
  if(!candidates.length)return false;
  return cursedDollAction(game,g,{index:candidates[0].index,seq:e.seq+1});
 }
+
+export function reduceCursedDollCooldown(game,g,fraction){const e=privateRounds.get(game)?.owners.get(g);if(!e||e.cooldown<=1e-9)return false;e.cooldown*=1-fraction;return true;}

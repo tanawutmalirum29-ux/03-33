@@ -1,3 +1,4 @@
+import {mergeMalphasActions} from "./malphas-input.js";
 import {sanitizeRiftAction} from "./velcross-input.js";
 import {BotAssist,solveRoute} from "./bot-assist.js";
 import {nextTurn} from "./dorm-path.js";
@@ -41,6 +42,7 @@ export function sanitizeRemoteInput(raw){
     ![raw.yaw,raw.pitch,raw.forward,raw.right].every(Number.isFinite))return null;
  const trace=sanitizeTraceCommands(raw.trace),dollAction=sanitizeDollCommand(raw.dollAction),taskLink=sanitizeTaskLinkCommand(raw.taskLink);
  const riftAction=sanitizeRiftAction(raw.riftAction);
+ const malphasActions=mergeMalphasActions([],Array.isArray(raw.malphasActions)?raw.malphasActions.slice(0,4):[]);
  const w=raw.work,g=w?.gesture;
  const gestureOK=g===undefined||g&&typeof g==="object"&&!Array.isArray(g)&&Object.keys(g).every(k=>k==="kind"||k==="direction")&&
    (["turn","lift"].includes(g.kind)?[1,-1].includes(g.direction):["dock","pump"].includes(g.kind)&&g.direction===undefined);
@@ -49,6 +51,7 @@ export function sanitizeRemoteInput(raw){
  return {
   ...(work?{work}:{}),
   ...(riftAction?{riftAction}:{}),
+  ...(malphasActions.length?{malphasActions}:{}),
   ...(trace.length?{trace}:{}),
   ...(dollAction?{dollAction}:{}),
   ...(taskLink?{taskLink}:{}),...(raw.taskLinkBusy===true?{taskLinkBusy:true}:{}),

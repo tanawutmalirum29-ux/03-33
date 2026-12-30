@@ -1,0 +1,53 @@
+// Role-only AI. Charge/release decisions use real sight and observed
+// displacement, never a survivor's hidden skill timer, input or destination.
+import {hunterLevel} from "./bot-level.js";
+import {ghostCanSee} from "./hearing.js";
+import {attackRules,attackYaw,meleeBarrierBlocked} from "./ghost-combat.js";
+import {motionForecast} from "./bot-pursuit.js";
+import {samePhotoDimension} from "./world-dimension.js";
+import {MALPHAS,malphasChargeReady,malphasBindReady,malphasBindPreview,malphasMarksFor} from "./malphas.js";
+const minds=new WeakMap(),eps=1e-8;
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clock=g=>g.team?.time||0;
+const see=(game,g,p)=>p&&!p.eliminated&&!p.escaped&&!p.downed&&!p.echoDowned&&!p.shield&&!p.hidden&&!p.transit&&samePhotoDimension(g,p)&&g.floor===p.floor&&ghostCanSee(g,p,game)&&!meleeBarrierBlocked(game,g,p);
+const get=g=>{if(!minds.has(g))minds.set(g,{});return minds.get(g);};
+export function malphasBotIntent(game,g,team){
+ if(g.type!=="malphas"||g.slot!==null)return null;
+ const m=get(g),now=clock(game),level=hunterLevel(game,g),r=attackRules(g);
+ const entry=team.filter(([,p])=>see(game,g,p)).sort((a,b)=>gap(g,a[1])-gap(g,b[1]))[0];
+ if(!entry){delete m.observed;return g.malphasCharge?{cancel:true}:null;}
+ const [id,p]=entry,d=gap(g,p),yaw=attackYaw(g,p);
+ if(m.observed?.id!==id||now-m.observed.last>.11)m.observed={id,since:now,last:now};
+ else m.observed.last=now;
+ if(g.malphasCharge){
+   const q=g.malphasCharge;
+   if(m.sequence!==g.malphasChargeSeq){
+     m.sequence=g.malphasChargeSeq;
+     // Deterministic but variable per use; harder bots vary timing rather
+     // than gain reach, speed or knowledge of an opponent's cooldown.
+     m.hold=[.34,.46,.61,.54][level.rank]+((g.malphasChargeSeq*7+level.rank*3)%5)*[.035,.055,.080,.12][level.rank];
+     m.dodgeAt=-Infinity;
+   }
+   // A visible evasive motion is evidence, not the Raven's private
+   // perfect-window state. The normal/hard/expert bot may hesitate once.
+   if(level.rank>0&&(p.animation?.kind==="ravenDodge"||Math.hypot(p.motionX||0,p.motionZ||0)>5.7)&&gap(g,p)<4)m.dodgeAt=now;
+   const recentDodge=now-m.dodgeAt<[0,.12,.20,.26][level.rank];
+   const forecast=motionForecast(game,p,MALPHAS.chargeContact*level.lead);
+   const releaseBearing=attackYaw(g,forecast);
+   const ready=q.elapsed+eps>=Math.max(MALPHAS.chargeMin,m.hold)&&!recentDodge;
+   // Allow the actual attack resolver to decide contact. This only chooses a
+   // plausible visible opening; there is no automatic follow/strike correction.
+   if(ready&&d<=r.reach+.15&&gap(g,forecast)<=r.reach+.35)return {release:true,yaw:releaseBearing};
+   if(q.elapsed>=MALPHAS.chargeMax-.025)return {cancel:true};
+   return {yaw,walk:{yaw:yaw-Math.PI,forward:d>1.15?1:0,right:0,crouch:false}};
+ }
+ if(now-m.observed.since+eps<level.reaction)return null;
+ if(malphasChargeReady(g)&&d<=r.reach+.85)return {start:true,yaw};
+ if(malphasBindReady(g)&&d>=2.4&&d<=5.4&&now+eps>=(m.probeAt??0)){
+   m.probeAt=now+.25;
+   const at=motionForecast(game,p,.45*level.lead),range=Math.min(MALPHAS.bindRange,gap(g,at));
+   const bearing=attackYaw(g,at),pitch=-Math.atan(1.57/Math.max(.55,range));
+   const point=malphasBindPreview(game,g,bearing,pitch);
+   if(point&&!malphasMarksFor(game,g).some(q=>gap(q,point)<MALPHAS.bindRadius))return {bind:true,yaw:bearing,pitch};
+ }
+ return null;
+}

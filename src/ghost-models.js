@@ -1,3 +1,4 @@
+import {buildMalphas,poseMalphas} from "./malphas-model.js";
 import {buildVelcross,poseVelcross} from "./velcross-model.js";
 import {vaultPhase} from "./roman-wall-geometry.js";
 import {poseHunterObstacle} from "./hunter-obstacle.js";
@@ -137,6 +138,7 @@ function bindHopeEyes(root,rig,type){
     blackout:[[-.039,.005,.122,.019,.007],[.039,.008,.122,.019,.007]],
     shadow:[[-.034,.002,.089,.007,.005],[.034,.002,.089,.007,.005]],
     osman:[[-.046,.058,.101,.010,.006],[.046,.058,.095,.010,.006]],
+    malphas:[[-.048,.058,.115,.010,.006],[.048,.058,.115,.010,.006]],
     velcross:[[-.048,.052,.108,.012,.006],[.048,.052,.108,.012,.006]]
   };
   const eyes=new T.Group();eyes.name="hope-extinguished-eyes";eyes.visible=false;
@@ -150,7 +152,7 @@ function bindHopeEyes(root,rig,type){
   rig.head.add(eyes);rig.hopeEyes=eyes;
   root.userData.ownedMaterials=[...(root.userData.ownedMaterials||[]),material];
 }
-const builders={warden,doll,blackout,velcross:(root,mats)=>buildVelcross(root,mats,{joint,painter}),osman:(root,mats)=>buildOsman(root,mats,{joint,painter}),cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter}),shadow:(root,mats)=>buildShadowCrawler(root,mats,{joint,painter})};
+const builders={warden,doll,blackout,malphas:(root,mats)=>buildMalphas(root,mats,{joint,painter}),velcross:(root,mats)=>buildVelcross(root,mats,{joint,painter}),osman:(root,mats)=>buildOsman(root,mats,{joint,painter}),cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter}),shadow:(root,mats)=>buildShadowCrawler(root,mats,{joint,painter})};
 export function makeGhostModel(mats,type="warden"){
   const actual=Object.hasOwn(builders,type)?type:"warden";
   const root=new T.Group();root.name=actual;
@@ -185,6 +187,7 @@ export function poseGhost(group,state={},dt=0,t=0){
   const showHopeEyes=state.hopeExtinguished===true&&state.hopeEyesVisible===true;
   if(showHopeEyes&&!r.hopeEyes)bindHopeEyes(group,r,r.type);
   if(r.hopeEyes)r.hopeEyes.visible=showHopeEyes;
+  if(r.type==="malphas"){poseMalphas(r,state,dt,t);poseTaskLinkDetach(r,state,dt);poseHunterObstacle(r,state);return;}
   if(r.type==="velcross"){poseVelcross(r,state,dt,t);poseTaskLinkDetach(r,state,dt);poseHunterObstacle(r,state);return;}
   if(r.type==="osman"){poseOsman(r,state,dt,t);poseTaskLinkDetach(r,state,dt);poseHunterObstacle(r,state);return;}
   if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}

@@ -15,6 +15,9 @@ export const SURVIVOR_MINOR_PERKS=Object.freeze({
  sharpEar:{name:"หูละเอียด",detail:"เพิ่มระยะได้ยินฝีเท้าผู้ล่า 6% ไม่บอกพิกัด"},
 });
 export const HUNTER_MINOR_PERKS=Object.freeze({
+ perfectDeception:{name:"คำลวงสมบูรณ์",detail:"หากเห็นผู้รอดชีวิตเคลื่อนหรือหลบจริงภายใน 4 ม. ขณะง้าง และตีพลาดจริง ลดเวลาพัก 30% · คูลดาวน์ 20 วิ"},
+ priceOfEscape:{name:"ราคาของการหลบหนี",detail:"เห็นการใช้สกิลเคลื่อนที่จริงภายใน 6 ม. แสดงเงานิ่ง ณ จุดที่เห็นล่าสุด 2.5 วิ ไม่ติดตามตัว · คูลดาวน์ 25 วิ"},
+ devilsPatience:{name:"ความอดทนของปีศาจ",detail:"ไล่ผู้รอดชีวิตคนเดิมที่เห็นจริงต่อเนื่อง 20 วิ โดยตีไม่โดน ลดคูลดาวน์สกิลประจำตัวที่เหลือ 25% ครั้งเดียวต่อการไล่ · คูลดาวน์ 60 วิ"},
  predatorInstinct:{name:"อ่านเกมขาด",detail:"เมื่อคนที่กำลังไล่หลุดจากสายตา แสดงทิศที่เคลื่อนล่าสุด 1.2 วิ · คูลดาวน์ 25 วิ"},
  killingRhythm:{name:"จังหวะสังหาร",detail:"โจมตีโดนจริงภายใน 1 วิหลังจบสกิลเคลื่อนที่ ลดคูลดาวน์สกิลนั้น 25% ครั้งเดียวต่อการใช้"},
  noEscape:{name:"ทางหนีที่คาดไว้",detail:"เมื่อคนที่กำลังไล่ปีนหน้าต่างหรือพับไม้ต่อหน้า แสดงตำแหน่งสิ่งกีดขวาง 3 วิ · คูลดาวน์ 20 วิ"},
@@ -60,6 +63,7 @@ export function recommendedMinorPerks(side,role,context={}){
     context.survivors===4&&context.hunters===1&&["normal","hard"].includes(context.level))return ["alertEar","bloodhound"];
  // Master roles start with their intended skill-ceiling synergies.
  // Keep the pair advisory and transferable; explicit selections remain.
+ if(side==="hunters"&&role==="malphas")return ["perfectDeception","devilsPatience"];
  if(side==="hunters"&&role==="velcross")return ["predatorInstinct","killingRhythm"];
  if(side==="survivors"&&role==="raven")return ["closeCall","beyondInstinct"];
  if(side==="hunters")return role==="doll"?["swiftBreak","windowSeal"]:role==="warden"?["alertEar","hunterVault"]:["alertEar","resilient"];

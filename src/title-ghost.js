@@ -17,6 +17,7 @@ const mark={x:.39,z:-1.22};
 const view=(yaw,lookYaw,lookPitch,cameraY=1.05)=>Object.freeze({...mark,yaw,lookYaw,lookPitch,cameraY});
 const portraits={
   doll:view(1.91,-1.18,.22),
+  malphas:view(2.31,-1.25,.12,1.12),
   velcross:view(2.31,-1.24,.12,1.12),
   osman:view(2.31,-1.44,.18),
   warden:view(2.42,-1.44,.26,1.11),

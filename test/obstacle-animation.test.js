@@ -95,7 +95,7 @@ for(const id of [...Object.keys(jobs),...Object.keys(ghosts)]){
 }
 
 const impacts={warden:[.37,.88],doll:[.26,.46,.86],blackout:[.42,.85],
- cursedDoll:[.21,.39,.57,.88],shadow:[.28,.55,.87],velcross:[.31,.84],osman:[.34,.86]};
+ cursedDoll:[.21,.39,.57,.88],shadow:[.28,.55,.87],malphas:[.32,.81],velcross:[.31,.84],osman:[.34,.86]};
 function impactPoint(r,index){
  const tip=new T.Vector3();
  if(r.keys)return r.keys.localToWorld(tip.set(0,-.157,0));
