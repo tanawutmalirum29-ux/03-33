@@ -56,3 +56,7 @@ Fresh b6–11: fixed 2W3D1L, recommended 2W3D1L (จำนวนชนะเท�
 
 ## Fresh loadout 265 — หก seed ใหม่ b12–17
 ใช้ source258 เดิม เปิร์กแนะนำ Fear + alertEar + resilient, คน composure, Standard Hospital 4v1 Normal/Easy. [ข้อมูล 6 เกมใหม่](raw-nox-loadout-265-fresh.json). ชนะ 2 เสมอ 1 แพ้ 3 (33.3%) รวมทุก 18 เกมที่ใช้เปิร์กแนะนำชนะ 9 เสมอ 5 แพ้ 4 (50.0%), hearts249, downs155, deaths41, escapes31. ชุดใหม่ไม่ใช่คู่ fixed Silent จึงไม่อ้างว่าดีกว่า fixed ใน b12–17. ไม่ยืนยัน 60%; ผล 58.3% เดิมเป็นกลุ่ม 12 เกมแรกเท่านั้น. ทดลองเปลี่ยน resilient เป็น gateEcho 6 คู่ (b0–5) ได้ W5/D1/L0→W3/D2/L1 และหัวใจ 88→85 จึงไม่เปลี่ยนคำแนะนำ.
+
+### เติมชุดควบคุม Silent ของ b12–17 (19:00)
+รันเฉพาะหกเกมที่ขาดบน runtime source258; ตรวจทีมและพิกัดเริ่มต้นตรงกันกับ recommended ทุกคู่. [raw Silent 6 เกม](raw-nox-loadout-265-fresh-silent.json).
+ชุดใหม่ fixed 1W1D4L → recommended 2W1D3L, หัวใจ60→76, ล้ม34→45, ตาย6→9, หนี18→15. รวม 18 คู่ fixed 5W6D7L (27.8%) → recommended 9W5D4L (50%), หัวใจ218→249, ล้ม128→155, ตาย31→41, หนี41→31. ยังไม่ถึง 60% แต่คำแนะนำ Fear + alertEar + resilient ดีกว่า fixed Silent ในชุด 18 คู่รวม. b15 ชนะ→เสมอ, b16 เสมอ→แพ้ จึงไม่อ้างว่าดีกว่าทุก seed.
