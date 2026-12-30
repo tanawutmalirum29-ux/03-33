@@ -712,10 +712,19 @@ export function hospitalRoomSweep(game,g){
  if(!memory){memory={visits:new Map(),lastFloor:null,floorSince:0};hospitalSweeps.set(g,memory);}
  const now=game.team.time,floors=hospitalLevelsFor(game.hospital);
  if(memory.lastFloor!==g.floor){memory.lastFloor=g.floor;memory.floorSince=now;}
- const stations=floors.flatMap(floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)).filter(q=>
-  hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
+ // Scope the hearing-first sweep to the role/tier with positive
+ // matched actual results. Other hunters keep their established routes.
+ const localListening=g.type==="warden"&&rank===2&&!g.partner&&Object.keys(game.players).length===4&&g.perk==="hearing"&&hasMinor(g,"alertEar")&&hasMinor(g,"bloodhound");
+ const stations=floors.flatMap(floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>{
+   const q=r.station,e=r.entry;
+   if(!localListening||!q||!e)return q;
+   const d=range(q,e);if(d<.2)return q;
+   const factor=Math.min(1,4.25/d);
+   const listening={x:q.x+(e.x-q.x)*factor,z:q.z+(e.z-q.z)*factor,floor:q.floor,listenPoint:true};
+   return hospitalClear(listening.x,listening.z,listening.floor,game)&&!hospitalStairAt(listening)?listening:q;
+ })).filter(q=>q&&hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
  // A station is searched only if the hunter actually got close enough.
- for(const q of stations)if(q.floor===g.floor&&range(g,q)<2.4&&sight(g,q,game))memory.visits.set(searchKey(q),now);
+ for(const q of stations)if(q.floor===g.floor&&range(g,q)<(q.listenPoint?1.3:2.4)&&sight(g,q,game))memory.visits.set(searchKey(q),now);
  const ally=hunterAllyPoint(game,g);
  const ranked=stations.filter(q=>q.floor!==g.floor||range(g,q)>2.5).map(q=>{
   const visit=memory.visits.get(searchKey(q));
