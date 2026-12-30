@@ -364,6 +364,48 @@ export function nearestBreak(game,g,yaw=g?.yaw){
  if(!actorFree(g)||g.job||game.result)return null;
  return (game.romanWalls||[]).map(w=>({w,q:approach(game,g,w,yaw)})).filter(({q})=>q).sort((a,b)=>a.q.distance-b.q.distance||a.w.id-b.w.id)[0]?.w??null;
 }
+// Break only a real, settled pallet which crosses the path toward
+// a survivor already seen by the caller. No extra reach or hidden data.
+export function botBreakVisiblePallet(game,g,visible){
+ if(!actorFree(g)||g.job||game.result)return false;
+ const options=[];
+ for(const w of game.romanWalls||[]){
+  if(!w.pallet||w.floor!==g.floor||romanBreakRemaining(game,w)>EPS)continue;
+  const q=wallProjection(w,g.x,g.z);if(!q||q.distance>R.reach)continue;
+  const crossed=visible.some(p=>{
+   if(!p||p.floor!==w.floor||!samePhotoDimension(g,p)||p.eliminated||p.escaped||p.hidden||p.downed||p.vault?.wallId===w.id)return false;
+   const b=wallProjection(w,p.x,p.z);
+   if(!b||q.side*b.side>=0||Math.abs(q.side-b.side)<EPS)return false;
+   const t=q.t+(b.t-q.t)*q.side/(q.side-b.side);
+   return t>=-EPS&&t<=q.length+EPS;
+  });
+  if(crossed)options.push({w,q,yaw:Math.atan2(q.x-g.x,q.z-g.z)});
+ }
+ options.sort((a,b)=>a.q.distance-b.q.distance||a.w.id-b.w.id);
+ for(const {w,yaw} of options){
+  if(nearestBreak(game,g,yaw)?.id!==w.id)continue;
+  const old=g.yaw;g.yaw=yaw;
+  if(beginRomanBreak(game,g,w.id))return {breaking:true};
+  g.yaw=old;
+ }
+ // A pallet corner can make its nearest endpoint not a legal
+ // interaction even while the survivor across it is visible. Walk
+ // to an ordinary legal position along the same face, then use the
+ // same real break interaction on a subsequent tick.
+ for(const {w,q} of options){
+   const sign=Math.sign(q.side),candidates=[];
+   for(const t of [.35,q.length/2,q.length-.35])for(const offset of [.78,.9,1.05]){
+     const at=mapPoint(game,w.ax+q.ux*t+q.nx*sign*offset,w.az+q.uz*t+q.nz*sign*offset,w.floor);
+     if(Math.hypot(g.x-at.x,g.z-at.z)<.08||!clearPath(game,g,at))continue;
+     const b=wallProjection(w,at.x,at.z),bearing=Math.atan2(b.x-at.x,b.z-at.z);
+     if(!approach(game,{...g,...at},w,bearing))continue;
+     candidates.push(at);
+   }
+   candidates.sort((a,b)=>Math.hypot(g.x-a.x,g.z-a.z)-Math.hypot(g.x-b.x,g.z-b.z));
+   if(candidates.length)return {approach:candidates[0]};
+ }
+ return false;
+}
 export function beginRomanBreak(game,g,id){
  const w=nearestBreak(game,g);if(!w||w.id!==id||atTime(game,w)>EPS)return false;
  if(hunters(game).some(h=>h!==g&&samePhotoDimension(g,h)&&h.breakWall?.id===id))return false;

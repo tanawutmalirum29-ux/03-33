@@ -31,7 +31,7 @@ import {palletBoundary} from "./pallet.js";
 import {hunterLens,rememberHunterView} from "./player-camera.js";
 import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
-import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
+import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,botBreakVisiblePallet,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent,shadowBotEnter} from "./shadow-skill.js";
 import {shadowStrike,selectPursuitTarget,swingBearing,botWantsVisibleGolden,counterStep,rememberSwing} from "./bot-pursuit.js";
@@ -974,6 +974,16 @@ function haunt(game, inputs, dt) {
   if(victim){applyHunterImpact(game,g,victim,dt);return;}
   if(heldSwing)return;
   if(!controlled&&g.type==="cursedDoll"&&botCursedDoll(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
+  // Evelyn must not run against a visible dropped pallet indefinitely.
+  // Existing interaction range and destruction duration still govern.
+  if(!controlled&&g.type==="doll"&&hunterLevel(game,g).rank>=2&&game.romanWalls?.length){
+    const decision=botBreakVisiblePallet(game,g,team.filter(([,p])=>ghostCanSee(g,p,game)).map(([,p])=>p));
+    if(decision?.breaking)return;
+    if(decision?.approach){
+      const at=decision.approach,d=distance(g,at),yaw=Math.atan2(g.x-at.x,g.z-at.z),speed=RULES.ghostSpeed*boost(g)*noviceSlow(game,g);
+      g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*speed)),right:0},dt);return;
+    }
+  }
   if(!controlled&&game.romanWalls?.length&&!team.some(([,p])=>ghostCanSee(g,p,game))){
     const wall=nearestBreak(game,g);if(wall&&romanBreakRemaining(game,wall)<=1e-8&&beginRomanBreak(game,g,wall.id))return;
   }
