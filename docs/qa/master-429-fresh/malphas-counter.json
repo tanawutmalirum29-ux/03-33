@@ -1,0 +1,2159 @@
+[
+  {
+    "role": "malphas",
+    "map": "dorm",
+    "tier": "expert",
+    "lower": "hard",
+    "block": 10,
+    "size": "full",
+    "loadout": "common",
+    "seed": 82529,
+    "start": [
+      {
+        "x": -8,
+        "z": 9.8,
+        "floor": 4,
+        "role": "raven",
+        "perk": "mastery",
+        "minor": [
+          "closeCall",
+          "beyondInstinct"
+        ]
+      },
+      {
+        "x": 18,
+        "z": -14,
+        "floor": 3,
+        "role": "medic",
+        "perk": "solidarity",
+        "minor": [
+          "steadyHands",
+          "softStep"
+        ]
+      },
+      {
+        "x": -2,
+        "z": 9.5,
+        "floor": 3,
+        "role": "guard",
+        "perk": "mastery",
+        "minor": [
+          "spareCharge",
+          "softStep"
+        ]
+      },
+      {
+        "x": 9,
+        "z": 4,
+        "floor": 4,
+        "role": "journalist",
+        "perk": "mastery",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": -3,
+        "z": 14,
+        "floor": 1,
+        "role": "runner",
+        "perk": "adrenaline",
+        "minor": [
+          "quickVault",
+          "softStep"
+        ]
+      },
+      {
+        "x": -3,
+        "z": 14,
+        "floor": 4,
+        "role": "engineer",
+        "perk": "quiet",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": 8,
+        "z": -9.8,
+        "floor": 4,
+        "role": "kairos",
+        "perk": "mastery",
+        "minor": [
+          "quickVault",
+          "softStep"
+        ]
+      },
+      {
+        "x": 18,
+        "z": -14,
+        "floor": 2,
+        "role": "blind",
+        "perk": "keen",
+        "minor": [
+          "sharpEar",
+          "softStep"
+        ]
+      },
+      {
+        "x": 9,
+        "z": -4,
+        "floor": 1,
+        "role": "malphas",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      },
+      {
+        "x": -6.8,
+        "z": -8.4,
+        "floor": 2,
+        "role": "osman",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      }
+    ],
+    "winner": "hunter",
+    "escaped": 0,
+    "seconds": 455.575,
+    "work": 14,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "เรเวน",
+        "job": "raven",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 275,
+          "quests": 2.75,
+          "stop": 1,
+          "rescue": 3,
+          "skill": 5,
+          "delaySeconds": 4.25,
+          "escapeChase": 1
+        },
+        "score": 2261
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 716.667,
+          "quests": 7.167,
+          "stop": 1,
+          "delaySeconds": 4.5,
+          "rescue": 1
+        },
+        "score": 3449
+      },
+      {
+        "slot": 2,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "stop": 1,
+          "questPercent": 708.333,
+          "quests": 6.333,
+          "skill": 1,
+          "delaySeconds": 3.75
+        },
+        "score": 3226
+      },
+      {
+        "slot": 3,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 533.333,
+          "quests": 5,
+          "stop": 2,
+          "delaySeconds": 5.5,
+          "skill": 1,
+          "rescue": 1
+        },
+        "score": 2717
+      },
+      {
+        "slot": 4,
+        "name": "ไค",
+        "job": "runner",
+        "bot": true,
+        "perk": "adrenaline",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 900,
+          "stop": 1,
+          "delaySeconds": 6.5,
+          "skill": 3,
+          "quests": 8
+        },
+        "score": 4220
+      },
+      {
+        "slot": 5,
+        "name": "อีธาน",
+        "job": "engineer",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 641.667,
+          "quests": 6.083,
+          "stop": 2,
+          "skill": 2,
+          "delaySeconds": 6.5,
+          "rescue": 1
+        },
+        "score": 3287
+      },
+      {
+        "slot": 6,
+        "name": "ไครอส",
+        "job": "kairos",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 633.333,
+          "quests": 6.333,
+          "stop": 1,
+          "delaySeconds": 6.25
+        },
+        "score": 2929
+      },
+      {
+        "slot": 7,
+        "name": "เรน",
+        "job": "blind",
+        "bot": true,
+        "perk": "keen",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 533.333,
+          "quests": 5.333,
+          "skill": 6,
+          "stop": 1,
+          "delaySeconds": 3.75,
+          "rescue": 1
+        },
+        "score": 3101
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "malphas",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 26,
+        "performance": {
+          "chaseSeconds": 29.25,
+          "heartsHit": 26,
+          "skill": 12,
+          "downs": 16,
+          "deaths": 8
+        },
+        "score": 8419
+      },
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า 2",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 11,
+        "performance": {
+          "heartsHit": 12,
+          "interrupt": 1,
+          "skill": 1,
+          "chaseSeconds": 11.75,
+          "downs": 8
+        },
+        "score": 2554
+      }
+    ],
+    "actions": {
+      "raven": {
+        "casts": 5,
+        "perfect": 5,
+        "miss": 0,
+        "interrupted": 0
+      },
+      "hunter": {
+        "chargeStart": 18,
+        "chargeRelease": 12,
+        "chargeHit": 12,
+        "chargeMiss": 0,
+        "chargeInterrupted": 0,
+        "bind": 11,
+        "bindAffected": 17,
+        "rift": {}
+      }
+    }
+  },
+  {
+    "role": "malphas",
+    "map": "dorm",
+    "tier": "expert",
+    "lower": "hard",
+    "block": 10,
+    "size": "standard",
+    "loadout": "common",
+    "seed": 82409,
+    "start": [
+      {
+        "x": 19,
+        "z": 0,
+        "floor": 2,
+        "role": "raven",
+        "perk": "mastery",
+        "minor": [
+          "closeCall",
+          "beyondInstinct"
+        ]
+      },
+      {
+        "x": 18,
+        "z": 10,
+        "floor": 3,
+        "role": "medic",
+        "perk": "solidarity",
+        "minor": [
+          "steadyHands",
+          "softStep"
+        ]
+      },
+      {
+        "x": 8,
+        "z": 9.8,
+        "floor": 3,
+        "role": "guard",
+        "perk": "mastery",
+        "minor": [
+          "spareCharge",
+          "softStep"
+        ]
+      },
+      {
+        "x": 18,
+        "z": 10,
+        "floor": 2,
+        "role": "journalist",
+        "perk": "mastery",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": -9,
+        "z": -4,
+        "floor": 2,
+        "role": "malphas",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      }
+    ],
+    "winner": "hunter",
+    "escaped": 0,
+    "seconds": 410.4,
+    "work": 13,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "เรเวน",
+        "job": "raven",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 450,
+          "quests": 4.5,
+          "stop": 2,
+          "delaySeconds": 11.25,
+          "skill": 3
+        },
+        "score": 2419
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 625,
+          "quests": 6.25,
+          "rescue": 1,
+          "stop": 1,
+          "delaySeconds": 5.75
+        },
+        "score": 3040
+      },
+      {
+        "slot": 2,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 200,
+          "quests": 2,
+          "stop": 4,
+          "delaySeconds": 12.5,
+          "rescue": 2
+        },
+        "score": 1478
+      },
+      {
+        "slot": 3,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 525,
+          "quests": 5.25,
+          "stop": 1,
+          "delaySeconds": 3.75
+        },
+        "score": 2434
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "malphas",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 19,
+        "performance": {
+          "chaseSeconds": 33.25,
+          "heartsHit": 19,
+          "skill": 9,
+          "downs": 11,
+          "deaths": 4
+        },
+        "score": 5537
+      }
+    ],
+    "actions": {
+      "raven": {
+        "casts": 3,
+        "perfect": 3,
+        "miss": 0,
+        "interrupted": 0
+      },
+      "hunter": {
+        "chargeStart": 11,
+        "chargeRelease": 9,
+        "chargeHit": 9,
+        "chargeMiss": 0,
+        "chargeInterrupted": 0,
+        "bind": 8,
+        "bindAffected": 11,
+        "rift": {}
+      }
+    }
+  },
+  {
+    "role": "velcross",
+    "map": "dorm",
+    "tier": "expert",
+    "lower": "hard",
+    "block": 10,
+    "size": "full",
+    "loadout": "common",
+    "seed": 82529,
+    "start": [
+      {
+        "x": -8,
+        "z": 9.8,
+        "floor": 4,
+        "role": "raven",
+        "perk": "mastery",
+        "minor": [
+          "closeCall",
+          "beyondInstinct"
+        ]
+      },
+      {
+        "x": 18,
+        "z": -14,
+        "floor": 3,
+        "role": "medic",
+        "perk": "solidarity",
+        "minor": [
+          "steadyHands",
+          "softStep"
+        ]
+      },
+      {
+        "x": -2,
+        "z": 9.5,
+        "floor": 3,
+        "role": "guard",
+        "perk": "mastery",
+        "minor": [
+          "spareCharge",
+          "softStep"
+        ]
+      },
+      {
+        "x": 9,
+        "z": 4,
+        "floor": 4,
+        "role": "journalist",
+        "perk": "mastery",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": -3,
+        "z": 14,
+        "floor": 1,
+        "role": "runner",
+        "perk": "adrenaline",
+        "minor": [
+          "quickVault",
+          "softStep"
+        ]
+      },
+      {
+        "x": -3,
+        "z": 14,
+        "floor": 4,
+        "role": "engineer",
+        "perk": "quiet",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": 8,
+        "z": -9.8,
+        "floor": 4,
+        "role": "kairos",
+        "perk": "mastery",
+        "minor": [
+          "quickVault",
+          "softStep"
+        ]
+      },
+      {
+        "x": 18,
+        "z": -14,
+        "floor": 2,
+        "role": "blind",
+        "perk": "keen",
+        "minor": [
+          "sharpEar",
+          "softStep"
+        ]
+      },
+      {
+        "x": 9,
+        "z": -4,
+        "floor": 1,
+        "role": "velcross",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      },
+      {
+        "x": -6.8,
+        "z": -8.4,
+        "floor": 2,
+        "role": "osman",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      }
+    ],
+    "winner": "hunter",
+    "escaped": 3,
+    "seconds": 558.575,
+    "work": 18,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "เรเวน",
+        "job": "raven",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 3,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "rescue": 1,
+          "stop": 2,
+          "delaySeconds": 13,
+          "skill": 6,
+          "escapeChase": 3
+        },
+        "score": 3789
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 733.333,
+          "quests": 7.333,
+          "stop": 1,
+          "delaySeconds": 1.75,
+          "heal": 1,
+          "rescue": 1
+        },
+        "score": 3615
+      },
+      {
+        "slot": 2,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "stop": 2,
+          "questPercent": 300,
+          "quests": 2.667,
+          "delaySeconds": 17.25
+        },
+        "score": 1472
+      },
+      {
+        "slot": 3,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 866.667,
+          "quests": 8.667,
+          "stop": 2,
+          "delaySeconds": 6.5,
+          "rescue": 1,
+          "escaped": 1
+        },
+        "score": 4490,
+        "escapeRoute": "rear"
+      },
+      {
+        "slot": 4,
+        "name": "ไค",
+        "job": "runner",
+        "bot": true,
+        "perk": "adrenaline",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 666.667,
+          "stop": 4,
+          "delaySeconds": 17.75,
+          "skill": 4,
+          "quests": 6.333,
+          "rescue": 3,
+          "escapeChase": 1
+        },
+        "score": 4113
+      },
+      {
+        "slot": 5,
+        "name": "อีธาน",
+        "job": "engineer",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 950,
+          "quests": 8.25,
+          "skill": 4,
+          "stop": 2,
+          "delaySeconds": 11.25,
+          "escaped": 1
+        },
+        "score": 4862,
+        "escapeRoute": "rear"
+      },
+      {
+        "slot": 6,
+        "name": "ไครอส",
+        "job": "kairos",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 708.333,
+          "quests": 7.083,
+          "stop": 2,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3807,
+        "escapeRoute": "rear"
+      },
+      {
+        "slot": 7,
+        "name": "เรน",
+        "job": "blind",
+        "bot": true,
+        "perk": "keen",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 891.667,
+          "quests": 8.667,
+          "skill": 5,
+          "stop": 2,
+          "delaySeconds": 7
+        },
+        "score": 4516
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "velcross",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 23,
+        "performance": {
+          "chaseSeconds": 39,
+          "heartsHit": 23,
+          "skill": 4,
+          "downs": 13,
+          "deaths": 3
+        },
+        "score": 5548
+      },
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า 2",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 9,
+        "performance": {
+          "heartsHit": 10,
+          "interrupt": 1,
+          "skill": 1,
+          "chaseSeconds": 36,
+          "downs": 6,
+          "deaths": 2
+        },
+        "score": 2702
+      }
+    ],
+    "actions": {
+      "raven": {
+        "casts": 6,
+        "perfect": 6,
+        "miss": 0,
+        "interrupted": 0
+      },
+      "hunter": {
+        "chargeStart": 0,
+        "chargeRelease": 0,
+        "chargeHit": 0,
+        "chargeMiss": 0,
+        "chargeInterrupted": 0,
+        "bind": 0,
+        "bindAffected": 0,
+        "rift": {
+          "a": 10,
+          "b": 8,
+          "dash": 7,
+          "hit": 4,
+          "expired": 3,
+          "miss": 3
+        }
+      }
+    }
+  },
+  {
+    "role": "velcross",
+    "map": "dorm",
+    "tier": "expert",
+    "lower": "hard",
+    "block": 10,
+    "size": "standard",
+    "loadout": "common",
+    "seed": 82409,
+    "start": [
+      {
+        "x": 19,
+        "z": 0,
+        "floor": 2,
+        "role": "raven",
+        "perk": "mastery",
+        "minor": [
+          "closeCall",
+          "beyondInstinct"
+        ]
+      },
+      {
+        "x": 18,
+        "z": 10,
+        "floor": 3,
+        "role": "medic",
+        "perk": "solidarity",
+        "minor": [
+          "steadyHands",
+          "softStep"
+        ]
+      },
+      {
+        "x": 8,
+        "z": 9.8,
+        "floor": 3,
+        "role": "guard",
+        "perk": "mastery",
+        "minor": [
+          "spareCharge",
+          "softStep"
+        ]
+      },
+      {
+        "x": 18,
+        "z": 10,
+        "floor": 2,
+        "role": "journalist",
+        "perk": "mastery",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": -9,
+        "z": -4,
+        "floor": 2,
+        "role": "velcross",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      }
+    ],
+    "winner": "hunter",
+    "escaped": 0,
+    "seconds": 444.075,
+    "work": 13,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "เรเวน",
+        "job": "raven",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 216.667,
+          "quests": 2.167,
+          "stop": 2,
+          "delaySeconds": 17.25,
+          "skill": 8,
+          "rescue": 1
+        },
+        "score": 1937
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 608.333,
+          "quests": 6.083,
+          "stop": 2,
+          "delaySeconds": 6.5,
+          "rescue": 2
+        },
+        "score": 3177
+      },
+      {
+        "slot": 2,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 525,
+          "quests": 5.25,
+          "stop": 4,
+          "skill": 1,
+          "delaySeconds": 17
+        },
+        "score": 2734
+      },
+      {
+        "slot": 3,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 550,
+          "quests": 5.5,
+          "stop": 1,
+          "delaySeconds": 3.5,
+          "rescue": 1
+        },
+        "score": 2696
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "velcross",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 19,
+        "performance": {
+          "chaseSeconds": 44.25,
+          "heartsHit": 19,
+          "downs": 11,
+          "deaths": 4,
+          "skill": 2
+        },
+        "score": 4999
+      }
+    ],
+    "actions": {
+      "raven": {
+        "casts": 9,
+        "perfect": 8,
+        "miss": 1,
+        "interrupted": 0
+      },
+      "hunter": {
+        "chargeStart": 0,
+        "chargeRelease": 0,
+        "chargeHit": 0,
+        "chargeMiss": 0,
+        "chargeInterrupted": 0,
+        "bind": 0,
+        "bindAffected": 0,
+        "rift": {
+          "a": 8,
+          "b": 7,
+          "dash": 7,
+          "miss": 4,
+          "interrupted": 1,
+          "expired": 1,
+          "hit": 2
+        }
+      }
+    }
+  },
+  {
+    "role": "malphas",
+    "map": "hospital",
+    "tier": "expert",
+    "lower": "hard",
+    "block": 10,
+    "size": "full",
+    "loadout": "common",
+    "seed": 82531,
+    "start": [
+      {
+        "x": 42.1,
+        "z": 5.4,
+        "floor": 11,
+        "role": "raven",
+        "perk": "mastery",
+        "minor": [
+          "closeCall",
+          "beyondInstinct"
+        ]
+      },
+      {
+        "x": 30,
+        "z": -34,
+        "floor": 12,
+        "role": "medic",
+        "perk": "solidarity",
+        "minor": [
+          "steadyHands",
+          "softStep"
+        ]
+      },
+      {
+        "x": -29.3,
+        "z": 5.4,
+        "floor": 12,
+        "role": "guard",
+        "perk": "mastery",
+        "minor": [
+          "spareCharge",
+          "softStep"
+        ]
+      },
+      {
+        "x": -20,
+        "z": 15,
+        "floor": 13,
+        "role": "journalist",
+        "perk": "mastery",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": 29.3,
+        "z": -5.4,
+        "floor": 12,
+        "role": "runner",
+        "perk": "adrenaline",
+        "minor": [
+          "quickVault",
+          "softStep"
+        ]
+      },
+      {
+        "x": 16.5,
+        "z": -5.4,
+        "floor": 12,
+        "role": "engineer",
+        "perk": "quiet",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": -36,
+        "z": -33.5,
+        "floor": 10,
+        "role": "kairos",
+        "perk": "mastery",
+        "minor": [
+          "quickVault",
+          "softStep"
+        ]
+      },
+      {
+        "x": 0,
+        "z": 0,
+        "floor": 11,
+        "role": "blind",
+        "perk": "keen",
+        "minor": [
+          "sharpEar",
+          "softStep"
+        ]
+      },
+      {
+        "x": 5.4,
+        "z": -15,
+        "floor": 12,
+        "role": "malphas",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      },
+      {
+        "x": -30,
+        "z": -2.95,
+        "floor": 10,
+        "role": "osman",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      }
+    ],
+    "winner": "hunter",
+    "escaped": 3,
+    "seconds": 881.85,
+    "work": 22,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "เรเวน",
+        "job": "raven",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 1287.5,
+          "quests": 12.875,
+          "stop": 4,
+          "skill": 4,
+          "delaySeconds": 13,
+          "escapeChase": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 6993,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 300,
+          "quests": 3,
+          "stop": 2,
+          "delaySeconds": 8
+        },
+        "score": 1494
+      },
+      {
+        "slot": 2,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 962.5,
+          "quests": 9.625,
+          "stop": 6,
+          "delaySeconds": 10.25
+        },
+        "score": 4723
+      },
+      {
+        "slot": 3,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 700,
+          "quests": 7,
+          "stop": 5,
+          "delaySeconds": 14
+        },
+        "score": 3492
+      },
+      {
+        "slot": 4,
+        "name": "ไค",
+        "job": "runner",
+        "bot": true,
+        "perk": "adrenaline",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 857.143,
+          "quests": 8,
+          "stop": 3,
+          "delaySeconds": 11.25,
+          "skill": 1,
+          "rescue": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 4715,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 5,
+        "name": "อีธาน",
+        "job": "engineer",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "stop": 3,
+          "questPercent": 675,
+          "quests": 6.75,
+          "skill": 3,
+          "delaySeconds": 12.5
+        },
+        "score": 3496
+      },
+      {
+        "slot": 6,
+        "name": "ไครอส",
+        "job": "kairos",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 1175,
+          "quests": 11.75,
+          "stop": 3,
+          "delaySeconds": 16,
+          "exitOpen": 1
+        },
+        "score": 5716
+      },
+      {
+        "slot": 7,
+        "name": "เรน",
+        "job": "blind",
+        "bot": true,
+        "perk": "keen",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 1300,
+          "quests": 13,
+          "skill": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 6430,
+        "escapeRoute": 1
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "malphas",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 15,
+        "performance": {
+          "chaseSeconds": 49.5,
+          "heartsHit": 15,
+          "skill": 2,
+          "downs": 9,
+          "deaths": 3
+        },
+        "score": 4009
+      },
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า 2",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 11,
+        "performance": {
+          "heartsHit": 11,
+          "downs": 8,
+          "chaseSeconds": 35.5,
+          "deaths": 2
+        },
+        "score": 2971
+      }
+    ],
+    "actions": {
+      "raven": {
+        "casts": 4,
+        "perfect": 4,
+        "miss": 0,
+        "interrupted": 0
+      },
+      "hunter": {
+        "chargeStart": 8,
+        "chargeRelease": 3,
+        "chargeHit": 2,
+        "chargeMiss": 1,
+        "chargeInterrupted": 0,
+        "bind": 10,
+        "bindAffected": 11,
+        "rift": {}
+      }
+    }
+  },
+  {
+    "role": "malphas",
+    "map": "hospital",
+    "tier": "expert",
+    "lower": "hard",
+    "block": 10,
+    "size": "standard",
+    "loadout": "common",
+    "seed": 82411,
+    "start": [
+      {
+        "x": 37.25,
+        "z": 15,
+        "floor": 11,
+        "role": "raven",
+        "perk": "mastery",
+        "minor": [
+          "closeCall",
+          "beyondInstinct"
+        ]
+      },
+      {
+        "x": -22.9,
+        "z": -5.4,
+        "floor": 11,
+        "role": "medic",
+        "perk": "solidarity",
+        "minor": [
+          "steadyHands",
+          "softStep"
+        ]
+      },
+      {
+        "x": 7.25,
+        "z": 15,
+        "floor": 11,
+        "role": "guard",
+        "perk": "mastery",
+        "minor": [
+          "spareCharge",
+          "softStep"
+        ]
+      },
+      {
+        "x": -42.1,
+        "z": -5.4,
+        "floor": 11,
+        "role": "journalist",
+        "perk": "mastery",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": -20,
+        "z": -34,
+        "floor": 11,
+        "role": "malphas",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      }
+    ],
+    "winner": "draw",
+    "escaped": 2,
+    "seconds": 551.45,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "เรเวน",
+        "job": "raven",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "stop": 5,
+          "delaySeconds": 33.75,
+          "skill": 6,
+          "escapeChase": 5
+        },
+        "score": 4081
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 2,
+        "performance": {
+          "stop": 7,
+          "delaySeconds": 22.75,
+          "questPercent": 700,
+          "quests": 7,
+          "escaped": 1
+        },
+        "score": 3938,
+        "escapeRoute": 0
+      },
+      {
+        "slot": 2,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "rescue": 1,
+          "stop": 2,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3470,
+        "escapeRoute": 0
+      },
+      {
+        "slot": 3,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "stop": 4,
+          "delaySeconds": 9.75,
+          "questPercent": 300,
+          "quests": 3,
+          "escapeChase": 1
+        },
+        "score": 1719
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "malphas",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 13,
+        "performance": {
+          "chaseSeconds": 66.25,
+          "heartsHit": 13,
+          "downs": 8,
+          "skill": 1,
+          "deaths": 2
+        },
+        "score": 3313
+      }
+    ],
+    "actions": {
+      "raven": {
+        "casts": 7,
+        "perfect": 6,
+        "miss": 1,
+        "interrupted": 0
+      },
+      "hunter": {
+        "chargeStart": 7,
+        "chargeRelease": 2,
+        "chargeHit": 1,
+        "chargeMiss": 1,
+        "chargeInterrupted": 0,
+        "bind": 12,
+        "bindAffected": 13,
+        "rift": {}
+      }
+    }
+  },
+  {
+    "role": "velcross",
+    "map": "hospital",
+    "tier": "expert",
+    "lower": "hard",
+    "block": 10,
+    "size": "full",
+    "loadout": "common",
+    "seed": 82531,
+    "start": [
+      {
+        "x": 42.1,
+        "z": 5.4,
+        "floor": 11,
+        "role": "raven",
+        "perk": "mastery",
+        "minor": [
+          "closeCall",
+          "beyondInstinct"
+        ]
+      },
+      {
+        "x": 30,
+        "z": -34,
+        "floor": 12,
+        "role": "medic",
+        "perk": "solidarity",
+        "minor": [
+          "steadyHands",
+          "softStep"
+        ]
+      },
+      {
+        "x": -29.3,
+        "z": 5.4,
+        "floor": 12,
+        "role": "guard",
+        "perk": "mastery",
+        "minor": [
+          "spareCharge",
+          "softStep"
+        ]
+      },
+      {
+        "x": -20,
+        "z": 15,
+        "floor": 13,
+        "role": "journalist",
+        "perk": "mastery",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": 29.3,
+        "z": -5.4,
+        "floor": 12,
+        "role": "runner",
+        "perk": "adrenaline",
+        "minor": [
+          "quickVault",
+          "softStep"
+        ]
+      },
+      {
+        "x": 16.5,
+        "z": -5.4,
+        "floor": 12,
+        "role": "engineer",
+        "perk": "quiet",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": -36,
+        "z": -33.5,
+        "floor": 10,
+        "role": "kairos",
+        "perk": "mastery",
+        "minor": [
+          "quickVault",
+          "softStep"
+        ]
+      },
+      {
+        "x": 0,
+        "z": 0,
+        "floor": 11,
+        "role": "blind",
+        "perk": "keen",
+        "minor": [
+          "sharpEar",
+          "softStep"
+        ]
+      },
+      {
+        "x": 5.4,
+        "z": -15,
+        "floor": 12,
+        "role": "velcross",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      },
+      {
+        "x": -30,
+        "z": -2.95,
+        "floor": 10,
+        "role": "osman",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      }
+    ],
+    "winner": "survivors",
+    "escaped": 7,
+    "seconds": 756.75,
+    "work": 22,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "เรเวน",
+        "job": "raven",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 1012.5,
+          "quests": 9.75,
+          "stop": 5,
+          "skill": 1,
+          "delaySeconds": 3,
+          "exitOpen": 1,
+          "rescue": 1,
+          "escaped": 1
+        },
+        "score": 5540,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 2,
+        "performance": {
+          "questPercent": 1050,
+          "quests": 10,
+          "stop": 2,
+          "delaySeconds": 2,
+          "rescue": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 5426,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 2,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 950,
+          "quests": 9.5,
+          "stop": 3,
+          "delaySeconds": 5,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 4970,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 3,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 944.643,
+          "quests": 9.446,
+          "stop": 3,
+          "delaySeconds": 4.5,
+          "escaped": 1
+        },
+        "score": 4745,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 4,
+        "name": "ไค",
+        "job": "runner",
+        "bot": true,
+        "perk": "adrenaline",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 885.714,
+          "quests": 8.857,
+          "escaped": 1
+        },
+        "score": 4286,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 5,
+        "name": "อีธาน",
+        "job": "engineer",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "stop": 3,
+          "questPercent": 487.5,
+          "quests": 4.875,
+          "skill": 3,
+          "delaySeconds": 3,
+          "rescue": 1
+        },
+        "score": 2773
+      },
+      {
+        "slot": 6,
+        "name": "ไครอส",
+        "job": "kairos",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 942.857,
+          "quests": 9.429,
+          "stop": 5,
+          "delaySeconds": 13.75,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 5084,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 7,
+        "name": "เรน",
+        "job": "blind",
+        "bot": true,
+        "perk": "keen",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 1014.286,
+          "quests": 10.143,
+          "skill": 3,
+          "stop": 5,
+          "delaySeconds": 7.75,
+          "escaped": 1
+        },
+        "score": 5427,
+        "escapeRoute": 1
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "velcross",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 19,
+        "performance": {
+          "heartsHit": 19,
+          "skill": 5,
+          "chaseSeconds": 31.75,
+          "downs": 11,
+          "deaths": 1
+        },
+        "score": 4314
+      },
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า 2",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 1,
+        "performance": {
+          "chaseSeconds": 7.5,
+          "heartsHit": 1,
+          "downs": 1
+        },
+        "score": 265
+      }
+    ],
+    "actions": {
+      "raven": {
+        "casts": 1,
+        "perfect": 1,
+        "miss": 0,
+        "interrupted": 0
+      },
+      "hunter": {
+        "chargeStart": 0,
+        "chargeRelease": 0,
+        "chargeHit": 0,
+        "chargeMiss": 0,
+        "chargeInterrupted": 0,
+        "bind": 0,
+        "bindAffected": 0,
+        "rift": {
+          "a": 11,
+          "b": 11,
+          "dash": 11,
+          "hit": 5,
+          "interrupted": 5,
+          "miss": 1
+        }
+      }
+    }
+  },
+  {
+    "role": "velcross",
+    "map": "hospital",
+    "tier": "expert",
+    "lower": "hard",
+    "block": 10,
+    "size": "standard",
+    "loadout": "common",
+    "seed": 82411,
+    "start": [
+      {
+        "x": 37.25,
+        "z": 15,
+        "floor": 11,
+        "role": "raven",
+        "perk": "mastery",
+        "minor": [
+          "closeCall",
+          "beyondInstinct"
+        ]
+      },
+      {
+        "x": -22.9,
+        "z": -5.4,
+        "floor": 11,
+        "role": "medic",
+        "perk": "solidarity",
+        "minor": [
+          "steadyHands",
+          "softStep"
+        ]
+      },
+      {
+        "x": 7.25,
+        "z": 15,
+        "floor": 11,
+        "role": "guard",
+        "perk": "mastery",
+        "minor": [
+          "spareCharge",
+          "softStep"
+        ]
+      },
+      {
+        "x": -42.1,
+        "z": -5.4,
+        "floor": 11,
+        "role": "journalist",
+        "perk": "mastery",
+        "minor": [
+          "softStep",
+          "steadyHands"
+        ]
+      },
+      {
+        "x": -20,
+        "z": -34,
+        "floor": 11,
+        "role": "velcross",
+        "perk": "hearing",
+        "minor": [
+          "alertEar",
+          "resilient"
+        ]
+      }
+    ],
+    "winner": "draw",
+    "escaped": 2,
+    "seconds": 560.025,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "เรเวน",
+        "job": "raven",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "stop": 4,
+          "escaped": 1
+        },
+        "score": 3240,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 4,
+        "performance": {
+          "stop": 5,
+          "delaySeconds": 10.75,
+          "questPercent": 433.333,
+          "quests": 4.333
+        },
+        "score": 2282
+      },
+      {
+        "slot": 2,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 666.667,
+          "quests": 6.667,
+          "rescue": 2,
+          "stop": 2,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3920,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 3,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "stop": 3,
+          "delaySeconds": 5.5,
+          "rescue": 1,
+          "questPercent": 500,
+          "quests": 5,
+          "skill": 1
+        },
+        "score": 2677
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "velcross",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 13,
+        "performance": {
+          "chaseSeconds": 16.25,
+          "heartsHit": 13,
+          "downs": 6,
+          "skill": 4,
+          "deaths": 2
+        },
+        "score": 3153
+      }
+    ],
+    "actions": {
+      "raven": {
+        "casts": 0,
+        "perfect": 0,
+        "miss": 0,
+        "interrupted": 0
+      },
+      "hunter": {
+        "chargeStart": 0,
+        "chargeRelease": 0,
+        "chargeHit": 0,
+        "chargeMiss": 0,
+        "chargeInterrupted": 0,
+        "bind": 0,
+        "bindAffected": 0,
+        "rift": {
+          "a": 7,
+          "b": 7,
+          "dash": 7,
+          "hit": 4,
+          "interrupted": 3
+        }
+      }
+    }
+  }
+]
