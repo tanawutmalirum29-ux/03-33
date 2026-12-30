@@ -2,6 +2,7 @@
 // Standard 4v1 benchmark. Use a fresh output folder per exact source tree.
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
+import {writeFileSync} from "node:fs";
 import {createBotArena} from "../src/bot-arena.js";
 import {jobs,ghosts} from "../src/abilities.js";
 import {completedWork} from "../src/dorm-quests.js";
@@ -25,5 +26,6 @@ try{
   advanceRound(game,{},1);
   if(seconds%120===0)console.error(map,i,expert,seconds+1,game.dorm?completedWork(game):hospitalCaseProgress(game.hospital).done,Math.round(performance.now()/1000));
  }
+ if(process.env.SNAPSHOT_PATH)writeFileSync(process.env.SNAPSHOT_PATH,JSON.stringify(game));
  console.log(JSON.stringify({map,seed,i,expert,simSeconds:game.team.time,work:hospitalCaseProgress(game.hospital).done,wall:performance.now()-started,cpu:process.cpuUsage(cpuStart),hash:createHash("sha256").update(JSON.stringify(game)).digest("hex"),actorState:actors.map(p=>[p.x,p.z,p.floor,p.lives,p.hearts,p.catches,p.score])}));
 }finally{Math.random=original}

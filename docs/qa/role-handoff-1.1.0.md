@@ -132,3 +132,5 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 08:33 ICT: source108 แนะนำ Revenge ลิลิธ Expert Standard Hospital 4v1 เท่านั้น ผ่าน initial+holdout 4 คู่ ชนะ0→1 (หนี12→9, ตี40→51) และ actual auto replay2/2 ตรงทุกฟิลด์สำคัญ. [รายงาน](role-candidates-1.1.0/iteration-108-lilith-auto-replay.th.md). ไม่เปลี่ยน Vesper/Osman ที่ผลทดลองถดถอย.
 
 08:50 ICT: source105 Full 8v2 ครบ18/18 (คน 5/6=83.3%, ผี6/6=100%) [รายงาน](role-candidates-1.1.0/iteration-105-full8v2-complete.th.md), source108 auto Expert 36/36 คน7/12=58.3%, ผี3/12=25% [รายงาน](role-candidates-1.1.0/iteration-108-auto-loadout.th.md). นารา Quiet 5 คู่ชนะ2→4, ชุด auto กำลังยืนยัน. ตัดผนังนอก ray ใน candidate110 มีผลเกมเต็ม Standard หนึ่งเกมและ Full หนึ่งเกม JSON ตรงทุกฟิลด์, ตัวละคร ณ 180วิ ตรงกันและ CPU ลดจาก67.32→46.66s; hash สถานะดิบต่าง ต้องวินิจฉัยก่อนรับ ไม่อ้างว่าเทียบตรงทั้งหมด.
+
+08:52 ICT: รับ source110 เร่งตรวจผนังโรงพยาบาล; 16,000 rays เทียบเดิมตรง, 180 วิสถานะทุกฟิลด์ตรงหลัง normalize เฉพาะ salt/nonce สุ่มของ session, CPU ลด 14–31% สองครั้ง และเกมเต็ม Standard + Full 2 เกม JSON ตรงทุกฟิลด์. [หลักฐาน](role-candidates-1.1.0/iteration-110-hospital-profile.th.md). ไม่อ้าง FPS จริง, ไม่เปลี่ยนกติกา.
