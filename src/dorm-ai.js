@@ -689,6 +689,36 @@ export function dormHunt(game,team,dt,speed,goal=null){
     // Intercept lateral movement. Keep only the last actual sighting as
     // memory and never chase a prediction through a wall or a floor.
     const rank=hunterLevel(game,g).rank,now=game.team.time;
+    // A legal visible target can still leave the body stuck at a grid/
+    // obstacle edge. Use own net displacement, not instantaneous speed
+    // that may oscillate, then commit to a nearby legal side-step. Scope
+    // this trial to Velcross; no opponent position beyond visible p.
+    if(g.type==="velcross"&&rank>=1&&gap(g,p)>2.6&&!stairAt(g)){
+      const memory=mind.riftWalk;
+      if(!memory||memory.slot!==String(slot)||memory.floor!==g.floor){
+        mind.riftWalk={slot:String(slot),floor:g.floor,x:g.x,z:g.z,at:now};
+      }else{
+        const detour=memory.detour;
+        if(detour&&now<memory.until&&gap(g,detour)>.15){
+          const walk=directDormHuntInput(game,g,detour,dt,speed);
+          if(walk)return walk;
+        }
+        if(gap(memory,g)>.35){Object.assign(memory,{x:g.x,z:g.z,at:now});delete memory.detour;}
+        else if(now-memory.at>1.1){
+          const choices=[];
+          const bearing=Math.atan2(p.z-g.z,p.x-g.x);
+          for(const r of [.85,1.4])for(let i=0;i<12;i++){
+            const a=bearing+i*Math.PI/6,q={...point(g),x:g.x+r*Math.cos(a),z:g.z+r*Math.sin(a)};
+            if(!directDormHuntInput(game,g,q,dt,speed))continue;
+            const route=measuredRoute(game,q,p);
+            if(Number.isFinite(route.length))choices.push({q,cost:route.length+.35*r});
+          }
+          choices.sort((a,b)=>a.cost-b.cost);
+          memory.at=now;memory.x=g.x;memory.z=g.z;
+          if(choices.length){memory.detour=choices[0].q;memory.until=now+1.2;return directDormHuntInput(game,g,memory.detour,dt,speed);}
+        }
+      }
+    }else delete mind.riftWalk;
     if(rank>=2&&gap(g,p)>2.6&&!stairAt(g)&&observeDormOscillation(mind,g,now,String(slot))){
       mind.stableChase={slot:String(slot),goal:point(p),until:now+1.8};
     }
