@@ -2,9 +2,9 @@
 
 ทำงานต่อใน [PR #174](https://github.com/tanawutmalirum29-ux/03-33/pull/174) สาขา `codex/role-benchmarks` เปิด PR ไว้ให้เจ้าของตรวจตามคำสั่งล่าสุด ห้ามรวมเข้า `main` หรือเผยแพร่เกมจนกว่าเจ้าของจะสั่ง อ่าน [ผลที่บันทึกไว้](role-benchmarks-1.1.0.md) ก่อน ห้ามนับเกมที่รันไม่จบเป็นแพ้หรือชนะ
 
-## สถานะล่าสุด — 30 ธันวาคม 2569, รอบ 147 (12:04 น.)
+## สถานะล่าสุด — 30 ธันวาคม 2569, รอบ 147 (12:10 น.)
 
-**ห้ามรวม main / deploy จนกว่าเจ้าของจะสั่ง**. เป้าหมายคงเดิม แยก win/draw/loss, ไม่ลดเกณฑ์. Expert auto Standard ยืนยัน source137 ครบ36/36 แล้ว; ผลชุดอื่นตารางยังเป็น source121 จนกว่าจะมีการรัน revision ล่าสุดแยกครบ:
+**ห้ามรวม main / deploy จนกว่าเจ้าของจะสั่ง**. เป้าหมายคงเดิม แยก win/draw/loss, ไม่ลดเกณฑ์. Expert auto Standard ยืนยัน source137 ครบ36/36 แล้ว; lower Standard auto ยืนยัน source144 ครบ72/72; fixed/varied/Full ยังเป็น source121 จนกว่าจะมีการรัน revision ล่าสุดแยกครบ:
 
 | ชุดจริง | คนระดับสูงกว่าชนะ | ผีระดับสูงกว่าชนะ |
 |---|---:|---:|
@@ -15,15 +15,15 @@
 | Expert vs Hard, Full 8v2 | 5/6 (83.3%) | 6/6 (100%) |
 | Expert vs Hard, varied 1v1/2v1/5v1/6v2 | 3/8 (37.5%) | 7/8 (87.5%) |
 
-- [source121 auto](role-candidates-1.1.0/iteration-121-auto-loadout.th.md), [fixed + 1,728 ปะทะ + 288 skill](role-candidates-1.1.0/iteration-121-full-report.th.md), [72 เกมระดับล่าง](role-candidates-1.1.0/iteration-121-lower-auto-loadout.th.md), [Full](role-candidates-1.1.0/iteration-121-full8v2-complete.th.md), [varied](role-candidates-1.1.0/iteration-121-expert-varied-team.th.md).
+- [source121 auto](role-candidates-1.1.0/iteration-121-auto-loadout.th.md), [fixed + 1,728 ปะทะ + 288 skill](role-candidates-1.1.0/iteration-121-full-report.th.md), [72 เกมระดับล่าง source144](role-candidates-1.1.0/iteration-144-lower-auto-full.th.md), [Full](role-candidates-1.1.0/iteration-121-full8v2-complete.th.md), [varied](role-candidates-1.1.0/iteration-121-expert-varied-team.th.md).
 - 16/18 อาชีพ Expert ผ่าน skill >80% จาก staged เดิม (นารา/เวสเปอร์ 6/8 ยังไม่ผ่าน); ห้ามนับการตีธรรมดาแทนสกิลในตัวเลขนี้.
 - [source126](role-candidates-1.1.0/iteration-126-lilith-hospital-scope.th.md) รับเฉพาะ Hospital Standard Expert survivor counter ของลิลิธจากสัญญาณสลับร่างที่มองเห็นจริง; 4 นัด Hospital ชนะ 2 เท่าเดิม เสมอเพิ่ม1 แพ้ลด1.
 - [source129](role-candidates-1.1.0/iteration-129-hospital-exit-coordination.th.md) ประสานเปิดทางหนี Large 6v2 และถอยจากประตูเมื่อเห็นผู้ล่า Compact solo. ไม่เปลี่ยนกฎหรือค่าสเตตัส.
 - [source132](role-candidates-1.1.0/iteration-132-dorm-runner-pinned-beam.th.md) ไค Expert solo หอพักเพิ่มงาน39→42, คะแนน +9.83%, skill2→6 ใน 5 นัด; ชนะ2/5 เท่าเดิม. Final replay 6/6 exact, unit1765/1766 legacy fail เดิม, skip0, build ผ่าน. Candidate133 ออสมันกำลังทดสอบ.
 - [source137](role-candidates-1.1.0/iteration-137-osman-hearing-scope.th.md) Expert Osman Hospital Standard 4v1 เฉพาะ Hearing/alertEar/resilient; 6 auto คู่เสมอ1→3, ตี39→54, หนี20→17, ชนะ0 เท่าเดิม. Fixed Silent2/2 exact หลังจำกัด scope; final unit1768/1769 classic legacy fail เดิม skip0, build CRCผ่าน.
-- [source144](role-candidates-1.1.0/iteration-142-144-vesper-exit-visible.th.md) Normal Vesper Hospital Standard เฉพาะท้ายเกม เดินตามสิ่งที่ human projection เห็นจริง ไม่เพิ่มระยะโจมตี; 6 คู่ เสมอ1→2 ตี47→52 คะแนน+11.63%, ชนะ0 เท่าเดิม. Combined3/3, focused65/65, buildผ่าน, final unit1771/1772 legacy fail เดิม skip0. Source137 auto Expert ครบ36/36 ดูรายงานรายอาชีพด้านล่าง. Lower source144 กำลังรัน.
+- [source144](role-candidates-1.1.0/iteration-142-144-vesper-exit-visible.th.md) Normal Vesper Hospital Standard เฉพาะท้ายเกม เดินตามสิ่งที่ human projection เห็นจริง ไม่เพิ่มระยะโจมตี; 6 คู่ เสมอ1→2 ตี47→52 คะแนน+11.63%, ชนะ0 เท่าเดิม. Combined3/3, focused65/65, buildผ่าน, final unit1771/1772 legacy fail เดิม skip0. Source137 auto Expert ครบ36/36 ดูรายงานรายอาชีพด้านล่าง. Lower source144 ครบ72/72.
 - [source147 Warden Hard Hospital](role-candidates-1.1.0/iteration-146-147-blood-minor.th.md): auto minor ฟังละเอียด + รอยโลหิต เฉพาะ Standard4v1; 4 คู่ชนะ0→1 เสมอ0→1 หนี14→10 ตี35→44, actual auto4/4 exact, focused18/18 buildผ่าน unit1772/1773 legacy fail เดิม. Cross-tier Expert คนเจอ Hard Warden ชนะ→แพ้ หนี4→0; Hard/Hard แพ้ผู้ล่า→เสมอ. ต้องแก้ Expert คนต่อ ไม่ลด Hard. Vesper/Osman ไม่รับจากผลถดถอยบางคู่. [ทดลองอีธาน148](role-candidates-1.1.0/iteration-148-engineer-target-trial.th.md) ไม่รับ skill0 เท่าเดิม. [ประสานงาน149](role-candidates-1.1.0/iteration-149-engineer-team-trial.th.md) ไม่รับ เพราะเกมตรงเดิม.
-- [Source137 Expert auto 36/36 รายอาชีพ](role-candidates-1.1.0/iteration-137-auto-full.th.md): คน 8/12 ผี5/12 เท่าเดิม (34/36 exact). Lower source144 กำลังรัน 72 เกม.
+- [Source137 Expert auto 36/36 รายอาชีพ](role-candidates-1.1.0/iteration-137-auto-full.th.md): คน 8/12 ผี5/12 เท่าเดิม (34/36 exact). [Lower source144 ครบ72/72](role-candidates-1.1.0/iteration-144-lower-auto-full.th.md) คน Normal 11/12, Hard 9/12; ผีทั้งสอง 4/12. 70/72 JSON ตรง source121; source147 เปลี่ยน Warden Hard เฉพาะ Hospital Standard เท่านั้น ผล cross-tier แยกรายงาน.
 - Unit source121 1759/1760 ไม่ข้าม; legacy classic `test/game.test.js:32` ยังไม่ผ่านจากเสียชีวิตจริง. ต้องแยกจากผล QA ใหม่ ไม่อ้างว่า unit ทั้งหมดผ่าน. Build ผ่าน. ผลทั้งหมด host simulation ไม่ใช่ iPad/เครือข่ายจริง.
 
 งานต่อ: ใช้ผลจาก source ที่ตรง tree เท่านั้น; resume ไฟล์ที่ขาด; ตรวจรอบรวมใหม่หลังเลือกนโยบายผู้ล่า/ผู้รอดชีวิตจาก holdout หลาย seed. ฝั่งผีโรงพยาบาล Hard และ Expert ยังเป็นปัญหาหลัก. อย่าบังคับนาราถ่ายหรือเวสเปอร์ใช้สกิลเพื่อทำตัวเลข ถ้าการเล่นจริงจะแย่ลง. แยก fixed และ auto จากกัน และแยก 4v1/Full/varied. ห้ามรวม main เอง.
