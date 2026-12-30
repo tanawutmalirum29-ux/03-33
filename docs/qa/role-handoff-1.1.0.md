@@ -94,6 +94,7 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 | source68 Hard vs Normal Standard fixed | 12/12 (100%) | 4/12 (33.3%) |
 | source81 Normal vs Easy Standard auto major + minor แนะนำ | 11/12 (91.7%) | 4/12 (33.3%) |
 | source81 Hard vs Normal Standard auto major + minor แนะนำ | 9/12 (75%) | 4/12 (33.3%) |
+| source86 Expert vs Hard Standard auto major + minor แนะนำ | 7/12 (58.3%) | 2/12 (16.7%) |
 | source77 Expert vs Hard Compact/Large หลายทีม | 3/8 (37.5%) | 7/8 (87.5%) |
 | source65 Expert vs Hard Full 8v2 | 5/6 (83.3%) | 6/6 (100%) |
 
@@ -106,6 +107,7 @@ PR #174 / v1.1.0 ยังไม่รวม main ตามคำสั่งเ
 - [source77 Compact/Large 24 เกม](role-candidates-1.1.0/iteration-77-varied-team.th.md) · [ประสานทางหนีทีมคู่](role-candidates-1.1.0/iteration-77-compact-pair.th.md)
 - [source65 Full 8v2 18 เกม](role-candidates-1.1.0/iteration-65-full8v2-complete.th.md)
 - [source81 ลิลิธ Normal](role-candidates-1.1.0/iteration-81-lilith-holdout.th.md) · [source86 ออสมัน Hard](role-candidates-1.1.0/iteration-86-osman-hard-photo.th.md) · [ยืนยัน auto loadout](role-candidates-1.1.0/iteration-86-auto-osman-replay.th.md)
+- [source86 Expert vs Hard auto+minor 36 เกม แยกอาชีพและเปิร์กจริง](role-candidates-1.1.0/iteration-86-auto-loadout.th.md)
 - [source86 full unit](role-candidates-1.1.0/iteration-86-combined-unit.th.md)
 - [การทดลองที่ปฏิเสธ: หนีหลังชุบ 6v2](role-candidates-1.1.0/iteration-88-rescue-relocation.th.md) · [Quiet ของลูเซียนเมื่อมี minor แนะนำ](role-candidates-1.1.0/iteration-89-magician-minor-holdout.th.md)
 

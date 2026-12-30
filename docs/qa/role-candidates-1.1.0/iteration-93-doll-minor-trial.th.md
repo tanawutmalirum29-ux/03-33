@@ -1,0 +1,2 @@
+# เอเวลิน: เปรียบเทียบ minor แนะนำจริง
+Standard Hospital 4v1 Normal/Hard 3 seed ต่อระดับ, major และ minor ผู้รอดชีวิตตามคำแนะนำจริง, เปลี่ยน minor เอเวลินจาก swiftBreak+windowSeal ไป alertEar+resilient เท่านั้น. Normal แพ้ทั้ง 3 เดิม/ใหม่, ตี6→9,7→6,7→12; Hard block0 แพ้เท่าเดิม คนหนี4→3; block1 ชนะ→เสมอ คนหนี1→2; block2 เสมอเท่าเดิม. ไม่เปลี่ยนคำแนะนำ เพราะ Hard สูญเสียชัยชนะและ Normal ไม่มีชัยชนะเพิ่ม. ข้อมูลดิบรวมอยู่ใน archive.
