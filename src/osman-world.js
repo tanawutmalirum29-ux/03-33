@@ -325,7 +325,12 @@ export function osmanBotGoal(game,hunter,visible=[]){
     // ten-second first-shutter approach and the host's existing gate.
     // Expert reacts immediately; Hard keeps the earlier approach policy
     // until its observed Dorm performance regression is resolved.
-    if(!opening&&(s.cooldownUntil>s.clock+1e-9||hunterLevel(game,hunter).rank===3&&!captureUnlocked(s,hunter)))return null;
+    const rankLevel=hunterLevel(game,hunter).rank;
+    // Normal Standard hospital block21 parked at its camera for the
+    // remaining 22 s of the actual respawn lock after photo cooldown.
+    // Respect that lock and keep ordinary patrol until capture is legal.
+    const normalHospital=rankLevel===1&&game.hospital?.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
+    if(!opening&&(s.cooldownUntil>s.clock+1e-9||(rankLevel===3||normalHospital)&&!captureUnlocked(s,hunter)))return null;
     const c=[...s.cameras].sort((a,b)=>rank(cameraControl(a))-rank(cameraControl(b)))[0];
     return c?(opening?{point:cameraControl(c),waitAtCamera:true}:{point:cameraControl(c),capture:c.id}):null;
   }

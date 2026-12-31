@@ -237,6 +237,7 @@ export function dormRoute(game,from,to,avoidWall=null){
   }
   return [];
 }
+const hardPalletWait=new WeakMap();
 export function nextTurn(game,p,to){
   const s=stairAt(p);
   if(s){
@@ -286,20 +287,31 @@ export function nextTurn(game,p,to){
   // rejecting that tiny movement until the wall became breakable.
   // A hunter can see a nearby barrier and walk around its physical
   // footprint instead; never ignore collision, immunity or vault time.
-  if(p===game.ghost&&p.type==="shadow"&&p.slot===null&&p.difficulty==="expert"&&
+  if(p===game.ghost&&p.type==="shadow"&&p.slot===null&&["expert","hard"].includes(p.difficulty)&&
      game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players??{}).length===4){
     const step=entry.path[0];
     if(step?.floor===p.floor){
       for(const w of game.romanWalls||[]){
-        if(w.pallet||w.floor!==p.floor)continue;
+        const hard=p.difficulty==="hard";
+        if(w.floor!==p.floor||!!w.pallet!==hard)continue;
         const here=wallProjection(w,p.x,p.z),d=length(p,step);
-        if(!here||here.distance>1.35||d<.025||!dormSight(game,p,{x:here.x,z:here.z,floor:p.floor}))continue;
+        if(!here||here.distance>1.35||d<.025||!hard&&!dormSight(game,p,{x:here.x,z:here.z,floor:p.floor}))continue;
         const n=Math.ceil(Math.min(d,.65)/.055);
         const obstructs=Array.from({length:n},(_,i)=>{
           const f=Math.min(d,.65)*(i+1)/(n*d);
           return romanWallBlocked({romanWalls:[w]},p.x+(step.x-p.x)*f,p.z+(step.z-p.z)*f,p.floor,.24);
         }).some(Boolean);
         if(!obstructs)continue;
+        // Hard should first attempt its usual route. Only a genuine
+        // repeated motionless contact with the settled board justifies
+        // replacing it, even if patrol destinations are being rerolled.
+        if(hard){
+          const now=game.team.time,m=hardPalletWait.get(p);
+          if(!m||m.id!==w.id||m.floor!==p.floor||now-m.checked>.25||length(m,p)>.22){
+            hardPalletWait.set(p,{id:w.id,x:p.x,z:p.z,floor:p.floor,at:now,checked:now});continue;
+          }
+          m.checked=now;if(now-m.at<1.5||now<(m.retryAt??0))continue;m.retryAt=now+.35;
+        }
         const detour=dormRoute(game,p,to,w);
         while(detour.length&&detour[0].floor===p.floor&&length(p,detour[0])<.09)detour.shift();
         const at=detour[0];

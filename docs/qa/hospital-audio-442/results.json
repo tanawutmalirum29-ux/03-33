@@ -1,0 +1,684 @@
+[
+  {
+    "role": "warden",
+    "winner": "survivors",
+    "escaped": 3,
+    "seed": 31431,
+    "start": [
+      [
+        -29.3,
+        5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -7,
+        34,
+        10,
+        "keen"
+      ],
+      [
+        -16.5,
+        5.4,
+        11,
+        "quiet"
+      ],
+      [
+        -21,
+        15,
+        11,
+        "solidarity"
+      ],
+      [
+        10.6,
+        -15.5,
+        11,
+        "hearing"
+      ]
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "magician",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "warden",
+          "perk": "hearing",
+          "minorPerks": [
+            "alertEar",
+            "bloodhound"
+          ]
+        }
+      ]
+    },
+    "audioAudit": {
+      "samples": 2007,
+      "withTask": 1230,
+      "sameFloor": 854,
+      "withinRange": 0,
+      "physicallyAudible": 0,
+      "withTrail": 0,
+      "workCue": 0,
+      "workCueFollowed": 0,
+      "otherCue": {
+        "walk": 109,
+        "cane": 2,
+        "heartbeat": 213,
+        "fear": 13,
+        "run": 1,
+        "device": 2
+      },
+      "firstWorkCue": null,
+      "workByFloor": {
+        "10": 833,
+        "11": 998
+      },
+      "closest": {
+        "20-40": 264,
+        "10-20": 211,
+        "5-10": 34,
+        "40+": 345
+      }
+    }
+  },
+  {
+    "role": "doll",
+    "winner": "draw",
+    "escaped": 2,
+    "seed": 31432,
+    "start": [
+      [
+        0,
+        -15.5,
+        11,
+        "mastery"
+      ],
+      [
+        -22.9,
+        5.4,
+        11,
+        "solidarity"
+      ],
+      [
+        39,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        22.9,
+        -5.4,
+        11,
+        "quiet"
+      ],
+      [
+        -22,
+        34,
+        10,
+        "hopeExtinguished"
+      ]
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "kairos",
+          "perk": "mastery",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "engineer",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "doll",
+          "perk": "hopeExtinguished",
+          "minorPerks": [
+            "swiftBreak",
+            "windowSeal"
+          ]
+        }
+      ]
+    },
+    "audioAudit": {
+      "samples": 2235,
+      "withTask": 1253,
+      "sameFloor": 587,
+      "withinRange": 0,
+      "physicallyAudible": 0,
+      "withTrail": 0,
+      "workCue": 0,
+      "workCueFollowed": 0,
+      "otherCue": {
+        "device": 2,
+        "walk": 45,
+        "heartbeat": 133,
+        "questFail": 1,
+        "fear": 6,
+        "exit-hospital-1:0": 1,
+        "skill": 1,
+        "run": 2
+      },
+      "firstWorkCue": null,
+      "workByFloor": {
+        "10": 855,
+        "11": 1005
+      },
+      "closest": {
+        "40+": 179,
+        "20-40": 294,
+        "10-20": 97,
+        "5-10": 17
+      }
+    }
+  },
+  {
+    "role": "cursedDoll",
+    "winner": "draw",
+    "escaped": 2,
+    "seed": 31433,
+    "start": [
+      [
+        -23.5,
+        -33.5,
+        10,
+        "mastery"
+      ],
+      [
+        0,
+        0,
+        11,
+        "mastery"
+      ],
+      [
+        40,
+        -34,
+        11,
+        "adrenaline"
+      ],
+      [
+        22.5,
+        -33.5,
+        10,
+        "mastery"
+      ],
+      [
+        -42.1,
+        5.4,
+        11,
+        "hearing"
+      ]
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "journalist",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "roman",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "cursedDoll",
+          "perk": "hearing",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "audioAudit": {
+      "samples": 2013,
+      "withTask": 1235,
+      "sameFloor": 962,
+      "withinRange": 1,
+      "physicallyAudible": 1,
+      "withTrail": 1,
+      "workCue": 1,
+      "workCueFollowed": 1,
+      "otherCue": {
+        "heartbeat": 170,
+        "walk": 79,
+        "skill": 2,
+        "fear": 9,
+        "run": 1,
+        "device": 1,
+        "exit-hospital-0:3": 1
+      },
+      "firstWorkCue": 374.42499999993333,
+      "workByFloor": {
+        "10": 870,
+        "11": 1094
+      },
+      "closest": {
+        "40+": 295,
+        "20-40": 592,
+        "10-20": 74,
+        "<5": 1
+      }
+    }
+  },
+  {
+    "role": "blackout",
+    "winner": "survivors",
+    "escaped": 3,
+    "seed": 31434,
+    "start": [
+      [
+        37.25,
+        15,
+        11,
+        "adrenaline"
+      ],
+      [
+        -1.5,
+        -33.5,
+        10,
+        "solidarity"
+      ],
+      [
+        -12.5,
+        -33.5,
+        10,
+        "keen"
+      ],
+      [
+        0,
+        0,
+        11,
+        "mastery"
+      ],
+      [
+        20.75,
+        33.5,
+        11,
+        "fear"
+      ]
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "blackout",
+          "perk": "fear",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "audioAudit": {
+      "samples": 1910,
+      "withTask": 1166,
+      "sameFloor": 1022,
+      "withinRange": 6,
+      "physicallyAudible": 6,
+      "withTrail": 0,
+      "workCue": 2,
+      "workCueFollowed": 0,
+      "otherCue": {
+        "heartbeat": 217,
+        "walk": 52,
+        "fear": 7,
+        "cane": 3,
+        "device": 1,
+        "bell": 1,
+        "skill": 1,
+        "run": 2
+      },
+      "firstWorkCue": 83.25000000000179,
+      "workByFloor": {
+        "10": 781,
+        "11": 1066
+      },
+      "closest": {
+        "20-40": 468,
+        "40+": 454,
+        "10-20": 76,
+        "5-10": 18,
+        "<5": 6
+      }
+    }
+  },
+  {
+    "role": "shadow",
+    "winner": "survivors",
+    "escaped": 3,
+    "seed": 31435,
+    "start": [
+      [
+        22.5,
+        -33.5,
+        10,
+        "mastery"
+      ],
+      [
+        30.25,
+        33.5,
+        11,
+        "quiet"
+      ],
+      [
+        0,
+        -15.5,
+        11,
+        "mastery"
+      ],
+      [
+        -22.9,
+        -5.4,
+        11,
+        "solidarity"
+      ],
+      [
+        7.25,
+        11.8,
+        11,
+        "restless"
+      ]
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "journalist",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "shadow",
+          "perk": "restless",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "audioAudit": {
+      "samples": 1467,
+      "withTask": 1156,
+      "sameFloor": 794,
+      "withinRange": 0,
+      "physicallyAudible": 0,
+      "withTrail": 0,
+      "workCue": 0,
+      "workCueFollowed": 0,
+      "otherCue": {
+        "walk": 54,
+        "run": 1,
+        "heartbeat": 89,
+        "fear": 5,
+        "skill": 1,
+        "exit-hospital-1:open": 1
+      },
+      "firstWorkCue": null,
+      "workByFloor": {
+        "10": 793,
+        "11": 1010
+      },
+      "closest": {
+        "10-20": 138,
+        "5-10": 32,
+        "20-40": 352,
+        "40+": 272
+      }
+    }
+  },
+  {
+    "role": "osman",
+    "winner": "survivors",
+    "escaped": 4,
+    "seed": 31436,
+    "start": [
+      [
+        7.25,
+        15,
+        11,
+        "quiet"
+      ],
+      [
+        -1.5,
+        -33.5,
+        10,
+        "mastery"
+      ],
+      [
+        22.5,
+        -33.5,
+        10,
+        "mastery"
+      ],
+      [
+        14.8,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        -30,
+        -2.95,
+        10,
+        "hearing"
+      ]
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "engineer",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "magician",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "roman",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "kairos",
+          "perk": "mastery",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "osman",
+          "perk": "hearing",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "audioAudit": {
+      "samples": 1902,
+      "withTask": 711,
+      "sameFloor": 565,
+      "withinRange": 0,
+      "physicallyAudible": 0,
+      "withTrail": 0,
+      "workCue": 0,
+      "workCueFollowed": 0,
+      "otherCue": {
+        "walk": 72,
+        "heartbeat": 150,
+        "exit-hospital-1:1": 5,
+        "device": 1,
+        "fear": 10,
+        "run": 2
+      },
+      "firstWorkCue": null,
+      "workByFloor": {
+        "10": 518,
+        "11": 581
+      },
+      "closest": {
+        "40+": 323,
+        "20-40": 242
+      }
+    }
+  }
+]
