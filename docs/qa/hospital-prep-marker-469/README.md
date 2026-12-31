@@ -6,3 +6,6 @@ Expert Standard 4v1 ก่อนประตูแรกเปิด ใช้�
 - W/D/L 2/1/3→2/2/2; หนี13→13, ตี72→74. Warden ชนะ→เสมอ, Evelyn ชนะคงเดิม, Lilith แพ้3หนี→แพ้4, Nox แพ้3→เสมอ2, Vesper เสมอ2→ชนะ1, Osman แพ้3เดิม.
 - Actual prepared-notice selections 3/3/2/3/3/2 (ตามลำดับอาชีพ); จึงยืนยันว่าใช้หมุดจริงระหว่างเกม ไม่ใช่ fixture อย่างเดียว.
 - ไม่รับกว้าง; ทดสอบ Nox/Vesper ที่ดีขึ้นอีกสาม blocks22–24 (ใช้ฐานเดิม exact ใน22/23). [raw](initial.json), [patch](candidate469.patch), [test](test-example.txt).
+
+## Holdout Nox/Vesper blocks22–24 จำนวน6คู่
+ทั้ง 6 คู่ W/D/L ไม่ถดถอย, ผลชนะเสมอแพ้คงเดิมทั้ง6, คนหนี11→11, ตี80→87. Nox 2W/0D/1L, Vesper 0W/3D/0L. รวม block21–24: Nox 2W/0D/2L→2W/1D/1L; Vesper 0W/4D/0L→1W/3D/0L. 4 ตัวอื่นไม่ใช้. ยังไม่ผ่าน >80%; ทดสอบ scope จำกัด Nox/Vesper อีกสอง seed ใหม่และชุดรวมก่อนรับ. [Nox](holdout-blackout.json), [Vesper](holdout-shadow.json).
