@@ -9,3 +9,6 @@ Expert Standard 4v1 ก่อนประตูแรกเปิด ใช้�
 
 ## Holdout Nox/Vesper blocks22–24 จำนวน6คู่
 ทั้ง 6 คู่ W/D/L ไม่ถดถอย, ผลชนะเสมอแพ้คงเดิมทั้ง6, คนหนี11→11, ตี80→87. Nox 2W/0D/1L, Vesper 0W/3D/0L. รวม block21–24: Nox 2W/0D/2L→2W/1D/1L; Vesper 0W/4D/0L→1W/3D/0L. 4 ตัวอื่นไม่ใช้. ยังไม่ผ่าน >80%; ทดสอบ scope จำกัด Nox/Vesper อีกสอง seed ใหม่และชุดรวมก่อนรับ. [Nox](holdout-blackout.json), [Vesper](holdout-shadow.json).
+
+## Fresh blocks25–26, จำกัด 2 ตัว
+Nox: แพ้3หนี→แพ้3, เสมอ2→แพ้3; ไม่รับ Nox. Vesper: แพ้4→แพ้4, แพ้3→เสมอ2. รวม 6 seed Vesper จาก0W/4D/2L→1W/4D/1L, หนี15→13, ตี69→73; ไม่มีเกม Vesper ที่ผล W/D/L หรือจำนวนหนีแย่ลง. ยังไม่ถึง >80% แน่นอน. จำกัดเฉพาะ Vesper แล้วทดสอบ exact ล่าสุดก่อน publish runtime. Full suite สองตัว 1935/1936, failure เดิม classic dorm mask2 stage water. [Nox](fresh-blackout.json) [Vesper](fresh-shadow.json).
