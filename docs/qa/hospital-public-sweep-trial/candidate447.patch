@@ -1,0 +1,58 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 6aaa400..3f019bf 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -10,11 +10,11 @@ import {recordBot} from "./bot-input.js";
+ import {survivorLevel,hunterLevel} from "./bot-level.js";
+ import {samePhotoDimension} from "./world-dimension.js";
+ import {linkStations} from "./task-link-stations.js";
+-import {isCompact} from "./map-scope.js";
++import {isCompact,hospitalProfiles} from "./map-scope.js";
+ import {readGrid} from "./nav-grid.js";
+ import {botVault,botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
+ import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital,hospitalLiftDoorBlocks } from "./hospital-plan.js";
+-import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask,hospitalEscapePlans } from "./hospital.js";
++import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask,hospitalEscapePlans,caseChapter } from "./hospital.js";
+ import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
+ import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown,recoveredSiteChoice } from "./hunt-tuning.js";
+ import {questBotRequest,questView} from "./quest-work.js";
+@@ -718,6 +718,21 @@ export function expertHospitalExitPatrol(game,g){
+ // private task reservations or unrevealed quest data enter this planner.
+ const hospitalSweeps=new WeakMap();
+ const searchKey=q=>[q.floor,q.x,q.z].join(":");
++// The standard case has fixed, authored work locations. A human hunter
++// familiar with the map can patrol these without knowing which current
++// tasks are open, who is working, hidden progress, or player positions.
++// Normal alternates two such map-memory stops with ordinary room sweep.
++let staticStandardWork;
++export function hospitalKnownWorkStations(){
++ if(!staticStandardWork){
++   const known=new Map();
++   for(let c=0;c<10;c++)for(const q of caseChapter(hospitalProfiles.standard,c)){
++     const p=Object.freeze({x:q.x,z:q.z,floor:q.floor});known.set(searchKey(p),p);
++   }
++   staticStandardWork=Object.freeze([...known.values()]);
++ }
++ return staticStandardWork;
++}
+ export function hospitalRoomSweep(game,g){
+  const rank=hunterLevel(game,g).rank;
+  // Expert pairs in Large/Full coordinate actual reachable room sweeps.
+@@ -733,8 +748,15 @@ export function hospitalRoomSweep(game,g){
+  if(!memory){memory={visits:new Map(),lastFloor:null,floorSince:0};hospitalSweeps.set(g,memory);}
+  const now=game.team.time,floors=hospitalLevelsFor(game.hospital);
+  if(memory.lastFloor!==g.floor){memory.lastFloor=g.floor;memory.floorSince=now;}
+- const stations=floors.flatMap(floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)).filter(q=>
+-  hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
++ const standardNormal=rank===1&&game.hospital.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&!hospitalCaseComplete(game.hospital);
++ const authored=floors.flatMap(floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station));
++ const known=standardNormal?hospitalKnownWorkStations():[];
++ memory.turn??=0;
++ // Existing ordinary sweep remains available. Do not "update" this
++ // knowledge using live task state or read current worker reservations.
++ const preferred=standardNormal&&memory.turn%3!==2?known:authored;
++ const stations=preferred.filter(q=>hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
++ if(standardNormal)memory.turn++;
+  // A station is searched only if the hunter actually got close enough.
+  for(const q of stations)if(q.floor===g.floor&&range(g,q)<2.4&&sight(g,q,game))memory.visits.set(searchKey(q),now);
+  const ally=hunterAllyPoint(game,g);
