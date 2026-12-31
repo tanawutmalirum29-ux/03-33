@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createBotArena} from "../src/bot-arena.js";
+import {hospitalKnownWorkStations,hospitalRoomSweep} from "../src/hospital-bot.js";
+import {hospitalClear} from "../src/hospital-plan.js";
+
+test("Normal moderate patrol knows only fixed walkable work stations",()=>{
+ const cfg={map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"normal",hunters:[{role:"blackout",perk:"fear"}]};
+ const game=createBotArena(cfg,()=>.5);
+ const stations=hospitalKnownWorkStations();
+ assert.equal(stations.length,15);
+ assert(Object.isFrozen(stations));
+ assert(stations.every(p=>Object.isFrozen(p)&&hospitalClear(p.x,p.z,p.floor,game)));
+ Object.defineProperty(game,"questWork",{get(){throw Error("private task reservation read");}});
+ const choice=hospitalRoomSweep(game,game.ghost);
+ assert(choice);
+ assert(stations.some(p=>p.x===choice.x&&p.z===choice.z&&p.floor===choice.floor));
+ for(let i=0;i<3;i++){
+   const q=hospitalRoomSweep(game,game.ghost);
+   assert(q&&hospitalClear(q.x,q.z,q.floor,game));
+ }
+});
