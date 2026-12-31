@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createBotArena} from "../src/bot-arena.js";
+import {hospitalExpertTransferCost} from "../src/hospital-bot.js";
+import {hospitalPlan} from "../src/hospital-plan.js";
+test("Expert route estimate accounts for actual call, door and ride, not hidden survivors",()=>{
+ const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"expert"});
+ const p=game.ghost;
+ Object.assign(p,{x:0,z:20,floor:11});
+ const q=hospitalPlan(game.hospital,11).ports.find(q=>q.kind==="lift");
+ Object.assign(p,{x:q.x,z:q.z-2});
+ const dest={x:0,z:20,floor:10};
+ game.hospital.cars[q.id]=11;game.hospital.liftOpen[q.id]=true;
+ const open=hospitalExpertTransferCost(game,p,q,dest);
+ game.hospital.cars[q.id]=10;game.hospital.liftOpen[q.id]=false;
+ const remote=hospitalExpertTransferCost(game,p,q,dest);
+ assert(remote>open+3);
+ game.hospital.liftTrips[q.id]={destination:11,duration:5,started:game.hospital.liftClock-4.9};
+ const arriving=hospitalExpertTransferCost(game,p,q,dest);
+ assert(arriving<remote);
+ const stairs=hospitalPlan(game.hospital,11).ports.find(q=>q.kind==="stairs"&&q.to===10);
+ assert(Number.isFinite(hospitalExpertTransferCost(game,p,stairs,dest)));
+ Object.assign(p,{x:0,z:-6});
+ const distant=hospitalExpertTransferCost(game,p,q,dest);
+ game.hospital.cars[q.id]=11;delete game.hospital.liftTrips[q.id];
+ assert.equal(hospitalExpertTransferCost(game,p,q,dest),distant);
+});

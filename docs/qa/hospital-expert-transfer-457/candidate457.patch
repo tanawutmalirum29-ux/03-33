@@ -1,0 +1,44 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 6aaa400..a5f04fc 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -1,3 +1,4 @@
++import {LIFT_DOOR_SECONDS} from "./hospital-lifts.js";
+ import {shadowBotTravelEnter} from "./shadow-skill.js";
+ import {hunterVisible} from "./hearing.js";
+ import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
+@@ -152,6 +153,24 @@ export function hospitalDoorApproach(game,p,d){
+   }
+   return candidates[0]??null;
+ }
++// Estimate ordinary physical transfer time from the visible floor indicator
++// and known architecture. A remote car needs a separate call trip; treating
++// every lift as a two-metre shortcut wastes several seconds on empty landings.
++export function hospitalExpertTransferCost(game,p,q,goal){
++ const speed=4.5,walk=range(p,q)/speed;
++ if(q.kind==="stairs"){
++   const flights=Math.abs(goal.floor-p.floor),flight=2*(5.5+.82)+2.7;
++   return walk+flights*flight/speed+range(q.end??q,goal)/speed;
++ }
++ const h=game.hospital,known=range(p,q)<=12&&sight(p,{...q,floor:p.floor},game);
++ const trip=known?h.liftTrips?.[q.id]:null,floor=known?h.cars[q.id]:null;
++ const ride=(a,b)=>2.2+1.4*Math.abs(a-b)+LIFT_DOOR_SECONDS;
++ // Doors open before boarding, close again before departure. An arriving
++ // car is already opening when we reach the lobby; wait only the remainder.
++ const call=!known?2.5:trip?Math.max(0,trip.duration-((h.liftClock||0)-trip.started)-walk):
++   floor===p.floor?(h.liftOpen?.[q.id]?0:LIFT_DOOR_SECONDS):ride(floor,p.floor)+(h.liftOpen?.[q.id]?LIFT_DOOR_SECONDS:0);
++ return walk+call+5.2/speed+LIFT_DOOR_SECONDS+ride(p.floor,goal.floor)+range(q,goal)/speed;
++}
+ function leg(game,p,goal){
+   const stair=hospitalStairWaypoint(p,goal);
+   if(stair)return {at:stair,walkingStairs:true};
+@@ -161,7 +180,8 @@ function leg(game,p,goal){
+   const to=p.floor+Math.sign(goal.floor-p.floor);
+   const choices=hospitalPlan(game.hospital,p.floor).ports.filter(q=>q.kind==="stairs"&&q.to===to||q.kind==="lift"&&
+     (liftCanBoard(game,p.floor,q.id,goal.floor)||game.hospital.liftTrips?.[q.id]?.destination===p.floor));
+-  const cost=q=>range(p,q)+range(q,goal)+(q.kind==="lift"?2:Math.abs(goal.floor-to)*14);
++  const expertTransfer=!p.job&&hunterLevel(game,p).rank===3&&game.hospital.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
++  const cost=q=>expertTransfer?hospitalExpertTransferCost(game,p,q,goal):range(p,q)+range(q,goal)+(q.kind==="lift"?2:Math.abs(goal.floor-to)*14);
+   const at=choices.sort((a,b)=>cost(a)-cost(b))[0];
+   if(!at)return {};
+   if(at.kind==="stairs"&&range(p,at)<1.25)return {at:{x:at.x,z:at.core.z+at.dir*.85,floor:p.floor},walkingStairs:true};
