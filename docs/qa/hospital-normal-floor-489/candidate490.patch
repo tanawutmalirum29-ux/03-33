@@ -1,0 +1,27 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 4782fc2..39bb68f 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -749,6 +749,22 @@ export function hospitalRoomSweep(game,g){
+   const floorCost=vertical*Math.max(9,initialFloorCost-(now-memory.floorSince)*.35);
+   return {q,cost:range(g,q)+floorCost+recent*1.1+(ally&&q.floor===ally.floor&&range(q,ally)<12?20:0)};
+  }).sort((a,b)=>a.cost-b.cost||searchKey(a.q).localeCompare(searchKey(b.q)));
++ // A Standard Normal hunter can spend the whole work phase on one floor.
++ // After a sustained actual sweep and at least eight distinct visited
++ // stations, spend one patrol leg exploring the other mapped floor.
++ // This relies only on the hunter's own visit memory and legal map routes.
++ const surveyOther=rank===1&&g.type==="doll"&&!game.partner&&
++   game.hospital.profileId==="standard"&&Object.keys(game.players).length===4&&!hospitalCaseComplete(game.hospital)&&
++   now-memory.floorSince>=90&&now>=(memory.otherRetry??0)&&
++   stations.filter(q=>q.floor===g.floor&&memory.visits.has(searchKey(q))&&memory.visits.get(searchKey(q))>=memory.floorSince).length>=8;
++ if(surveyOther){
++   const other=ranked.filter(({q})=>q.floor!==g.floor).slice(0,10).find(({q})=>{
++     const {at,walkingStairs}=leg(game,g,q);
++     return !!at&&(walkingStairs||hospitalWaypoint({...g},at,game));
++   });
++   memory.otherRetry=now+40;
++   if(other)return {...other.q,roomSweep:true};
++ }
+  const choice=ranked.slice(0,10).find(({q})=>{
+   const {at,walkingStairs}=leg(game,g,q);
+   return !!at&&(walkingStairs||hospitalWaypoint({...g},at,game));
