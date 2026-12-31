@@ -870,7 +870,7 @@ export function dormHunt(game,team,dt,speed,goal=null){
       // ordinary stairs. Do not alter general route costs/assignments or
       // let the hunter use a hidden worker location.
       const standardSolo=game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
-      if(!g.roam&&(standardSolo&&(rank===3&&(gates&&openGates.length||g.type==="warden"||g.type==="shadow")||rank===1&&g.type==="doll"||rank===2&&g.type==="warden")||
+      if(!g.roam&&(standardSolo&&(rank===3&&(gates&&openGates.length||g.type==="warden"||g.type==="shadow"||g.type==="blackout")||rank===1&&g.type==="doll"||rank===2&&["warden","blackout"].includes(g.type))||
         !standardSolo&&g.type==="shadow"&&rank>=2)){
         const s=stairAt(g);
         if(s){
