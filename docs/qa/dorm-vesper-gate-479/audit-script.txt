@@ -1,0 +1,36 @@
+import {dormRoutes,done,target} from "../src/dorm-quests.js";
+import {questCompletionNotices} from "../src/quest-completion.js";
+import {exitOpeningState} from "../src/exit-opening.js";
+import {ghostCanSee} from "../src/hearing.js";
+import {sight} from "../src/floor.js";
+import {samePhotoDimension} from "../src/world-dimension.js";
+export function observeGateResponse(game){
+ const g=game.ghost,ids=dormRoutes(game),events=[],samples=[],markIds=new Set(),openIds=new Set(),escaped=new Set(),workers=new Map();
+ let next=0,caseAt=null,lastCatch=0,lastSig="";
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ const pos=p=>p?{x:+p.x.toFixed(2),z:+p.z.toFixed(2),floor:p.floor}:null;
+ const plans=ids.map(id=>({id,gate:target(game,id).stand,prep:target(game,id+"Key")}));
+ const gateState=({id,gate})=>{const same=g.floor===gate.floor&&!g.worldId&&!g.transit,d=same?gap(g,gate):null;return {id,distance:d==null?null:+d.toFixed(2),sight:!!(same&&d<=28&&sight(g,gate,game)),arrived:!!(same&&d<1.2&&sight(g,gate,game))};};
+ function tick(){
+ const t=+game.team.time.toFixed(3);
+ for(const q of questCompletionNotices(game)){
+  if(markIds.has(q.seq))continue;markIds.add(q.seq);
+  for(const p of plans)if(p.prep&&q.floor===p.prep.floor&&gap(q,p.prep)<.05)events.push({time:t,event:"prep-notice",id:p.id,pos:pos(g),afterReport:done(game,"report")});
+ }
+ if(!done(game,"report"))return;
+ if(caseAt===null){caseAt=t;events.push({time:t,event:"report",pos:pos(g),catches:g.catches});lastCatch=g.catches;}
+ const open=ids.filter(id=>done(game,id));
+ for(const id of open)if(!openIds.has(id)){openIds.add(id);events.push({time:t,event:"open",id,pos:pos(g),roam:pos(g.roam),catches:g.catches});}
+ for(const id of ids){const owner=exitOpeningState(game,id).owner??null;if(owner!==workers.get(id)){workers.set(id,owner);if(owner!==null)events.push({time:t,event:"worker-start",id,pos:pos(g),owner});}}
+ for(const [id,p] of Object.entries(game.players))if(p.escaped&&!escaped.has(id)){escaped.add(id);events.push({time:t,event:"escape",slot:id,route:p.escapeRoute,catches:g.catches,pos:pos(g)});}
+ if(g.catches!==lastCatch){lastCatch=g.catches;events.push({time:t,event:"hit",catches:g.catches,pos:pos(g)});}
+ if(t+1e-6<next)return;next=t+.25;
+ const seen=Object.values(game.players).filter(p=>!p.downed&&!p.eliminated&&!p.shield&&samePhotoDimension(p,g)&&ghostCanSee(g,p,game)).length;
+ const gates=plans.map(gateState),mode=g.transit?"transit":g.stun||g.frozen?"stun":g.attack?"attack:"+g.attack.phase:g.shadowActive||g.shadowRush||g.dash?"skill":seen?"visible":g.trail?.ttl>0?"trail":g.roam?"patrol":"idle";
+ const goal=plans.find(p=>g.roam&&p.gate.floor===g.roam.floor&&gap(p.gate,g.roam)<.1)?.id??null;
+ const s={time:t,pos:pos(g),mode,open,goal,roam:pos(g.roam),catches:g.catches,gates,trailKind:g.trail?.kind??null,exitNoises:(g.noises||[]).filter(x=>x.kind?.startsWith("exit-")&&x.ttl>0).map(({kind,level,ttl})=>({kind,level,ttl}))};
+ const key=JSON.stringify([mode,open,goal,s.roam,gates.map(q=>[q.id,q.sight,q.arrived])]);if(key!==lastSig){lastSig=key;events.push({...s,event:"state"});}
+ samples.push(s);
+ }
+ return {tick,finish:()=>({caseAt,plans,events,samples})};
+}

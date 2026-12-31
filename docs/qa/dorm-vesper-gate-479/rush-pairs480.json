@@ -1,0 +1,1804 @@
+[
+  {
+    "block": 21,
+    "equal": true,
+    "base": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 912.9,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "chaseSeconds": 13.75,
+            "heartsHit": 8,
+            "downs": 4,
+            "skill": 1
+          },
+          "score": 1508
+        }
+      ],
+      "shadowAudit": {
+        "activations": 8,
+        "dashes": 27,
+        "successfulDashes": 25,
+        "failedDashes": 0,
+        "entryDashes": 2,
+        "attackReform": 1,
+        "ends": {
+          "stun": 2,
+          "cancel": 5,
+          "attack": 1
+        },
+        "episodes": [
+          {
+            "at": 30.549999999999315,
+            "from": {
+              "x": 18.49927055991251,
+              "z": 3.7485130659198664,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 3,
+            "distance": 2.9405105145908808,
+            "end": 31.34999999999927,
+            "reason": "stun",
+            "to": {
+              "x": 17.356215043633185,
+              "z": 6.814952696595309,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 83.7500000000019,
+            "from": {
+              "x": -9.558447707419386,
+              "z": 5.541418165636345,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 1,
+            "distance": 0,
+            "end": 83.87500000000193,
+            "reason": "stun",
+            "to": {
+              "x": -10.208153958130222,
+              "z": 6.2481584204593625,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 135.40000000001365,
+            "from": {
+              "x": -10.925000000000015,
+              "z": -9.5,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 3,
+            "distance": 5.999999999999922,
+            "end": 136.40000000001388,
+            "reason": "cancel",
+            "to": {
+              "x": -16.924999999999937,
+              "z": -9.5,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 163.40000000002001,
+            "from": {
+              "x": -9.487293474992708,
+              "z": -9.77523749873684,
+              "floor": 3
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 4,
+            "distance": 5.820000000000063,
+            "end": 164.50000000002026,
+            "reason": "cancel",
+            "to": {
+              "x": -13.314447515185451,
+              "z": -10.773964788846007,
+              "floor": 3
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 188.0000000000256,
+            "from": {
+              "x": 6.437505810860367,
+              "z": -9.047443208231178,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 2,
+            "dashes": 6,
+            "distance": 10.626176345902584,
+            "end": 189.97500000002606,
+            "reason": "cancel",
+            "to": {
+              "x": -3.7471269640818416,
+              "z": -8.557162910267763,
+              "floor": 3
+            },
+            "catchEnd": 2
+          },
+          {
+            "at": 219.92500000003287,
+            "from": {
+              "x": 9.461248852216492,
+              "z": 3.787419655154615,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 3,
+            "dashes": 5,
+            "distance": 10.0000000000001,
+            "end": 221.57500000003324,
+            "reason": "cancel",
+            "to": {
+              "x": 6.667254475529966,
+              "z": 11.586149136547364,
+              "floor": 3
+            },
+            "catchEnd": 3
+          },
+          {
+            "at": 239.8750000000374,
+            "from": {
+              "x": -12.477635151422032,
+              "z": -12.539600243008442,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 5,
+            "dashes": 3,
+            "distance": 6.000000000000046,
+            "end": 240.87500000003763,
+            "reason": "cancel",
+            "to": {
+              "x": -6.4777317765208435,
+              "z": -12.505548930992692,
+              "floor": 3
+            },
+            "catchEnd": 5
+          },
+          {
+            "at": 347.8499999999575,
+            "from": {
+              "x": -4.187499999999997,
+              "z": 16.5,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "fear",
+            "report": true,
+            "catchStart": 7,
+            "dashes": 2,
+            "distance": 4.000000000000035,
+            "end": 348.424999999957,
+            "reason": "attack",
+            "to": {
+              "x": -8.187486068464688,
+              "z": 16.49253501860158,
+              "floor": 1
+            },
+            "catchEnd": 7
+          }
+        ],
+        "activeSeconds": 8.225000000000989,
+        "readyPatrolSeconds": 688.374999999478
+      }
+    },
+    "candidate": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 912.9,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "chaseSeconds": 13.75,
+            "heartsHit": 8,
+            "downs": 4,
+            "skill": 1
+          },
+          "score": 1508
+        }
+      ],
+      "shadowAudit": {
+        "activations": 8,
+        "dashes": 27,
+        "successfulDashes": 25,
+        "failedDashes": 0,
+        "entryDashes": 2,
+        "attackReform": 1,
+        "ends": {
+          "stun": 2,
+          "cancel": 5,
+          "attack": 1
+        },
+        "episodes": [
+          {
+            "at": 30.549999999999315,
+            "from": {
+              "x": 18.49927055991251,
+              "z": 3.7485130659198664,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 3,
+            "distance": 2.9405105145908808,
+            "end": 31.34999999999927,
+            "reason": "stun",
+            "to": {
+              "x": 17.356215043633185,
+              "z": 6.814952696595309,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 83.7500000000019,
+            "from": {
+              "x": -9.558447707419386,
+              "z": 5.541418165636345,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 1,
+            "distance": 0,
+            "end": 83.87500000000193,
+            "reason": "stun",
+            "to": {
+              "x": -10.208153958130222,
+              "z": 6.2481584204593625,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 135.40000000001365,
+            "from": {
+              "x": -10.925000000000015,
+              "z": -9.5,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 3,
+            "distance": 5.999999999999922,
+            "end": 136.40000000001388,
+            "reason": "cancel",
+            "to": {
+              "x": -16.924999999999937,
+              "z": -9.5,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 163.40000000002001,
+            "from": {
+              "x": -9.487293474992708,
+              "z": -9.77523749873684,
+              "floor": 3
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 4,
+            "distance": 5.820000000000063,
+            "end": 164.50000000002026,
+            "reason": "cancel",
+            "to": {
+              "x": -13.314447515185451,
+              "z": -10.773964788846007,
+              "floor": 3
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 188.0000000000256,
+            "from": {
+              "x": 6.437505810860367,
+              "z": -9.047443208231178,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 2,
+            "dashes": 6,
+            "distance": 10.626176345902584,
+            "end": 189.97500000002606,
+            "reason": "cancel",
+            "to": {
+              "x": -3.7471269640818416,
+              "z": -8.557162910267763,
+              "floor": 3
+            },
+            "catchEnd": 2
+          },
+          {
+            "at": 219.92500000003287,
+            "from": {
+              "x": 9.461248852216492,
+              "z": 3.787419655154615,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 3,
+            "dashes": 5,
+            "distance": 10.0000000000001,
+            "end": 221.57500000003324,
+            "reason": "cancel",
+            "to": {
+              "x": 6.667254475529966,
+              "z": 11.586149136547364,
+              "floor": 3
+            },
+            "catchEnd": 3
+          },
+          {
+            "at": 239.8750000000374,
+            "from": {
+              "x": -12.477635151422032,
+              "z": -12.539600243008442,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 5,
+            "dashes": 3,
+            "distance": 6.000000000000046,
+            "end": 240.87500000003763,
+            "reason": "cancel",
+            "to": {
+              "x": -6.4777317765208435,
+              "z": -12.505548930992692,
+              "floor": 3
+            },
+            "catchEnd": 5
+          },
+          {
+            "at": 347.8499999999575,
+            "from": {
+              "x": -4.187499999999997,
+              "z": 16.5,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "fear",
+            "report": true,
+            "catchStart": 7,
+            "dashes": 2,
+            "distance": 4.000000000000035,
+            "end": 348.424999999957,
+            "reason": "attack",
+            "to": {
+              "x": -8.187486068464688,
+              "z": 16.49253501860158,
+              "floor": 1
+            },
+            "catchEnd": 7
+          }
+        ],
+        "activeSeconds": 8.225000000000989,
+        "readyPatrolSeconds": 688.374999999478
+      }
+    }
+  },
+  {
+    "block": 27,
+    "equal": true,
+    "base": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 389.8,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "heartsHit": 11,
+            "chaseSeconds": 14.75,
+            "downs": 6,
+            "skill": 2,
+            "deaths": 2
+          },
+          "score": 2790
+        }
+      ],
+      "shadowAudit": {
+        "activations": 9,
+        "dashes": 38,
+        "successfulDashes": 36,
+        "failedDashes": 1,
+        "entryDashes": 3,
+        "attackReform": 2,
+        "ends": {
+          "outside-zone": 1,
+          "stun": 1,
+          "cancel": 5,
+          "attack": 2
+        },
+        "episodes": [
+          {
+            "at": 14.800000000000127,
+            "from": {
+              "x": 9.4680462754044,
+              "z": -8.997431103064114,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 1,
+            "distance": 1.400000000000024,
+            "end": 15.025000000000128,
+            "reason": "outside-zone",
+            "to": {
+              "x": 10.1398863016606,
+              "z": -10.225694502795678,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 76.90000000000035,
+            "from": {
+              "x": -8.956090220080924,
+              "z": -0.7447062281388197,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 1,
+            "dashes": 6,
+            "distance": 8.564296069797157,
+            "end": 78.60000000000073,
+            "reason": "stun",
+            "to": {
+              "x": -9.688855723770823,
+              "z": -9.054641103203473,
+              "floor": 1
+            },
+            "catchEnd": 1
+          },
+          {
+            "at": 150.65000000001712,
+            "from": {
+              "x": -15.158759964638179,
+              "z": -13.04838476262576,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 1,
+            "dashes": 5,
+            "distance": 9.946717639884959,
+            "end": 152.3000000000175,
+            "reason": "cancel",
+            "to": {
+              "x": -5.61136305946366,
+              "z": -13.387677292812583,
+              "floor": 3
+            },
+            "catchEnd": 1
+          },
+          {
+            "at": 173.17500000002224,
+            "from": {
+              "x": 9.512878897405027,
+              "z": 8.81231099223535,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 2,
+            "dashes": 5,
+            "distance": 9.919999999999998,
+            "end": 174.8250000000226,
+            "reason": "cancel",
+            "to": {
+              "x": 9.507857270521367,
+              "z": -1.1076874157987942,
+              "floor": 3
+            },
+            "catchEnd": 2
+          },
+          {
+            "at": 191.82500000002648,
+            "from": {
+              "x": 5.612512255748343,
+              "z": -12.998574679950675,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 2,
+            "dashes": 6,
+            "distance": 10.20452996692763,
+            "end": 193.80000000002693,
+            "reason": "cancel",
+            "to": {
+              "x": 15.749026642943196,
+              "z": -13.01047869800542,
+              "floor": 3
+            },
+            "catchEnd": 2
+          },
+          {
+            "at": 214.67500000003167,
+            "from": {
+              "x": 16.476194088516596,
+              "z": 10.36276479631624,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 4,
+            "dashes": 6,
+            "distance": 10.558513419971547,
+            "end": 216.65000000003212,
+            "reason": "cancel",
+            "to": {
+              "x": 16.09008918892117,
+              "z": 0.5516356380137009,
+              "floor": 3
+            },
+            "catchEnd": 4
+          },
+          {
+            "at": 290.7000000000095,
+            "from": {
+              "x": 21.375616422658037,
+              "z": 16.49973775369308,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "heartbeat",
+            "report": true,
+            "catchStart": 5,
+            "dashes": 3,
+            "distance": 6.000000000000055,
+            "end": 291.7750000000085,
+            "reason": "cancel",
+            "to": {
+              "x": 15.095368638742688,
+              "z": 16.607534279087663,
+              "floor": 1
+            },
+            "catchEnd": 5
+          },
+          {
+            "at": 322.8999999999802,
+            "from": {
+              "x": 4.951611797522363,
+              "z": 21.780797096612854,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "fear",
+            "report": true,
+            "catchStart": 7,
+            "dashes": 2,
+            "distance": 3.9671027039989686,
+            "end": 323.4749999999797,
+            "reason": "attack",
+            "to": {
+              "x": 5.221534849626014,
+              "z": 17.84933312994838,
+              "floor": 1
+            },
+            "catchEnd": 7
+          },
+          {
+            "at": 381.09999999992726,
+            "from": {
+              "x": 10.397713734462888,
+              "z": 6.5030262737953155,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "heartbeat",
+            "report": true,
+            "catchStart": 10,
+            "dashes": 4,
+            "distance": 4.479837368331409,
+            "end": 382.2999999999262,
+            "reason": "attack",
+            "to": {
+              "x": 15.384798328495805,
+              "z": 5.81501446017821,
+              "floor": 1
+            },
+            "catchEnd": 10
+          }
+        ],
+        "activeSeconds": 12.024999999999444,
+        "readyPatrolSeconds": 145.09999999996487
+      }
+    },
+    "candidate": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 389.8,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "heartsHit": 11,
+            "chaseSeconds": 14.75,
+            "downs": 6,
+            "skill": 2,
+            "deaths": 2
+          },
+          "score": 2790
+        }
+      ],
+      "shadowAudit": {
+        "activations": 9,
+        "dashes": 38,
+        "successfulDashes": 36,
+        "failedDashes": 1,
+        "entryDashes": 3,
+        "attackReform": 2,
+        "ends": {
+          "outside-zone": 1,
+          "stun": 1,
+          "cancel": 5,
+          "attack": 2
+        },
+        "episodes": [
+          {
+            "at": 14.800000000000127,
+            "from": {
+              "x": 9.4680462754044,
+              "z": -8.997431103064114,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 1,
+            "distance": 1.400000000000024,
+            "end": 15.025000000000128,
+            "reason": "outside-zone",
+            "to": {
+              "x": 10.1398863016606,
+              "z": -10.225694502795678,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 76.90000000000035,
+            "from": {
+              "x": -8.956090220080924,
+              "z": -0.7447062281388197,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 1,
+            "dashes": 6,
+            "distance": 8.564296069797157,
+            "end": 78.60000000000073,
+            "reason": "stun",
+            "to": {
+              "x": -9.688855723770823,
+              "z": -9.054641103203473,
+              "floor": 1
+            },
+            "catchEnd": 1
+          },
+          {
+            "at": 150.65000000001712,
+            "from": {
+              "x": -15.158759964638179,
+              "z": -13.04838476262576,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 1,
+            "dashes": 5,
+            "distance": 9.946717639884959,
+            "end": 152.3000000000175,
+            "reason": "cancel",
+            "to": {
+              "x": -5.61136305946366,
+              "z": -13.387677292812583,
+              "floor": 3
+            },
+            "catchEnd": 1
+          },
+          {
+            "at": 173.17500000002224,
+            "from": {
+              "x": 9.512878897405027,
+              "z": 8.81231099223535,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 2,
+            "dashes": 5,
+            "distance": 9.919999999999998,
+            "end": 174.8250000000226,
+            "reason": "cancel",
+            "to": {
+              "x": 9.507857270521367,
+              "z": -1.1076874157987942,
+              "floor": 3
+            },
+            "catchEnd": 2
+          },
+          {
+            "at": 191.82500000002648,
+            "from": {
+              "x": 5.612512255748343,
+              "z": -12.998574679950675,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 2,
+            "dashes": 6,
+            "distance": 10.20452996692763,
+            "end": 193.80000000002693,
+            "reason": "cancel",
+            "to": {
+              "x": 15.749026642943196,
+              "z": -13.01047869800542,
+              "floor": 3
+            },
+            "catchEnd": 2
+          },
+          {
+            "at": 214.67500000003167,
+            "from": {
+              "x": 16.476194088516596,
+              "z": 10.36276479631624,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 4,
+            "dashes": 6,
+            "distance": 10.558513419971547,
+            "end": 216.65000000003212,
+            "reason": "cancel",
+            "to": {
+              "x": 16.09008918892117,
+              "z": 0.5516356380137009,
+              "floor": 3
+            },
+            "catchEnd": 4
+          },
+          {
+            "at": 290.7000000000095,
+            "from": {
+              "x": 21.375616422658037,
+              "z": 16.49973775369308,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "heartbeat",
+            "report": true,
+            "catchStart": 5,
+            "dashes": 3,
+            "distance": 6.000000000000055,
+            "end": 291.7750000000085,
+            "reason": "cancel",
+            "to": {
+              "x": 15.095368638742688,
+              "z": 16.607534279087663,
+              "floor": 1
+            },
+            "catchEnd": 5
+          },
+          {
+            "at": 322.8999999999802,
+            "from": {
+              "x": 4.951611797522363,
+              "z": 21.780797096612854,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "fear",
+            "report": true,
+            "catchStart": 7,
+            "dashes": 2,
+            "distance": 3.9671027039989686,
+            "end": 323.4749999999797,
+            "reason": "attack",
+            "to": {
+              "x": 5.221534849626014,
+              "z": 17.84933312994838,
+              "floor": 1
+            },
+            "catchEnd": 7
+          },
+          {
+            "at": 381.09999999992726,
+            "from": {
+              "x": 10.397713734462888,
+              "z": 6.5030262737953155,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "heartbeat",
+            "report": true,
+            "catchStart": 10,
+            "dashes": 4,
+            "distance": 4.479837368331409,
+            "end": 382.2999999999262,
+            "reason": "attack",
+            "to": {
+              "x": 15.384798328495805,
+              "z": 5.81501446017821,
+              "floor": 1
+            },
+            "catchEnd": 10
+          }
+        ],
+        "activeSeconds": 12.024999999999444,
+        "readyPatrolSeconds": 145.09999999996487
+      }
+    }
+  },
+  {
+    "block": 28,
+    "equal": true,
+    "base": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 769.375,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 19,
+          "performance": {
+            "heartsHit": 19,
+            "skill": 6,
+            "chaseSeconds": 35.75,
+            "downs": 12,
+            "deaths": 3
+          },
+          "score": 5152
+        }
+      ],
+      "shadowAudit": {
+        "activations": 18,
+        "dashes": 66,
+        "successfulDashes": 66,
+        "failedDashes": 0,
+        "entryDashes": 1,
+        "attackReform": 7,
+        "ends": {
+          "cancel": 11,
+          "attack": 7
+        },
+        "episodes": [
+          {
+            "at": 6.325000000000019,
+            "from": {
+              "x": 16.03207808715277,
+              "z": -10.038519317939594,
+              "floor": 2
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 3,
+            "distance": 6.000000000000027,
+            "end": 7.325000000000032,
+            "reason": "cancel",
+            "to": {
+              "x": 16.00264233918958,
+              "z": -4.0385915236455565,
+              "floor": 2
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 52.09999999999809,
+            "from": {
+              "x": -9.836638738761197,
+              "z": -10.466837532170528,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 2,
+            "distance": 3.99999999999999,
+            "end": 52.67499999999806,
+            "reason": "attack",
+            "to": {
+              "x": -5.8366740727557955,
+              "z": -10.478725960571772,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 70.5499999999989,
+            "from": {
+              "x": -9.506570103032438,
+              "z": 10.472723377429814,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 1,
+            "dashes": 4,
+            "distance": 6.272363006746695,
+            "end": 71.59999999999914,
+            "reason": "attack",
+            "to": {
+              "x": -12.94115192243766,
+              "z": 14.677749365044589,
+              "floor": 1
+            },
+            "catchEnd": 1
+          },
+          {
+            "at": 119.8000000000101,
+            "from": {
+              "x": 22.499978577875776,
+              "z": 12.088114650750045,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 3,
+            "dashes": 5,
+            "distance": 4.612397390661775,
+            "end": 120.90000000001035,
+            "reason": "attack",
+            "to": {
+              "x": 23.315079755223906,
+              "z": 16.19455220963619,
+              "floor": 1
+            },
+            "catchEnd": 3
+          },
+          {
+            "at": 141.15000000001496,
+            "from": {
+              "x": 18.5,
+              "z": -11.812499999999993,
+              "floor": 2
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 3,
+            "dashes": 3,
+            "distance": 5.9999999999999325,
+            "end": 142.15000000001518,
+            "reason": "cancel",
+            "to": {
+              "x": 18.5,
+              "z": -5.81250000000006,
+              "floor": 2
+            },
+            "catchEnd": 3
+          },
+          {
+            "at": 171.55000000002187,
+            "from": {
+              "x": 9.523274408269518,
+              "z": -7.6505117230945725,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 6,
+            "dashes": 5,
+            "distance": 9.999999999999948,
+            "end": 173.20000000002224,
+            "reason": "cancel",
+            "to": {
+              "x": 9.506826680269914,
+              "z": 2.349474750508409,
+              "floor": 3
+            },
+            "catchEnd": 6
+          },
+          {
+            "at": 199.95000000002833,
+            "from": {
+              "x": -15.812536518464828,
+              "z": -9.448601733431158,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 6,
+            "dashes": 3,
+            "distance": 6.00000000000004,
+            "end": 201.2000000000286,
+            "reason": "cancel",
+            "to": {
+              "x": -10.437171281360806,
+              "z": -11.435749950046407,
+              "floor": 1
+            },
+            "catchEnd": 6
+          },
+          {
+            "at": 227.80000000003466,
+            "from": {
+              "x": -17.162917066522734,
+              "z": 9.472814479844779,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 7,
+            "dashes": 4,
+            "distance": 7.8176461251071405,
+            "end": 229.12500000003496,
+            "reason": "cancel",
+            "to": {
+              "x": -9.406988042250761,
+              "z": 9.15746901791695,
+              "floor": 1
+            },
+            "catchEnd": 7
+          },
+          {
+            "at": 263.2000000000345,
+            "from": {
+              "x": -2.009265147734909,
+              "z": -3.9663648972855503,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 7,
+            "dashes": 6,
+            "distance": 7.6082205466474395,
+            "end": 264.825000000033,
+            "reason": "cancel",
+            "to": {
+              "x": -2.687907989852581,
+              "z": 0.059549404989957026,
+              "floor": 1
+            },
+            "catchEnd": 7
+          },
+          {
+            "at": 289.52500000001055,
+            "from": {
+              "x": -10.019134060753458,
+              "z": -6.498866079401363,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "fear",
+            "report": true,
+            "catchStart": 8,
+            "dashes": 4,
+            "distance": 4.689999999999994,
+            "end": 290.40000000000975,
+            "reason": "attack",
+            "to": {
+              "x": -8.997907045517456,
+              "z": -10.487921034831064,
+              "floor": 1
+            },
+            "catchEnd": 8
+          },
+          {
+            "at": 310.5749999999914,
+            "from": {
+              "x": 1.6745632836105648,
+              "z": -15.527534801651598,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "heartbeat",
+            "report": true,
+            "catchStart": 10,
+            "dashes": 3,
+            "distance": 5.999999999999989,
+            "end": 311.72499999999036,
+            "reason": "cancel",
+            "to": {
+              "x": 5.440673463298872,
+              "z": -12.228204566657967,
+              "floor": 1
+            },
+            "catchEnd": 10
+          },
+          {
+            "at": 353.07499999995275,
+            "from": {
+              "x": 9.447686751441715,
+              "z": -7.075022437172093,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 11,
+            "dashes": 3,
+            "distance": 5.739999999999954,
+            "end": 353.94999999995196,
+            "reason": "attack",
+            "to": {
+              "x": 12.182947760757632,
+              "z": -10.562228527600388,
+              "floor": 1
+            },
+            "catchEnd": 11
+          },
+          {
+            "at": 373.7749999999339,
+            "from": {
+              "x": 6.313327274541554,
+              "z": -16.526676957665014,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "fear",
+            "report": true,
+            "catchStart": 13,
+            "dashes": 2,
+            "distance": 4.000000000000005,
+            "end": 374.6749999999331,
+            "reason": "cancel",
+            "to": {
+              "x": 1.3046915084539188,
+              "z": -16.582412124778145,
+              "floor": 1
+            },
+            "catchEnd": 13
+          },
+          {
+            "at": 490.94999999982736,
+            "from": {
+              "x": -1.3000000000000003,
+              "z": 16.5,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "heartbeat",
+            "report": true,
+            "catchStart": 14,
+            "dashes": 6,
+            "distance": 10.171197633262796,
+            "end": 492.82499999982565,
+            "reason": "attack",
+            "to": {
+              "x": -9.4410247256796,
+              "z": 18.599353843945583,
+              "floor": 1
+            },
+            "catchEnd": 14
+          },
+          {
+            "at": 537.5999999997849,
+            "from": {
+              "x": 8.595849229152327,
+              "z": 22.005201200458526,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 15,
+            "dashes": 6,
+            "distance": 10.573575669797707,
+            "end": 539.3249999997834,
+            "reason": "attack",
+            "to": {
+              "x": 14.59075995769112,
+              "z": 16.57795486797545,
+              "floor": 1
+            },
+            "catchEnd": 15
+          },
+          {
+            "at": 572.2499999997534,
+            "from": {
+              "x": 5.395009351243094,
+              "z": 22.02206758939559,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 17,
+            "dashes": 0,
+            "distance": 0,
+            "end": 572.2749999997534,
+            "reason": "cancel",
+            "to": {
+              "x": 5.395009351243094,
+              "z": 22.02206758939559,
+              "floor": 1
+            },
+            "catchEnd": 17
+          },
+          {
+            "at": 643.3999999996887,
+            "from": {
+              "x": -1.5128221206580246,
+              "z": 16.441097874293295,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 17,
+            "dashes": 6,
+            "distance": 10.206687004532181,
+            "end": 645.4749999996868,
+            "reason": "cancel",
+            "to": {
+              "x": -3.7684673234905337,
+              "z": 9.929427911527906,
+              "floor": 1
+            },
+            "catchEnd": 17
+          },
+          {
+            "at": 765.2249999995779,
+            "from": {
+              "x": -4.175527380546014,
+              "z": 10.600910473244618,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 18,
+            "dashes": 1,
+            "distance": 1.3199999999999652,
+            "end": 765.4999999995777,
+            "reason": "cancel",
+            "to": {
+              "x": -3.9964980556358602,
+              "z": 11.908713402138005,
+              "floor": 1
+            },
+            "catchEnd": 18
+          }
+        ],
+        "activeSeconds": 20.34999999999129,
+        "readyPatrolSeconds": 372.2249999997317
+      }
+    },
+    "candidate": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 769.375,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 19,
+          "performance": {
+            "heartsHit": 19,
+            "skill": 6,
+            "chaseSeconds": 35.75,
+            "downs": 12,
+            "deaths": 3
+          },
+          "score": 5152
+        }
+      ],
+      "shadowAudit": {
+        "activations": 18,
+        "dashes": 66,
+        "successfulDashes": 66,
+        "failedDashes": 0,
+        "entryDashes": 1,
+        "attackReform": 7,
+        "ends": {
+          "cancel": 11,
+          "attack": 7
+        },
+        "episodes": [
+          {
+            "at": 6.325000000000019,
+            "from": {
+              "x": 16.03207808715277,
+              "z": -10.038519317939594,
+              "floor": 2
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 3,
+            "distance": 6.000000000000027,
+            "end": 7.325000000000032,
+            "reason": "cancel",
+            "to": {
+              "x": 16.00264233918958,
+              "z": -4.0385915236455565,
+              "floor": 2
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 52.09999999999809,
+            "from": {
+              "x": -9.836638738761197,
+              "z": -10.466837532170528,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 0,
+            "dashes": 2,
+            "distance": 3.99999999999999,
+            "end": 52.67499999999806,
+            "reason": "attack",
+            "to": {
+              "x": -5.8366740727557955,
+              "z": -10.478725960571772,
+              "floor": 1
+            },
+            "catchEnd": 0
+          },
+          {
+            "at": 70.5499999999989,
+            "from": {
+              "x": -9.506570103032438,
+              "z": 10.472723377429814,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 1,
+            "dashes": 4,
+            "distance": 6.272363006746695,
+            "end": 71.59999999999914,
+            "reason": "attack",
+            "to": {
+              "x": -12.94115192243766,
+              "z": 14.677749365044589,
+              "floor": 1
+            },
+            "catchEnd": 1
+          },
+          {
+            "at": 119.8000000000101,
+            "from": {
+              "x": 22.499978577875776,
+              "z": 12.088114650750045,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 3,
+            "dashes": 5,
+            "distance": 4.612397390661775,
+            "end": 120.90000000001035,
+            "reason": "attack",
+            "to": {
+              "x": 23.315079755223906,
+              "z": 16.19455220963619,
+              "floor": 1
+            },
+            "catchEnd": 3
+          },
+          {
+            "at": 141.15000000001496,
+            "from": {
+              "x": 18.5,
+              "z": -11.812499999999993,
+              "floor": 2
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 3,
+            "dashes": 3,
+            "distance": 5.9999999999999325,
+            "end": 142.15000000001518,
+            "reason": "cancel",
+            "to": {
+              "x": 18.5,
+              "z": -5.81250000000006,
+              "floor": 2
+            },
+            "catchEnd": 3
+          },
+          {
+            "at": 171.55000000002187,
+            "from": {
+              "x": 9.523274408269518,
+              "z": -7.6505117230945725,
+              "floor": 3
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 6,
+            "dashes": 5,
+            "distance": 9.999999999999948,
+            "end": 173.20000000002224,
+            "reason": "cancel",
+            "to": {
+              "x": 9.506826680269914,
+              "z": 2.349474750508409,
+              "floor": 3
+            },
+            "catchEnd": 6
+          },
+          {
+            "at": 199.95000000002833,
+            "from": {
+              "x": -15.812536518464828,
+              "z": -9.448601733431158,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 6,
+            "dashes": 3,
+            "distance": 6.00000000000004,
+            "end": 201.2000000000286,
+            "reason": "cancel",
+            "to": {
+              "x": -10.437171281360806,
+              "z": -11.435749950046407,
+              "floor": 1
+            },
+            "catchEnd": 6
+          },
+          {
+            "at": 227.80000000003466,
+            "from": {
+              "x": -17.162917066522734,
+              "z": 9.472814479844779,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": false,
+            "catchStart": 7,
+            "dashes": 4,
+            "distance": 7.8176461251071405,
+            "end": 229.12500000003496,
+            "reason": "cancel",
+            "to": {
+              "x": -9.406988042250761,
+              "z": 9.15746901791695,
+              "floor": 1
+            },
+            "catchEnd": 7
+          },
+          {
+            "at": 263.2000000000345,
+            "from": {
+              "x": -2.009265147734909,
+              "z": -3.9663648972855503,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 7,
+            "dashes": 6,
+            "distance": 7.6082205466474395,
+            "end": 264.825000000033,
+            "reason": "cancel",
+            "to": {
+              "x": -2.687907989852581,
+              "z": 0.059549404989957026,
+              "floor": 1
+            },
+            "catchEnd": 7
+          },
+          {
+            "at": 289.52500000001055,
+            "from": {
+              "x": -10.019134060753458,
+              "z": -6.498866079401363,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "fear",
+            "report": true,
+            "catchStart": 8,
+            "dashes": 4,
+            "distance": 4.689999999999994,
+            "end": 290.40000000000975,
+            "reason": "attack",
+            "to": {
+              "x": -8.997907045517456,
+              "z": -10.487921034831064,
+              "floor": 1
+            },
+            "catchEnd": 8
+          },
+          {
+            "at": 310.5749999999914,
+            "from": {
+              "x": 1.6745632836105648,
+              "z": -15.527534801651598,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "heartbeat",
+            "report": true,
+            "catchStart": 10,
+            "dashes": 3,
+            "distance": 5.999999999999989,
+            "end": 311.72499999999036,
+            "reason": "cancel",
+            "to": {
+              "x": 5.440673463298872,
+              "z": -12.228204566657967,
+              "floor": 1
+            },
+            "catchEnd": 10
+          },
+          {
+            "at": 353.07499999995275,
+            "from": {
+              "x": 9.447686751441715,
+              "z": -7.075022437172093,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 11,
+            "dashes": 3,
+            "distance": 5.739999999999954,
+            "end": 353.94999999995196,
+            "reason": "attack",
+            "to": {
+              "x": 12.182947760757632,
+              "z": -10.562228527600388,
+              "floor": 1
+            },
+            "catchEnd": 11
+          },
+          {
+            "at": 373.7749999999339,
+            "from": {
+              "x": 6.313327274541554,
+              "z": -16.526676957665014,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "fear",
+            "report": true,
+            "catchStart": 13,
+            "dashes": 2,
+            "distance": 4.000000000000005,
+            "end": 374.6749999999331,
+            "reason": "cancel",
+            "to": {
+              "x": 1.3046915084539188,
+              "z": -16.582412124778145,
+              "floor": 1
+            },
+            "catchEnd": 13
+          },
+          {
+            "at": 490.94999999982736,
+            "from": {
+              "x": -1.3000000000000003,
+              "z": 16.5,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": "heartbeat",
+            "report": true,
+            "catchStart": 14,
+            "dashes": 6,
+            "distance": 10.171197633262796,
+            "end": 492.82499999982565,
+            "reason": "attack",
+            "to": {
+              "x": -9.4410247256796,
+              "z": 18.599353843945583,
+              "floor": 1
+            },
+            "catchEnd": 14
+          },
+          {
+            "at": 537.5999999997849,
+            "from": {
+              "x": 8.595849229152327,
+              "z": 22.005201200458526,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 15,
+            "dashes": 6,
+            "distance": 10.573575669797707,
+            "end": 539.3249999997834,
+            "reason": "attack",
+            "to": {
+              "x": 14.59075995769112,
+              "z": 16.57795486797545,
+              "floor": 1
+            },
+            "catchEnd": 15
+          },
+          {
+            "at": 572.2499999997534,
+            "from": {
+              "x": 5.395009351243094,
+              "z": 22.02206758939559,
+              "floor": 1
+            },
+            "hadTrail": false,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 17,
+            "dashes": 0,
+            "distance": 0,
+            "end": 572.2749999997534,
+            "reason": "cancel",
+            "to": {
+              "x": 5.395009351243094,
+              "z": 22.02206758939559,
+              "floor": 1
+            },
+            "catchEnd": 17
+          },
+          {
+            "at": 643.3999999996887,
+            "from": {
+              "x": -1.5128221206580246,
+              "z": 16.441097874293295,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 17,
+            "dashes": 6,
+            "distance": 10.206687004532181,
+            "end": 645.4749999996868,
+            "reason": "cancel",
+            "to": {
+              "x": -3.7684673234905337,
+              "z": 9.929427911527906,
+              "floor": 1
+            },
+            "catchEnd": 17
+          },
+          {
+            "at": 765.2249999995779,
+            "from": {
+              "x": -4.175527380546014,
+              "z": 10.600910473244618,
+              "floor": 1
+            },
+            "hadTrail": true,
+            "trailKind": null,
+            "report": true,
+            "catchStart": 18,
+            "dashes": 1,
+            "distance": 1.3199999999999652,
+            "end": 765.4999999995777,
+            "reason": "cancel",
+            "to": {
+              "x": -3.9964980556358602,
+              "z": 11.908713402138005,
+              "floor": 1
+            },
+            "catchEnd": 18
+          }
+        ],
+        "activeSeconds": 20.34999999999129,
+        "readyPatrolSeconds": 372.2249999997317
+      }
+    }
+  }
+]

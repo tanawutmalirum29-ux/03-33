@@ -1,0 +1,19 @@
+diff --git a/src/dorm-ai.js b/src/dorm-ai.js
+index feb6a0c..ceacd0d 100644
+--- a/src/dorm-ai.js
++++ b/src/dorm-ai.js
+@@ -859,6 +859,14 @@ export function dormHunt(game,team,dt,speed,goal=null){
+           // not by walking randomly to unrelated rooms.
+           const q=available[0].q,near=[];
+           for(const r of [6,4])for(let k=0;k<8;k++){const a=k*Math.PI/4,p={x:q.x+Math.cos(a)*r,z:q.z+Math.sin(a)*r,floor:q.floor,v2:true};if(dormClear(game,p.x,p.z,p.floor)&&sight(q,p,game))near.push(p);}
++          // Expert Vesper guard the known open gate from its inward approach.
++          // A lateral loop right at the fence repeats the same 6m strip and
++          // sees runners only at the end of their exit path. The authored gate
++          // normal points into the map; favour clear points along that normal.
++          if(rank===3&&g.type==="shadow"&&game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&openGates.length===1){
++            const station=target(game,available[0].id),inward=p=>(p.x-q.x)*station.dx+(p.z-q.z)*station.dz;
++            near.sort((a,b)=>inward(b)-inward(a));
++          }
+           ranked.unshift(...near);
+         }
+       }

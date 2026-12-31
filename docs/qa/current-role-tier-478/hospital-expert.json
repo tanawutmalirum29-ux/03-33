@@ -1,0 +1,6793 @@
+[
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31711,
+    "i": 0,
+    "expert": "hunter",
+    "roles": [
+      "journalist",
+      "roman",
+      "runner",
+      "novice"
+    ],
+    "type": "warden",
+    "start": [
+      [
+        -30.25,
+        33.5,
+        11,
+        "mastery"
+      ],
+      [
+        -32,
+        -15.5,
+        11,
+        "mastery"
+      ],
+      [
+        -36,
+        -33.5,
+        10,
+        "adrenaline"
+      ],
+      [
+        16.5,
+        5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -10.25,
+        33.5,
+        11,
+        "golden"
+      ]
+    ],
+    "seconds": 534.4,
+    "result": "won",
+    "winner": "survivors",
+    "escaped": 4,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "stop": 2,
+          "delaySeconds": 4.75,
+          "skill": 1,
+          "escaped": 1
+        },
+        "score": 2764,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 1,
+        "name": "โรมัน",
+        "job": "roman",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "skill": 2,
+          "stop": 2,
+          "delaySeconds": 7,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3051,
+        "escapeRoute": 2
+      },
+      {
+        "slot": 2,
+        "name": "ไค",
+        "job": "runner",
+        "bot": true,
+        "perk": "adrenaline",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "delaySeconds": 11.25,
+          "skill": 3,
+          "stop": 4,
+          "escapeChase": 2,
+          "escaped": 1
+        },
+        "score": 3264,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 3,
+        "name": "ตะวัน",
+        "job": "novice",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 700,
+          "quests": 7,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3650,
+        "escapeRoute": 1
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "warden",
+        "bot": true,
+        "perk": "golden",
+        "status": "active",
+        "disconnected": false,
+        "catches": 9,
+        "performance": {
+          "chaseSeconds": 23,
+          "heartsHit": 9,
+          "skill": 4,
+          "downs": 6
+        },
+        "score": 2166
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "journalist",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "roman",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "warden",
+          "perk": "golden",
+          "minorPerks": [
+            "alertEar",
+            "hunterVault"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "journalist",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 0,
+        "batterySpent": 0.625,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 2,
+        "questPercent": 500,
+        "quests": 5,
+        "stop": 2,
+        "delaySeconds": 4.75,
+        "skill": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "1",
+        "role": "roman",
+        "perk": "mastery",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 1,
+        "batterySpent": 47.127,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "questPercent": 500,
+        "quests": 5,
+        "skill": 2,
+        "stop": 2,
+        "delaySeconds": 7,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "2",
+        "role": "runner",
+        "perk": "adrenaline",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 2,
+        "batterySpent": 76.129,
+        "paidFrozenSeconds": 2.4,
+        "selfRevives": 2,
+        "questPercent": 500,
+        "quests": 5,
+        "delaySeconds": 11.25,
+        "skill": 3,
+        "stop": 4,
+        "escapeChase": 2,
+        "escaped": 1
+      },
+      {
+        "slot": "3",
+        "role": "novice",
+        "perk": "mastery",
+        "wardsUsed": 0,
+        "wardHits": 0,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 700,
+        "quests": 7,
+        "exitOpen": 1,
+        "escaped": 1
+      }
+    ],
+    "rescueStats": {
+      "downs": 6,
+      "saved": 6,
+      "expired": 0,
+      "selfSaved": 6
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 15,
+          "distance": 1.2396835446558692,
+          "stationary": 14.75,
+          "nearUnseen": 1.5
+        },
+        "work:idle": {
+          "seconds": 0.5,
+          "distance": 0,
+          "stationary": 0.5,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 228.25,
+          "distance": 986.1260741583848,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:attack:windup": {
+          "seconds": 6.75,
+          "distance": 22.762512882995686,
+          "stationary": 1.25,
+          "nearUnseen": 0.5
+        },
+        "work:stun": {
+          "seconds": 13,
+          "distance": 2.342662615739338,
+          "stationary": 12,
+          "nearUnseen": 0.5
+        },
+        "work:visible": {
+          "seconds": 21.25,
+          "distance": 92.65234118982183,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 21.25,
+          "distance": 2.8846580073638446,
+          "stationary": 19.75,
+          "nearUnseen": 0.75
+        },
+        "work:trail": {
+          "seconds": 13.25,
+          "distance": 54.982286868941145,
+          "stationary": 0,
+          "nearUnseen": 1.5
+        },
+        "work:attack:strike": {
+          "seconds": 0.75,
+          "distance": 3.593580626435547,
+          "stationary": 0.25,
+          "nearUnseen": 0.25
+        },
+        "work:interaction": {
+          "seconds": 1.5,
+          "distance": 1.6478622937372043,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:patrol": {
+          "seconds": 157.5,
+          "distance": 644.4151834826275,
+          "stationary": 9,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 10,
+          "distance": 1.3095309610760428,
+          "stationary": 9.5,
+          "nearUnseen": 0
+        },
+        "exit:trail": {
+          "seconds": 11.5,
+          "distance": 49.511615794229066,
+          "stationary": 0,
+          "nearUnseen": 1
+        },
+        "exit:visible": {
+          "seconds": 10.25,
+          "distance": 44.149604028623564,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:windup": {
+          "seconds": 3.25,
+          "distance": 9.027745569110422,
+          "stationary": 1,
+          "nearUnseen": 0
+        },
+        "exit:attack:strike": {
+          "seconds": 0.25,
+          "distance": 0.10982026387874572,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:recovery": {
+          "seconds": 14,
+          "distance": 1.3122652240990884,
+          "stationary": 12.75,
+          "nearUnseen": 0
+        },
+        "exit:stun": {
+          "seconds": 4.75,
+          "distance": 0.5275146430808165,
+          "stationary": 4.5,
+          "nearUnseen": 0.25
+        },
+        "exit:interaction": {
+          "seconds": 1.5,
+          "distance": 1.6246760892731749,
+          "stationary": 0,
+          "nearUnseen": 0
+        }
+      },
+      "stalls": [
+        {
+          "at": 345.24999999995987,
+          "mode": "patrol",
+          "pos": {
+            "x": 13,
+            "z": 22.6,
+            "floor": 11
+          },
+          "roam": {
+            "x": 0,
+            "z": 37,
+            "floor": 10
+          },
+          "trail": null,
+          "until": 348.4999999999569,
+          "near": 17.81
+        },
+        {
+          "at": 363.49999999994327,
+          "mode": "patrol",
+          "pos": {
+            "x": -13,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 366.7499999999403,
+          "near": 9.62
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -10.25,
+            "z": 33.5,
+            "floor": 11
+          }
+        },
+        {
+          "time": 78.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": 43.08,
+            "z": 20.07,
+            "floor": 11
+          }
+        },
+        {
+          "time": 136.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": -8.18,
+            "z": 1.11,
+            "floor": 11
+          }
+        },
+        {
+          "time": 221.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": 2.77,
+            "z": -34.13,
+            "floor": 11
+          }
+        },
+        {
+          "time": 226.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": 4.25,
+            "z": -40.63,
+            "floor": 11
+          }
+        },
+        {
+          "time": 263.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": -14.28,
+            "z": -27.91,
+            "floor": 10
+          }
+        },
+        {
+          "time": 321.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": 44.85,
+            "z": 28.13,
+            "floor": 11
+          }
+        },
+        {
+          "time": 378.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": 9.85,
+            "z": 29.62,
+            "floor": 10
+          }
+        },
+        {
+          "time": 386.75,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": 5.41,
+            "z": 28.28,
+            "floor": 10
+          }
+        },
+        {
+          "time": 426.75,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 7,
+          "pos": {
+            "x": -46.39,
+            "z": 21.19,
+            "floor": 11
+          }
+        },
+        {
+          "time": 465.75,
+          "phase": "exit",
+          "exits": 2,
+          "catches": 7,
+          "pos": {
+            "x": -63.39,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "time": 476.5,
+          "phase": "exit",
+          "exits": 2,
+          "catches": 8,
+          "pos": {
+            "x": -44.01,
+            "z": 8.8,
+            "floor": 11
+          }
+        },
+        {
+          "time": 503,
+          "phase": "exit",
+          "exits": 2,
+          "catches": 9,
+          "pos": {
+            "x": 1.13,
+            "z": 39.02,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31711,
+    "i": 0,
+    "expert": "survivors",
+    "roles": [
+      "journalist",
+      "roman",
+      "runner",
+      "novice"
+    ],
+    "type": "warden",
+    "start": [
+      [
+        -30.25,
+        33.5,
+        11,
+        "quiet"
+      ],
+      [
+        -32,
+        -15.5,
+        11,
+        "mastery"
+      ],
+      [
+        -36,
+        -33.5,
+        10,
+        "adrenaline"
+      ],
+      [
+        16.5,
+        5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -10.25,
+        33.5,
+        11,
+        "hearing"
+      ]
+    ],
+    "seconds": 442.625,
+    "result": "won",
+    "winner": "draw",
+    "escaped": 2,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 300,
+          "quests": 3,
+          "skill": 2,
+          "stop": 3,
+          "delaySeconds": 5.5
+        },
+        "score": 1707
+      },
+      {
+        "slot": 1,
+        "name": "โรมัน",
+        "job": "roman",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "stop": 1,
+          "skill": 2,
+          "delaySeconds": 4
+        },
+        "score": 2932
+      },
+      {
+        "slot": 2,
+        "name": "ไค",
+        "job": "runner",
+        "bot": true,
+        "perk": "adrenaline",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 700,
+          "quests": 7,
+          "escaped": 1
+        },
+        "score": 3450,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 3,
+        "name": "ตะวัน",
+        "job": "novice",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "skill": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3280,
+        "escapeRoute": 1
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "warden",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 7,
+        "performance": {
+          "chaseSeconds": 9.5,
+          "heartsHit": 8,
+          "skill": 4,
+          "downs": 6,
+          "deaths": 2
+        },
+        "score": 2639
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "journalist",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "roman",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "warden",
+          "perk": "hearing",
+          "minorPerks": [
+            "alertEar",
+            "bloodhound"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "journalist",
+        "perk": "quiet",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 77.783,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "questPercent": 300,
+        "quests": 3,
+        "skill": 2,
+        "stop": 3,
+        "delaySeconds": 5.5
+      },
+      {
+        "slot": "1",
+        "role": "roman",
+        "perk": "mastery",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 0,
+        "batterySpent": 42.354,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 2,
+        "questPercent": 600,
+        "quests": 6,
+        "stop": 1,
+        "skill": 2,
+        "delaySeconds": 4
+      },
+      {
+        "slot": "2",
+        "role": "runner",
+        "perk": "adrenaline",
+        "wardsUsed": 0,
+        "wardHits": 0,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 700,
+        "quests": 7,
+        "escaped": 1
+      },
+      {
+        "slot": "3",
+        "role": "novice",
+        "perk": "mastery",
+        "wardsUsed": 0,
+        "wardHits": 0,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 600,
+        "quests": 6,
+        "skill": 1,
+        "exitOpen": 1,
+        "escaped": 1
+      }
+    ],
+    "rescueStats": {
+      "downs": 6,
+      "saved": 4,
+      "expired": 2,
+      "selfSaved": 4
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 5,
+          "distance": 0,
+          "stationary": 5,
+          "nearUnseen": 0
+        },
+        "work:idle": {
+          "seconds": 0.25,
+          "distance": 0,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 245.75,
+          "distance": 1057.8049065493767,
+          "stationary": 0.75,
+          "nearUnseen": 0
+        },
+        "work:stun": {
+          "seconds": 14.5,
+          "distance": 3.3688767718160895,
+          "stationary": 13,
+          "nearUnseen": 0.5
+        },
+        "work:attack:windup": {
+          "seconds": 5.75,
+          "distance": 24.283039704646797,
+          "stationary": 1,
+          "nearUnseen": 0
+        },
+        "work:visible": {
+          "seconds": 9.75,
+          "distance": 40.757415391966106,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:trail": {
+          "seconds": 4.75,
+          "distance": 18.47165553100441,
+          "stationary": 0,
+          "nearUnseen": 1.75
+        },
+        "work:attack:recovery": {
+          "seconds": 19.5,
+          "distance": 2.4309287123823355,
+          "stationary": 18.25,
+          "nearUnseen": 0.25
+        },
+        "work:attack:strike": {
+          "seconds": 0.75,
+          "distance": 2.049055086794705,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:interaction": {
+          "seconds": 3,
+          "distance": 2.834522952057535,
+          "stationary": 0,
+          "nearUnseen": 0.25
+        },
+        "exit:patrol": {
+          "seconds": 104.5,
+          "distance": 495.87198766565655,
+          "stationary": 0.5,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 5,
+          "distance": 0.7900000000002834,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "exit:trail": {
+          "seconds": 4.25,
+          "distance": 18.07262560423051,
+          "stationary": 0,
+          "nearUnseen": 0.75
+        },
+        "exit:inactive": {
+          "seconds": 10,
+          "distance": 0.5437989226961294,
+          "stationary": 9.75,
+          "nearUnseen": 10
+        },
+        "exit:visible": {
+          "seconds": 3.25,
+          "distance": 14.60725650769308,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:interaction": {
+          "seconds": 3.25,
+          "distance": 3.5074073343262357,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:windup": {
+          "seconds": 0.5,
+          "distance": 0.9888254703319908,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:recovery": {
+          "seconds": 2.75,
+          "distance": 1.4796453110113361,
+          "stationary": 2.5,
+          "nearUnseen": 0
+        },
+        "exit:idle": {
+          "seconds": 0.25,
+          "distance": 0.000963392029753864,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        }
+      },
+      "stalls": [],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -10.25,
+            "z": 33.5,
+            "floor": 11
+          }
+        },
+        {
+          "time": 85.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": 45.05,
+            "z": 15.04,
+            "floor": 11
+          }
+        },
+        {
+          "time": 96,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": 46.24,
+            "z": -8.65,
+            "floor": 11
+          }
+        },
+        {
+          "time": 243.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": -23.37,
+            "z": -32.61,
+            "floor": 10
+          }
+        },
+        {
+          "time": 263,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": -19.65,
+            "z": -23.02,
+            "floor": 10
+          }
+        },
+        {
+          "time": 282.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": 7.94,
+            "z": -27.74,
+            "floor": 10
+          }
+        },
+        {
+          "time": 301.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": 10.77,
+            "z": -29.81,
+            "floor": 10
+          }
+        },
+        {
+          "time": 309,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": 22.43,
+            "z": -33.39,
+            "floor": 10
+          }
+        },
+        {
+          "time": 415.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": 19.84,
+            "z": 25.14,
+            "floor": 11
+          }
+        },
+        {
+          "time": 417,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 7,
+          "pos": {
+            "x": 19.84,
+            "z": 25.14,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31712,
+    "i": 1,
+    "expert": "hunter",
+    "roles": [
+      "runner",
+      "medic",
+      "blind",
+      "guard"
+    ],
+    "type": "doll",
+    "start": [
+      [
+        22.5,
+        -33.5,
+        10,
+        "adrenaline"
+      ],
+      [
+        22.9,
+        5.4,
+        11,
+        "solidarity"
+      ],
+      [
+        25.5,
+        -15.5,
+        11,
+        "keen"
+      ],
+      [
+        -7,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        -7,
+        15,
+        11,
+        "hopeExtinguished"
+      ]
+    ],
+    "seconds": 491.1,
+    "result": "won",
+    "winner": "hunter",
+    "escaped": 1,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "ไค",
+        "job": "runner",
+        "bot": true,
+        "perk": "adrenaline",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "stop": 5,
+          "delaySeconds": 18.25,
+          "skill": 2,
+          "questPercent": 200,
+          "quests": 2
+        },
+        "score": 1415
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 700,
+          "quests": 7,
+          "stop": 5,
+          "delaySeconds": 16.75,
+          "exitOpen": 1
+        },
+        "score": 3700
+      },
+      {
+        "slot": 2,
+        "name": "เรน",
+        "job": "blind",
+        "bot": true,
+        "perk": "keen",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "skill": 4,
+          "stop": 2,
+          "questPercent": 400,
+          "quests": 4,
+          "delaySeconds": 4.5
+        },
+        "score": 2254
+      },
+      {
+        "slot": 3,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 700,
+          "quests": 7,
+          "stop": 2,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3770,
+        "escapeRoute": 2
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "doll",
+        "bot": true,
+        "perk": "hopeExtinguished",
+        "status": "active",
+        "disconnected": false,
+        "catches": 11,
+        "performance": {
+          "heartsHit": 13,
+          "chaseSeconds": 39.5,
+          "downs": 8,
+          "deaths": 3
+        },
+        "score": 3479
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "doll",
+          "perk": "hopeExtinguished",
+          "minorPerks": [
+            "swiftBreak",
+            "windowSeal"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "runner",
+        "perk": "adrenaline",
+        "wardsUsed": 3,
+        "wardHits": 3,
+        "lightStops": 1,
+        "batterySpent": 104.702,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "stop": 5,
+        "delaySeconds": 18.25,
+        "skill": 2,
+        "questPercent": 200,
+        "quests": 2
+      },
+      {
+        "slot": "1",
+        "role": "medic",
+        "perk": "solidarity",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 3,
+        "batterySpent": 122.998,
+        "paidFrozenSeconds": 3.6,
+        "selfRevives": 2,
+        "questPercent": 700,
+        "quests": 7,
+        "stop": 5,
+        "delaySeconds": 16.75,
+        "exitOpen": 1
+      },
+      {
+        "slot": "2",
+        "role": "blind",
+        "perk": "keen",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 1,
+        "batterySpent": 39.198,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "skill": 4,
+        "stop": 2,
+        "questPercent": 400,
+        "quests": 4,
+        "delaySeconds": 4.5
+      },
+      {
+        "slot": "3",
+        "role": "guard",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 700,
+        "quests": 7,
+        "stop": 2,
+        "exitOpen": 1,
+        "escaped": 1
+      }
+    ],
+    "rescueStats": {
+      "downs": 8,
+      "saved": 6,
+      "expired": 2,
+      "selfSaved": 6
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 15,
+          "distance": 0.33080465297234896,
+          "stationary": 14.75,
+          "nearUnseen": 3.75
+        },
+        "work:idle": {
+          "seconds": 1,
+          "distance": 0.009067322840213443,
+          "stationary": 1,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 194,
+          "distance": 901.4677905274496,
+          "stationary": 1,
+          "nearUnseen": 0.75
+        },
+        "work:trail": {
+          "seconds": 9,
+          "distance": 35.94877105124179,
+          "stationary": 0,
+          "nearUnseen": 2.75
+        },
+        "work:visible": {
+          "seconds": 39.75,
+          "distance": 166.66434328466443,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:stun": {
+          "seconds": 13,
+          "distance": 6.285983639965828,
+          "stationary": 10.75,
+          "nearUnseen": 0
+        },
+        "work:attack:windup": {
+          "seconds": 2.75,
+          "distance": 8.969898851443052,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 25.5,
+          "distance": 2.422948024479851,
+          "stationary": 24.25,
+          "nearUnseen": 0.5
+        },
+        "work:interaction": {
+          "seconds": 2.25,
+          "distance": 0.028265582642032345,
+          "stationary": 2.25,
+          "nearUnseen": 0
+        },
+        "work:attack:strike": {
+          "seconds": 0.5,
+          "distance": 0.22620844392899053,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:transit": {
+          "seconds": 5,
+          "distance": 0.6700000000002113,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "exit:visible": {
+          "seconds": 10.5,
+          "distance": 42.89642244043696,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:windup": {
+          "seconds": 0.75,
+          "distance": 2.84486209979476,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:recovery": {
+          "seconds": 5.5,
+          "distance": 0.8342387631192187,
+          "stationary": 5.25,
+          "nearUnseen": 0
+        },
+        "exit:patrol": {
+          "seconds": 132.75,
+          "distance": 543.0395058460194,
+          "stationary": 9.75,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 20,
+          "distance": 1.708505225595121,
+          "stationary": 19,
+          "nearUnseen": 0
+        },
+        "exit:stun": {
+          "seconds": 2.5,
+          "distance": 1.7244957294693724,
+          "stationary": 2,
+          "nearUnseen": 0
+        },
+        "exit:trail": {
+          "seconds": 1.5,
+          "distance": 6.739348496794135,
+          "stationary": 0,
+          "nearUnseen": 0.5
+        },
+        "exit:inactive": {
+          "seconds": 10,
+          "distance": 0.6498716772264027,
+          "stationary": 9.75,
+          "nearUnseen": 0.75
+        }
+      },
+      "stalls": [
+        {
+          "at": 324.7499999999785,
+          "mode": "patrol",
+          "pos": {
+            "x": -13,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": 0,
+            "z": 56,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 327.99999999997556,
+          "near": null
+        },
+        {
+          "at": 412.7499999998985,
+          "mode": "patrol",
+          "pos": {
+            "x": -13,
+            "z": 22.6,
+            "floor": 11
+          },
+          "roam": {
+            "x": 0,
+            "z": 37,
+            "floor": 10
+          },
+          "trail": null,
+          "until": 415.9999999998955,
+          "near": null
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -7,
+            "z": 15,
+            "floor": 11
+          }
+        },
+        {
+          "time": 41.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": -6.42,
+            "z": -20.17,
+            "floor": 11
+          }
+        },
+        {
+          "time": 65.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": 15.76,
+            "z": 9.56,
+            "floor": 11
+          }
+        },
+        {
+          "time": 105.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": 13.11,
+            "z": -9.57,
+            "floor": 11
+          }
+        },
+        {
+          "time": 171.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": -30.14,
+            "z": 31.3,
+            "floor": 11
+          }
+        },
+        {
+          "time": 232.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": 10.42,
+            "z": -31.76,
+            "floor": 10
+          }
+        },
+        {
+          "time": 243,
+          "phase": "work",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": -13.21,
+            "z": -31.29,
+            "floor": 10
+          }
+        },
+        {
+          "time": 269.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": -1.44,
+            "z": -33.02,
+            "floor": 10
+          }
+        },
+        {
+          "time": 291.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 8,
+          "pos": {
+            "x": -21.92,
+            "z": 10.5,
+            "floor": 10
+          }
+        },
+        {
+          "time": 307.75,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 8,
+          "pos": {
+            "x": -1.57,
+            "z": -32.13,
+            "floor": 10
+          }
+        },
+        {
+          "time": 308.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 9,
+          "pos": {
+            "x": -1.45,
+            "z": -32.91,
+            "floor": 10
+          }
+        },
+        {
+          "time": 402,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 10,
+          "pos": {
+            "x": -36.28,
+            "z": 9.9,
+            "floor": 11
+          }
+        },
+        {
+          "time": 476.75,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 10,
+          "pos": {
+            "x": -50.86,
+            "z": -12.56,
+            "floor": 11
+          }
+        },
+        {
+          "time": 481.5,
+          "phase": "exit",
+          "exits": 2,
+          "catches": 10,
+          "pos": {
+            "x": -47.5,
+            "z": 6.89,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31712,
+    "i": 1,
+    "expert": "survivors",
+    "roles": [
+      "runner",
+      "medic",
+      "blind",
+      "guard"
+    ],
+    "type": "doll",
+    "start": [
+      [
+        22.5,
+        -33.5,
+        10,
+        "adrenaline"
+      ],
+      [
+        22.9,
+        5.4,
+        11,
+        "solidarity"
+      ],
+      [
+        25.5,
+        -15.5,
+        11,
+        "keen"
+      ],
+      [
+        -7,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        -7,
+        15,
+        11,
+        "hopeExtinguished"
+      ]
+    ],
+    "seconds": 446.9,
+    "result": "won",
+    "winner": "survivors",
+    "escaped": 4,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "ไค",
+        "job": "runner",
+        "bot": true,
+        "perk": "adrenaline",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "stop": 3,
+          "questPercent": 400,
+          "quests": 4,
+          "delaySeconds": 11.25,
+          "skill": 1,
+          "escaped": 1
+        },
+        "score": 2394,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 1,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 800,
+          "quests": 8,
+          "stop": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 4160,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 2,
+        "name": "เรน",
+        "job": "blind",
+        "bot": true,
+        "perk": "keen",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "stop": 3,
+          "skill": 1,
+          "delaySeconds": 9.5,
+          "escaped": 1
+        },
+        "score": 3289,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 3,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 0,
+        "performance": {
+          "questPercent": 400,
+          "quests": 4,
+          "skill": 3,
+          "stop": 3,
+          "delaySeconds": 8,
+          "escaped": 1
+        },
+        "score": 2544,
+        "escapeRoute": 1
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "doll",
+        "bot": true,
+        "perk": "hopeExtinguished",
+        "status": "active",
+        "disconnected": false,
+        "catches": 4,
+        "performance": {
+          "heartsHit": 5,
+          "chaseSeconds": 28.75,
+          "downs": 2
+        },
+        "score": 858
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "runner",
+          "perk": "adrenaline",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "doll",
+          "perk": "hopeExtinguished",
+          "minorPerks": [
+            "swiftBreak",
+            "windowSeal"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "runner",
+        "perk": "adrenaline",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 65.221,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 0,
+        "stop": 3,
+        "questPercent": 400,
+        "quests": 4,
+        "delaySeconds": 11.25,
+        "skill": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "1",
+        "role": "medic",
+        "perk": "solidarity",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 800,
+        "quests": 8,
+        "stop": 1,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "2",
+        "role": "blind",
+        "perk": "keen",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 73.358,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 1,
+        "questPercent": 600,
+        "quests": 6,
+        "stop": 3,
+        "skill": 1,
+        "delaySeconds": 9.5,
+        "escaped": 1
+      },
+      {
+        "slot": "3",
+        "role": "guard",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 53.533,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 1,
+        "questPercent": 400,
+        "quests": 4,
+        "skill": 3,
+        "stop": 3,
+        "delaySeconds": 8,
+        "escaped": 1
+      }
+    ],
+    "rescueStats": {
+      "downs": 2,
+      "saved": 2,
+      "expired": 0,
+      "selfSaved": 2
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 15,
+          "distance": 0.138229130884968,
+          "stationary": 15,
+          "nearUnseen": 3.25
+        },
+        "work:idle": {
+          "seconds": 0.5,
+          "distance": 0.0034724152145523776,
+          "stationary": 0.5,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 227.5,
+          "distance": 966.8375084243797,
+          "stationary": 5,
+          "nearUnseen": 3.25
+        },
+        "work:stun": {
+          "seconds": 12,
+          "distance": 4.380783933502034,
+          "stationary": 9.5,
+          "nearUnseen": 0
+        },
+        "work:visible": {
+          "seconds": 31.75,
+          "distance": 127.39619782618426,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:windup": {
+          "seconds": 1.25,
+          "distance": 3.8262274322005583,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 11,
+          "distance": 0.36736042377225325,
+          "stationary": 10.75,
+          "nearUnseen": 0
+        },
+        "work:trail": {
+          "seconds": 7.25,
+          "distance": 31.1792840302175,
+          "stationary": 0,
+          "nearUnseen": 2.75
+        },
+        "work:transit": {
+          "seconds": 5,
+          "distance": 0.1100000000002126,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "exit:visible": {
+          "seconds": 3.25,
+          "distance": 12.501476319631172,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:windup": {
+          "seconds": 0.25,
+          "distance": 0.6757227904457009,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:recovery": {
+          "seconds": 3.25,
+          "distance": 0.0683073260416308,
+          "stationary": 3.25,
+          "nearUnseen": 0
+        },
+        "exit:patrol": {
+          "seconds": 108,
+          "distance": 428.61323797979855,
+          "stationary": 9.75,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 15,
+          "distance": 2.067943027032159,
+          "stationary": 14.25,
+          "nearUnseen": 1.25
+        },
+        "exit:trail": {
+          "seconds": 0.75,
+          "distance": 2.245346979011054,
+          "stationary": 0,
+          "nearUnseen": 0.25
+        },
+        "exit:stun": {
+          "seconds": 1,
+          "distance": 0.688257438053812,
+          "stationary": 0.75,
+          "nearUnseen": 0
+        },
+        "exit:inactive": {
+          "seconds": 4.25,
+          "distance": 0.42485908618449114,
+          "stationary": 4,
+          "nearUnseen": 3.75
+        }
+      },
+      "stalls": [
+        {
+          "at": 276.2500000000226,
+          "mode": "patrol",
+          "pos": {
+            "x": 17,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": 16.5,
+            "z": 6.12,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 279.50000000001967,
+          "near": 55.61
+        },
+        {
+          "at": 357.7499999999485,
+          "mode": "patrol",
+          "pos": {
+            "x": -13,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": 0,
+            "z": 56,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 360.99999999994554,
+          "near": 16.43
+        },
+        {
+          "at": 398.49999999991144,
+          "mode": "patrol",
+          "pos": {
+            "x": -17,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 401.7499999999085,
+          "near": 29.99
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -7,
+            "z": 15,
+            "floor": 11
+          }
+        },
+        {
+          "time": 105.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": -23.42,
+            "z": -33.25,
+            "floor": 10
+          }
+        },
+        {
+          "time": 122.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": 9.76,
+            "z": -27.82,
+            "floor": 10
+          }
+        },
+        {
+          "time": 269.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": 18.01,
+            "z": 7.32,
+            "floor": 10
+          }
+        },
+        {
+          "time": 311.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": -15.27,
+            "z": -22.86,
+            "floor": 11
+          }
+        },
+        {
+          "time": 313.75,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": -19.41,
+            "z": -29.5,
+            "floor": 11
+          }
+        },
+        {
+          "time": 416,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 4,
+          "pos": {
+            "x": -48.91,
+            "z": 15.16,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31713,
+    "i": 2,
+    "expert": "hunter",
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "type": "cursedDoll",
+    "start": [
+      [
+        38.75,
+        33.5,
+        11,
+        "mastery"
+      ],
+      [
+        -20.75,
+        33.5,
+        11,
+        "quiet"
+      ],
+      [
+        22.9,
+        -5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -21,
+        15,
+        11,
+        "solidarity"
+      ],
+      [
+        -12.5,
+        -33.5,
+        10,
+        "revenge"
+      ]
+    ],
+    "seconds": 516.25,
+    "result": "won",
+    "winner": "draw",
+    "escaped": 2,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "ตะวัน",
+        "job": "novice",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "skill": 3,
+          "delaySeconds": 12.5,
+          "stop": 4,
+          "escapeChase": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3818,
+        "escapeRoute": 2
+      },
+      {
+        "slot": 1,
+        "name": "เลออน",
+        "job": "electrician",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "stop": 1,
+          "delaySeconds": 1.25,
+          "rescue": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 2964,
+        "escapeRoute": 2
+      },
+      {
+        "slot": 2,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "stop": 4,
+          "delaySeconds": 13.25
+        },
+        "score": 2530
+      },
+      {
+        "slot": 3,
+        "name": "เอเลน",
+        "job": "psychologist",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "stop": 5,
+          "delaySeconds": 13,
+          "skill": 3
+        },
+        "score": 3279
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "cursedDoll",
+        "bot": true,
+        "perk": "revenge",
+        "status": "active",
+        "disconnected": false,
+        "catches": 13,
+        "performance": {
+          "heartsHit": 13,
+          "skill": 1,
+          "chaseSeconds": 40,
+          "downs": 9,
+          "deaths": 2
+        },
+        "score": 3410
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "journalist",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "cursedDoll",
+          "perk": "revenge",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "novice",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 2,
+        "batterySpent": 101.3,
+        "paidFrozenSeconds": 2.4,
+        "selfRevives": 1,
+        "questPercent": 600,
+        "quests": 6,
+        "skill": 3,
+        "delaySeconds": 12.5,
+        "stop": 4,
+        "escapeChase": 1,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "1",
+        "role": "electrician",
+        "perk": "quiet",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 0,
+        "batterySpent": 12.083,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 1,
+        "questPercent": 500,
+        "quests": 5,
+        "stop": 1,
+        "delaySeconds": 1.25,
+        "rescue": 1,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "2",
+        "role": "journalist",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 2,
+        "batterySpent": 116.76,
+        "paidFrozenSeconds": 2.4,
+        "selfRevives": 2,
+        "questPercent": 500,
+        "quests": 5,
+        "stop": 4,
+        "delaySeconds": 13.25
+      },
+      {
+        "slot": "3",
+        "role": "psychologist",
+        "perk": "solidarity",
+        "wardsUsed": 3,
+        "wardHits": 3,
+        "lightStops": 2,
+        "batterySpent": 104.279,
+        "paidFrozenSeconds": 2.4,
+        "selfRevives": 2,
+        "questPercent": 600,
+        "quests": 6,
+        "stop": 5,
+        "delaySeconds": 13,
+        "skill": 3
+      }
+    ],
+    "rescueStats": {
+      "downs": 9,
+      "saved": 7,
+      "expired": 2,
+      "selfSaved": 6
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 25,
+          "distance": 2.1285385684636347,
+          "stationary": 24.5,
+          "nearUnseen": 6
+        },
+        "work:idle": {
+          "seconds": 1,
+          "distance": 0.006880206585096049,
+          "stationary": 1,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 218.5,
+          "distance": 1053.8959871952836,
+          "stationary": 3.5,
+          "nearUnseen": 0.25
+        },
+        "work:stun": {
+          "seconds": 16,
+          "distance": 3.546540890726599,
+          "stationary": 14.75,
+          "nearUnseen": 1.25
+        },
+        "work:visible": {
+          "seconds": 24.25,
+          "distance": 99.00841027334371,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:windup": {
+          "seconds": 1.75,
+          "distance": 19.26619980698714,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 17.75,
+          "distance": 1.662982542040537,
+          "stationary": 16.75,
+          "nearUnseen": 0.5
+        },
+        "work:attack:strike": {
+          "seconds": 0.25,
+          "distance": 0.002175221928216054,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:trail": {
+          "seconds": 8.75,
+          "distance": 32.39329818207788,
+          "stationary": 0,
+          "nearUnseen": 3
+        },
+        "exit:patrol": {
+          "seconds": 121.75,
+          "distance": 507.56492421298657,
+          "stationary": 4.5,
+          "nearUnseen": 0.25
+        },
+        "exit:transit": {
+          "seconds": 9.5,
+          "distance": 0.5600000000005387,
+          "stationary": 9.25,
+          "nearUnseen": 0
+        },
+        "exit:trail": {
+          "seconds": 5,
+          "distance": 20.12768099812543,
+          "stationary": 0.25,
+          "nearUnseen": 0.75
+        },
+        "exit:visible": {
+          "seconds": 27.75,
+          "distance": 112.97746051994508,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:stun": {
+          "seconds": 14.25,
+          "distance": 2.25376830106969,
+          "stationary": 13.25,
+          "nearUnseen": 0.25
+        },
+        "exit:attack:windup": {
+          "seconds": 2.5,
+          "distance": 9.109668504809857,
+          "stationary": 0,
+          "nearUnseen": 0.25
+        },
+        "exit:attack:strike": {
+          "seconds": 0.5,
+          "distance": 0.00921100100764206,
+          "stationary": 0.5,
+          "nearUnseen": 0.25
+        },
+        "exit:attack:recovery": {
+          "seconds": 22,
+          "distance": 1.9836066025772847,
+          "stationary": 20.75,
+          "nearUnseen": 1.25
+        }
+      },
+      "stalls": [
+        {
+          "at": 507.7499999998121,
+          "mode": "patrol",
+          "pos": {
+            "x": -17,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": 0,
+            "z": 56,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 510.9999999998091,
+          "near": 29.42
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -12.5,
+            "z": -33.5,
+            "floor": 10
+          }
+        },
+        {
+          "time": 45,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": -20,
+            "z": -33.08,
+            "floor": 11
+          }
+        },
+        {
+          "time": 65.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": 12.92,
+            "z": -40.41,
+            "floor": 11
+          }
+        },
+        {
+          "time": 110.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": -12.69,
+            "z": -28.17,
+            "floor": 10
+          }
+        },
+        {
+          "time": 250.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": -1.6,
+            "z": -29.55,
+            "floor": 10
+          }
+        },
+        {
+          "time": 253.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": -1.4,
+            "z": -32.46,
+            "floor": 10
+          }
+        },
+        {
+          "time": 257.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": -1.01,
+            "z": -29.13,
+            "floor": 10
+          }
+        },
+        {
+          "time": 313.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": -43.11,
+            "z": -1.48,
+            "floor": 11
+          }
+        },
+        {
+          "time": 372.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": -30.01,
+            "z": 29.98,
+            "floor": 10
+          }
+        },
+        {
+          "time": 395.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 8,
+          "pos": {
+            "x": -45.49,
+            "z": -9.99,
+            "floor": 11
+          }
+        },
+        {
+          "time": 420,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 9,
+          "pos": {
+            "x": -63.95,
+            "z": -7.94,
+            "floor": 11
+          }
+        },
+        {
+          "time": 423.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 10,
+          "pos": {
+            "x": -65.11,
+            "z": -10.23,
+            "floor": 11
+          }
+        },
+        {
+          "time": 436.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 11,
+          "pos": {
+            "x": -66.2,
+            "z": -11.28,
+            "floor": 11
+          }
+        },
+        {
+          "time": 445.75,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 12,
+          "pos": {
+            "x": -52.91,
+            "z": -14.81,
+            "floor": 11
+          }
+        },
+        {
+          "time": 450.25,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 12,
+          "pos": {
+            "x": -49.06,
+            "z": -7.15,
+            "floor": 11
+          }
+        },
+        {
+          "time": 495.5,
+          "phase": "exit",
+          "exits": 2,
+          "catches": 12,
+          "pos": {
+            "x": -24.45,
+            "z": 12.04,
+            "floor": 10
+          }
+        },
+        {
+          "time": 499,
+          "phase": "exit",
+          "exits": 2,
+          "catches": 13,
+          "pos": {
+            "x": -27.27,
+            "z": 0.95,
+            "floor": 10
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31713,
+    "i": 2,
+    "expert": "survivors",
+    "roles": [
+      "novice",
+      "electrician",
+      "journalist",
+      "psychologist"
+    ],
+    "type": "cursedDoll",
+    "start": [
+      [
+        38.75,
+        33.5,
+        11,
+        "mastery"
+      ],
+      [
+        -20.75,
+        33.5,
+        11,
+        "quiet"
+      ],
+      [
+        22.9,
+        -5.4,
+        11,
+        "quiet"
+      ],
+      [
+        -21,
+        15,
+        11,
+        "solidarity"
+      ],
+      [
+        -12.5,
+        -33.5,
+        10,
+        "hearing"
+      ]
+    ],
+    "seconds": 463.6,
+    "result": "won",
+    "winner": "hunter",
+    "escaped": 1,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "ตะวัน",
+        "job": "novice",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 400,
+          "quests": 4,
+          "stop": 2,
+          "skill": 3,
+          "rescue": 1,
+          "delaySeconds": 0.5
+        },
+        "score": 2312
+      },
+      {
+        "slot": 1,
+        "name": "เลออน",
+        "job": "electrician",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 300,
+          "quests": 3,
+          "stop": 3,
+          "delaySeconds": 11
+        },
+        "score": 1563
+      },
+      {
+        "slot": 2,
+        "name": "นารา",
+        "job": "journalist",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 700,
+          "quests": 7,
+          "skill": 1,
+          "stop": 2,
+          "delaySeconds": 1.5,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3855,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 3,
+        "name": "เอเลน",
+        "job": "psychologist",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "stop": 5,
+          "delaySeconds": 13.5,
+          "rescue": 1,
+          "skill": 2
+        },
+        "score": 3351
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "cursedDoll",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 15,
+        "performance": {
+          "heartsHit": 16,
+          "chaseSeconds": 26.5,
+          "downs": 10,
+          "skill": 3,
+          "deaths": 3
+        },
+        "score": 4293
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "novice",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "journalist",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "cursedDoll",
+          "perk": "hearing",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "novice",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 0,
+        "batterySpent": 7.152,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 2,
+        "questPercent": 400,
+        "quests": 4,
+        "stop": 2,
+        "skill": 3,
+        "rescue": 1,
+        "delaySeconds": 0.5
+      },
+      {
+        "slot": "1",
+        "role": "electrician",
+        "perk": "quiet",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 78.465,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "questPercent": 300,
+        "quests": 3,
+        "stop": 3,
+        "delaySeconds": 11
+      },
+      {
+        "slot": "2",
+        "role": "journalist",
+        "perk": "quiet",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 0,
+        "batterySpent": 18.377,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 1,
+        "questPercent": 700,
+        "quests": 7,
+        "skill": 1,
+        "stop": 2,
+        "delaySeconds": 1.5,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "3",
+        "role": "psychologist",
+        "perk": "solidarity",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 2,
+        "batterySpent": 95.479,
+        "paidFrozenSeconds": 2.4,
+        "selfRevives": 2,
+        "questPercent": 600,
+        "quests": 6,
+        "stop": 5,
+        "delaySeconds": 13.5,
+        "rescue": 1,
+        "skill": 2
+      }
+    ],
+    "rescueStats": {
+      "downs": 10,
+      "saved": 9,
+      "expired": 1,
+      "selfSaved": 7
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 15,
+          "distance": 0.2043843542719517,
+          "stationary": 15,
+          "nearUnseen": 7.75
+        },
+        "work:idle": {
+          "seconds": 1.25,
+          "distance": 42.050840463814254,
+          "stationary": 1,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 157.5,
+          "distance": 664.6508572055671,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "work:visible": {
+          "seconds": 30.5,
+          "distance": 187.74905264884885,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:stun": {
+          "seconds": 23,
+          "distance": 2.9149790906561517,
+          "stationary": 21.5,
+          "nearUnseen": 0
+        },
+        "work:attack:windup": {
+          "seconds": 3.25,
+          "distance": 9.447330396705325,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 31.75,
+          "distance": 1.3549977159013817,
+          "stationary": 30.5,
+          "nearUnseen": 0
+        },
+        "work:trail": {
+          "seconds": 5.25,
+          "distance": 19.01231949669725,
+          "stationary": 0,
+          "nearUnseen": 0.5
+        },
+        "work:attack:strike": {
+          "seconds": 0.5,
+          "distance": 0.008137184757958955,
+          "stationary": 0.5,
+          "nearUnseen": 0
+        },
+        "work:interaction": {
+          "seconds": 2.5,
+          "distance": 0.018468663442478703,
+          "stationary": 2.5,
+          "nearUnseen": 0
+        },
+        "work:transit": {
+          "seconds": 5,
+          "distance": 0.45000000000021245,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "exit:patrol": {
+          "seconds": 139.75,
+          "distance": 647.4993167513207,
+          "stationary": 7.5,
+          "nearUnseen": 0.5
+        },
+        "exit:inactive": {
+          "seconds": 10,
+          "distance": 0.5151818941722757,
+          "stationary": 9.75,
+          "nearUnseen": 10
+        },
+        "exit:trail": {
+          "seconds": 4.5,
+          "distance": 19.46090524243086,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:visible": {
+          "seconds": 5,
+          "distance": 20.911680496189415,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:windup": {
+          "seconds": 1,
+          "distance": 4.1527004923332145,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:recovery": {
+          "seconds": 11.25,
+          "distance": 1.3201314198461431,
+          "stationary": 10.5,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 10,
+          "distance": 0.7165693867305788,
+          "stationary": 9.75,
+          "nearUnseen": 0
+        },
+        "exit:stun": {
+          "seconds": 6.5,
+          "distance": 64.65437593630665,
+          "stationary": 6,
+          "nearUnseen": 0
+        },
+        "exit:idle": {
+          "seconds": 0.25,
+          "distance": 0.00391903946686998,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        }
+      },
+      "stalls": [
+        {
+          "at": 373.74999999993395,
+          "mode": "patrol",
+          "pos": {
+            "x": -13,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": 0,
+            "z": 56,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 376.999999999931,
+          "near": 61.83
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -12.5,
+            "z": -33.5,
+            "floor": 10
+          }
+        },
+        {
+          "time": 45,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": -19.77,
+            "z": -32.4,
+            "floor": 11
+          }
+        },
+        {
+          "time": 59.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": 12.88,
+            "z": -39.39,
+            "floor": 11
+          }
+        },
+        {
+          "time": 95.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": -6.65,
+            "z": -16.6,
+            "floor": 11
+          }
+        },
+        {
+          "time": 98.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": -6.34,
+            "z": -16.28,
+            "floor": 11
+          }
+        },
+        {
+          "time": 151.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": -15.74,
+            "z": -27.1,
+            "floor": 10
+          }
+        },
+        {
+          "time": 168.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": -27.45,
+            "z": 1.65,
+            "floor": 10
+          }
+        },
+        {
+          "time": 198.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": 5.29,
+            "z": -28,
+            "floor": 10
+          }
+        },
+        {
+          "time": 236.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 8,
+          "pos": {
+            "x": 5.82,
+            "z": -28.15,
+            "floor": 10
+          }
+        },
+        {
+          "time": 239.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 9,
+          "pos": {
+            "x": 5.43,
+            "z": -27.92,
+            "floor": 10
+          }
+        },
+        {
+          "time": 252.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 10,
+          "pos": {
+            "x": 14.97,
+            "z": -27.88,
+            "floor": 10
+          }
+        },
+        {
+          "time": 259.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 11,
+          "pos": {
+            "x": -0.81,
+            "z": -28.62,
+            "floor": 10
+          }
+        },
+        {
+          "time": 275.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 11,
+          "pos": {
+            "x": -23.87,
+            "z": -29.59,
+            "floor": 10
+          }
+        },
+        {
+          "time": 299.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 12,
+          "pos": {
+            "x": -30.07,
+            "z": 32.23,
+            "floor": 10
+          }
+        },
+        {
+          "time": 339.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 13,
+          "pos": {
+            "x": -67.35,
+            "z": -9.23,
+            "floor": 11
+          }
+        },
+        {
+          "time": 421.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 14,
+          "pos": {
+            "x": -65.9,
+            "z": -8.63,
+            "floor": 11
+          }
+        },
+        {
+          "time": 426,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 15,
+          "pos": {
+            "x": -61.33,
+            "z": -15.12,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31714,
+    "i": 3,
+    "expert": "hunter",
+    "roles": [
+      "engineer",
+      "magician",
+      "roman",
+      "kairos"
+    ],
+    "type": "blackout",
+    "start": [
+      [
+        -7,
+        34,
+        10,
+        "quiet"
+      ],
+      [
+        35.75,
+        -33.5,
+        10,
+        "mastery"
+      ],
+      [
+        -22,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        22.9,
+        -5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -29.3,
+        -5.4,
+        11,
+        "silent"
+      ]
+    ],
+    "seconds": 488.175,
+    "result": "won",
+    "winner": "survivors",
+    "escaped": 3,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "อีธาน",
+        "job": "engineer",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 720,
+          "quests": 7.2,
+          "stop": 2,
+          "delaySeconds": 14,
+          "escaped": 1
+        },
+        "score": 3702,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 1,
+        "name": "ลูเซียน",
+        "job": "magician",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 680,
+          "quests": 6,
+          "skill": 2,
+          "rescue": 2,
+          "stop": 1,
+          "escaped": 1
+        },
+        "score": 3760,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 2,
+        "name": "โรมัน",
+        "job": "roman",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 100,
+          "stop": 1,
+          "delaySeconds": 0.25,
+          "skill": 1,
+          "quests": 1
+        },
+        "score": 591
+      },
+      {
+        "slot": 3,
+        "name": "ไครอส",
+        "job": "kairos",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "stop": 6,
+          "delaySeconds": 6.5,
+          "questPercent": 680,
+          "quests": 6.8,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3940,
+        "escapeRoute": 1
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "blackout",
+        "bot": true,
+        "perk": "silent",
+        "status": "active",
+        "disconnected": false,
+        "catches": 12,
+        "performance": {
+          "interrupt": 2,
+          "chaseSeconds": 20.75,
+          "heartsHit": 12,
+          "downs": 7,
+          "skill": 4,
+          "deaths": 1
+        },
+        "score": 3012
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "engineer",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "magician",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "roman",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "kairos",
+          "perk": "mastery",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "blackout",
+          "perk": "silent",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "engineer",
+        "perk": "quiet",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 1,
+        "batterySpent": 64.015,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 1,
+        "questPercent": 720,
+        "quests": 7.2,
+        "stop": 2,
+        "delaySeconds": 14,
+        "escaped": 1
+      },
+      {
+        "slot": "1",
+        "role": "magician",
+        "perk": "mastery",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 0,
+        "batterySpent": 0.208,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 1,
+        "questPercent": 680,
+        "quests": 6,
+        "skill": 2,
+        "rescue": 2,
+        "stop": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "2",
+        "role": "roman",
+        "perk": "mastery",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 0,
+        "batterySpent": 17.935,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 1,
+        "questPercent": 100,
+        "stop": 1,
+        "delaySeconds": 0.25,
+        "skill": 1,
+        "quests": 1
+      },
+      {
+        "slot": "3",
+        "role": "kairos",
+        "perk": "mastery",
+        "wardsUsed": 3,
+        "wardHits": 3,
+        "lightStops": 3,
+        "batterySpent": 83.408,
+        "paidFrozenSeconds": 3.6,
+        "selfRevives": 2,
+        "stop": 6,
+        "delaySeconds": 6.5,
+        "questPercent": 680,
+        "quests": 6.8,
+        "exitOpen": 1,
+        "escaped": 1
+      }
+    ],
+    "rescueStats": {
+      "downs": 7,
+      "saved": 7,
+      "expired": 0,
+      "selfSaved": 5
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 5,
+          "distance": 0,
+          "stationary": 5,
+          "nearUnseen": 0
+        },
+        "work:idle": {
+          "seconds": 1.25,
+          "distance": 0.018367440805475484,
+          "stationary": 1.25,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 215,
+          "distance": 913.4993104248655,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "work:visible": {
+          "seconds": 20,
+          "distance": 62.736812582546754,
+          "stationary": 5.25,
+          "nearUnseen": 0
+        },
+        "work:stun": {
+          "seconds": 13.5,
+          "distance": 2.6859301238150013,
+          "stationary": 12.25,
+          "nearUnseen": 0
+        },
+        "work:trail": {
+          "seconds": 14.75,
+          "distance": 60.00470843134999,
+          "stationary": 0.5,
+          "nearUnseen": 3
+        },
+        "work:attack:windup": {
+          "seconds": 2,
+          "distance": 8.60334417575114,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 24.25,
+          "distance": 5.941810053805435,
+          "stationary": 22,
+          "nearUnseen": 0
+        },
+        "work:interaction": {
+          "seconds": 10.25,
+          "distance": 6.859205272164763,
+          "stationary": 2.25,
+          "nearUnseen": 0
+        },
+        "work:transit": {
+          "seconds": 5,
+          "distance": 0.11000000000028365,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "exit:patrol": {
+          "seconds": 96,
+          "distance": 435.29361355309595,
+          "stationary": 12,
+          "nearUnseen": 2.25
+        },
+        "exit:transit": {
+          "seconds": 20,
+          "distance": 2.3780822816971323,
+          "stationary": 19.25,
+          "nearUnseen": 2
+        },
+        "exit:trail": {
+          "seconds": 13,
+          "distance": 53.37913206878557,
+          "stationary": 0.25,
+          "nearUnseen": 3
+        },
+        "exit:visible": {
+          "seconds": 16.75,
+          "distance": 69.38213303152028,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:inactive": {
+          "seconds": 10,
+          "distance": 0.6341214284897652,
+          "stationary": 9.75,
+          "nearUnseen": 2
+        },
+        "exit:attack:windup": {
+          "seconds": 1.25,
+          "distance": 4.3698844985190215,
+          "stationary": 0,
+          "nearUnseen": 0.25
+        },
+        "exit:attack:recovery": {
+          "seconds": 12.5,
+          "distance": 1.1910712453050356,
+          "stationary": 11.75,
+          "nearUnseen": 0.75
+        },
+        "exit:stun": {
+          "seconds": 7.75,
+          "distance": 1.81694917229005,
+          "stationary": 7.25,
+          "nearUnseen": 0
+        }
+      },
+      "stalls": [
+        {
+          "at": 95.00000000000446,
+          "mode": "visible",
+          "pos": {
+            "x": 0.09,
+            "z": 1.03,
+            "floor": 11
+          },
+          "roam": {
+            "x": 16.5,
+            "z": 6.12,
+            "floor": 11
+          },
+          "trail": {
+            "x": -1.06,
+            "z": 3.76,
+            "floor": 11
+          },
+          "until": 98.00000000000514,
+          "near": 2.96
+        },
+        {
+          "at": 285.750000000014,
+          "mode": "patrol",
+          "pos": {
+            "x": 17,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": 20.75,
+            "z": 34.92,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 289.000000000011,
+          "near": null
+        },
+        {
+          "at": 381.2499999999271,
+          "mode": "patrol",
+          "pos": {
+            "x": 13,
+            "z": 22.6,
+            "floor": 11
+          },
+          "roam": {
+            "x": 0,
+            "z": 37,
+            "floor": 10
+          },
+          "trail": null,
+          "until": 384.49999999992417,
+          "near": 86.07
+        },
+        {
+          "at": 477.74999999983936,
+          "mode": "patrol",
+          "pos": {
+            "x": -13,
+            "z": 22.6,
+            "floor": 11
+          },
+          "roam": {
+            "x": 0,
+            "z": 37,
+            "floor": 10
+          },
+          "trail": null,
+          "until": 480.9999999998364,
+          "near": 44.91
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -29.3,
+            "z": -5.4,
+            "floor": 11
+          }
+        },
+        {
+          "time": 22,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": 6.39,
+            "z": 1.29,
+            "floor": 11
+          }
+        },
+        {
+          "time": 33,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": -6.74,
+            "z": 9.91,
+            "floor": 11
+          }
+        },
+        {
+          "time": 68.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": 0.03,
+            "z": 3.77,
+            "floor": 11
+          }
+        },
+        {
+          "time": 104,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": -6.4,
+            "z": 10.11,
+            "floor": 11
+          }
+        },
+        {
+          "time": 119.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": -9.82,
+            "z": 6.31,
+            "floor": 11
+          }
+        },
+        {
+          "time": 147.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": -1.98,
+            "z": 3.8,
+            "floor": 11
+          }
+        },
+        {
+          "time": 172.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": 9.67,
+            "z": -9.87,
+            "floor": 11
+          }
+        },
+        {
+          "time": 188.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 8,
+          "pos": {
+            "x": -12.32,
+            "z": -8.23,
+            "floor": 11
+          }
+        },
+        {
+          "time": 311,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 8,
+          "pos": {
+            "x": 44.98,
+            "z": 17.3,
+            "floor": 11
+          }
+        },
+        {
+          "time": 401.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 9,
+          "pos": {
+            "x": 7.13,
+            "z": 28.18,
+            "floor": 10
+          }
+        },
+        {
+          "time": 406,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 10,
+          "pos": {
+            "x": 2.68,
+            "z": 22.91,
+            "floor": 10
+          }
+        },
+        {
+          "time": 418.75,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 10,
+          "pos": {
+            "x": -18.28,
+            "z": 19.49,
+            "floor": 10
+          }
+        },
+        {
+          "time": 435.75,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 11,
+          "pos": {
+            "x": -48.91,
+            "z": 0.16,
+            "floor": 11
+          }
+        },
+        {
+          "time": 453.25,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 12,
+          "pos": {
+            "x": -3.7,
+            "z": -1.91,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31714,
+    "i": 3,
+    "expert": "survivors",
+    "roles": [
+      "engineer",
+      "magician",
+      "roman",
+      "kairos"
+    ],
+    "type": "blackout",
+    "start": [
+      [
+        -7,
+        34,
+        10,
+        "quiet"
+      ],
+      [
+        35.75,
+        -33.5,
+        10,
+        "mastery"
+      ],
+      [
+        -22,
+        34,
+        10,
+        "mastery"
+      ],
+      [
+        22.9,
+        -5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -29.3,
+        -5.4,
+        11,
+        "fear"
+      ]
+    ],
+    "seconds": 505.95,
+    "result": "lost",
+    "reason": "lives",
+    "winner": "hunter",
+    "escaped": 0,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "อีธาน",
+        "job": "engineer",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 600,
+          "quests": 6,
+          "stop": 4,
+          "delaySeconds": 2.5
+        },
+        "score": 2948
+      },
+      {
+        "slot": 1,
+        "name": "ลูเซียน",
+        "job": "magician",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 680,
+          "quests": 6.8,
+          "skill": 3,
+          "stop": 3,
+          "delaySeconds": 5.75
+        },
+        "score": 3497
+      },
+      {
+        "slot": 2,
+        "name": "โรมัน",
+        "job": "roman",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 520,
+          "quests": 5.2,
+          "skill": 2,
+          "stop": 1,
+          "delaySeconds": 1
+        },
+        "score": 2563
+      },
+      {
+        "slot": 3,
+        "name": "ไครอส",
+        "job": "kairos",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 400,
+          "quests": 4,
+          "stop": 3,
+          "delaySeconds": 5
+        },
+        "score": 1995
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "blackout",
+        "bot": true,
+        "perk": "fear",
+        "status": "active",
+        "disconnected": false,
+        "catches": 15,
+        "performance": {
+          "skill": 14,
+          "heartsHit": 16,
+          "downs": 11,
+          "chaseSeconds": 14.25,
+          "deaths": 4
+        },
+        "score": 5599
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "engineer",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "magician",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "roman",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "kairos",
+          "perk": "mastery",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "blackout",
+          "perk": "fear",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "engineer",
+        "perk": "quiet",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 54.027,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "questPercent": 600,
+        "quests": 6,
+        "stop": 4,
+        "delaySeconds": 2.5
+      },
+      {
+        "slot": "1",
+        "role": "magician",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 35.846,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "questPercent": 680,
+        "quests": 6.8,
+        "skill": 3,
+        "stop": 3,
+        "delaySeconds": 5.75
+      },
+      {
+        "slot": "2",
+        "role": "roman",
+        "perk": "mastery",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 0,
+        "batterySpent": 5.208,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 2,
+        "questPercent": 520,
+        "quests": 5.2,
+        "skill": 2,
+        "stop": 1,
+        "delaySeconds": 1
+      },
+      {
+        "slot": "3",
+        "role": "kairos",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 30.663,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "questPercent": 400,
+        "quests": 4,
+        "stop": 3,
+        "delaySeconds": 5
+      }
+    ],
+    "rescueStats": {
+      "downs": 11,
+      "saved": 8,
+      "expired": 3,
+      "selfSaved": 8
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 15,
+          "distance": 0.5956664734993377,
+          "stationary": 14.75,
+          "nearUnseen": 6
+        },
+        "work:idle": {
+          "seconds": 2,
+          "distance": 0.004118760524570035,
+          "stationary": 2,
+          "nearUnseen": 0.25
+        },
+        "work:patrol": {
+          "seconds": 205.5,
+          "distance": 886.7265571676623,
+          "stationary": 1.25,
+          "nearUnseen": 0.5
+        },
+        "work:visible": {
+          "seconds": 19,
+          "distance": 61.35326319746293,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "work:stun": {
+          "seconds": 14.25,
+          "distance": 2.9601323910711574,
+          "stationary": 12.75,
+          "nearUnseen": 2.25
+        },
+        "work:attack:windup": {
+          "seconds": 3,
+          "distance": 11.42779840872812,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 29,
+          "distance": 5.243456230551146,
+          "stationary": 26.75,
+          "nearUnseen": 0.75
+        },
+        "work:trail": {
+          "seconds": 15.25,
+          "distance": 65.34632672792719,
+          "stationary": 0,
+          "nearUnseen": 3.25
+        },
+        "work:attack:strike": {
+          "seconds": 0.25,
+          "distance": 0.004887822658452919,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:interaction": {
+          "seconds": 7,
+          "distance": 4.278327332144562,
+          "stationary": 2.5,
+          "nearUnseen": 0
+        },
+        "exit:visible": {
+          "seconds": 18.25,
+          "distance": 42.04712187924416,
+          "stationary": 7.5,
+          "nearUnseen": 0
+        },
+        "exit:attack:windup": {
+          "seconds": 2,
+          "distance": 7.465270746501581,
+          "stationary": 0,
+          "nearUnseen": 0.75
+        },
+        "exit:attack:recovery": {
+          "seconds": 16.5,
+          "distance": 0.8159716768788695,
+          "stationary": 15.5,
+          "nearUnseen": 1.5
+        },
+        "exit:trail": {
+          "seconds": 23.75,
+          "distance": 104.69852241945884,
+          "stationary": 0,
+          "nearUnseen": 8.75
+        },
+        "exit:interaction": {
+          "seconds": 6,
+          "distance": 2.4046471133820906,
+          "stationary": 3,
+          "nearUnseen": 0.25
+        },
+        "exit:stun": {
+          "seconds": 11.5,
+          "distance": 1.5613592082458227,
+          "stationary": 11,
+          "nearUnseen": 0.25
+        },
+        "exit:patrol": {
+          "seconds": 106.25,
+          "distance": 447.00551094647,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 10,
+          "distance": 1.0100000000005664,
+          "stationary": 9.75,
+          "nearUnseen": 0
+        },
+        "exit:idle": {
+          "seconds": 1.5,
+          "distance": 2.220446049250313e-15,
+          "stationary": 1.5,
+          "nearUnseen": 0
+        }
+      },
+      "stalls": [
+        {
+          "at": 347.7499999999576,
+          "mode": "patrol",
+          "pos": {
+            "x": 13,
+            "z": 22.6,
+            "floor": 11
+          },
+          "roam": {
+            "x": 0,
+            "z": 37,
+            "floor": 10
+          },
+          "trail": null,
+          "until": 350.99999999995464,
+          "near": 46.48
+        },
+        {
+          "at": 363.9999999999428,
+          "mode": "visible",
+          "pos": {
+            "x": 6.43,
+            "z": 33.13,
+            "floor": 10
+          },
+          "roam": {
+            "x": 0,
+            "z": 56,
+            "floor": 11
+          },
+          "trail": {
+            "x": 6.41,
+            "z": 34.87,
+            "floor": 10
+          },
+          "until": 367.24999999993986,
+          "near": 1.74
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -29.3,
+            "z": -5.4,
+            "floor": 11
+          }
+        },
+        {
+          "time": 79.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": -8.21,
+            "z": 7.42,
+            "floor": 11
+          }
+        },
+        {
+          "time": 108.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": -14.93,
+            "z": -27.89,
+            "floor": 10
+          }
+        },
+        {
+          "time": 142,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": -23.4,
+            "z": -29.98,
+            "floor": 10
+          }
+        },
+        {
+          "time": 168,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": 3.67,
+            "z": -28.14,
+            "floor": 10
+          }
+        },
+        {
+          "time": 252.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": -23.98,
+            "z": -28.09,
+            "floor": 10
+          }
+        },
+        {
+          "time": 266,
+          "phase": "work",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": 4.93,
+            "z": -28.28,
+            "floor": 10
+          }
+        },
+        {
+          "time": 277,
+          "phase": "work",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": 4.97,
+            "z": -35.27,
+            "floor": 10
+          }
+        },
+        {
+          "time": 281,
+          "phase": "work",
+          "exits": 0,
+          "catches": 8,
+          "pos": {
+            "x": 4.57,
+            "z": -30.35,
+            "floor": 10
+          }
+        },
+        {
+          "time": 298.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 9,
+          "pos": {
+            "x": 11.21,
+            "z": -38.99,
+            "floor": 10
+          }
+        },
+        {
+          "time": 310.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 9,
+          "pos": {
+            "x": 7.25,
+            "z": 11.8,
+            "floor": 11
+          }
+        },
+        {
+          "time": 332.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 10,
+          "pos": {
+            "x": 16.28,
+            "z": 3.77,
+            "floor": 11
+          }
+        },
+        {
+          "time": 338.75,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 11,
+          "pos": {
+            "x": 5.19,
+            "z": 8.75,
+            "floor": 11
+          }
+        },
+        {
+          "time": 370.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 12,
+          "pos": {
+            "x": 7.23,
+            "z": 35.29,
+            "floor": 10
+          }
+        },
+        {
+          "time": 400.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 13,
+          "pos": {
+            "x": 15.68,
+            "z": -2.25,
+            "floor": 11
+          }
+        },
+        {
+          "time": 440.75,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 14,
+          "pos": {
+            "x": -35.86,
+            "z": -29.87,
+            "floor": 10
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31715,
+    "i": 4,
+    "expert": "hunter",
+    "roles": [
+      "magician",
+      "blind",
+      "electrician",
+      "medic"
+    ],
+    "type": "shadow",
+    "start": [
+      [
+        16.5,
+        -5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -29.3,
+        -5.4,
+        11,
+        "keen"
+      ],
+      [
+        -20.75,
+        33.5,
+        11,
+        "quiet"
+      ],
+      [
+        10.5,
+        -33.5,
+        10,
+        "solidarity"
+      ],
+      [
+        39.5,
+        -12.8,
+        11,
+        "fear"
+      ]
+    ],
+    "seconds": 350.15,
+    "result": "lost",
+    "reason": "lives",
+    "winner": "hunter",
+    "escaped": 0,
+    "work": 12,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "ลูเซียน",
+        "job": "magician",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 340,
+          "skill": 4,
+          "stop": 4,
+          "delaySeconds": 17.25,
+          "quests": 3.4
+        },
+        "score": 2142
+      },
+      {
+        "slot": 1,
+        "name": "เรน",
+        "job": "blind",
+        "bot": true,
+        "perk": "keen",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 300,
+          "quests": 3,
+          "skill": 2,
+          "stop": 3,
+          "delaySeconds": 5,
+          "rescue": 1
+        },
+        "score": 1855
+      },
+      {
+        "slot": 2,
+        "name": "เลออน",
+        "job": "electrician",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "stop": 4,
+          "delaySeconds": 8.5,
+          "questPercent": 176.667,
+          "quests": 1.767
+        },
+        "score": 1061
+      },
+      {
+        "slot": 3,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 483.333,
+          "quests": 4.833,
+          "stop": 2,
+          "rescue": 2,
+          "delaySeconds": 8.25
+        },
+        "score": 2620
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "shadow",
+        "bot": true,
+        "perk": "fear",
+        "status": "active",
+        "disconnected": false,
+        "catches": 18,
+        "performance": {
+          "chaseSeconds": 39,
+          "heartsHit": 18,
+          "downs": 11,
+          "deaths": 4,
+          "skill": 3
+        },
+        "score": 4968
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "magician",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "shadow",
+          "perk": "fear",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "magician",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 2,
+        "batterySpent": 112.485,
+        "paidFrozenSeconds": 2.4,
+        "selfRevives": 2,
+        "questPercent": 340,
+        "skill": 4,
+        "stop": 4,
+        "delaySeconds": 17.25,
+        "quests": 3.4
+      },
+      {
+        "slot": "1",
+        "role": "blind",
+        "perk": "keen",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 1,
+        "batterySpent": 49.235,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "questPercent": 300,
+        "quests": 3,
+        "skill": 2,
+        "stop": 3,
+        "delaySeconds": 5,
+        "rescue": 1
+      },
+      {
+        "slot": "2",
+        "role": "electrician",
+        "perk": "quiet",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 2,
+        "batterySpent": 95.504,
+        "paidFrozenSeconds": 2.4,
+        "selfRevives": 1,
+        "stop": 4,
+        "delaySeconds": 8.5,
+        "questPercent": 176.667,
+        "quests": 1.767
+      },
+      {
+        "slot": "3",
+        "role": "medic",
+        "perk": "solidarity",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 1,
+        "batterySpent": 91.963,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 2,
+        "questPercent": 483.333,
+        "quests": 4.833,
+        "stop": 2,
+        "rescue": 2,
+        "delaySeconds": 8.25
+      }
+    ],
+    "rescueStats": {
+      "downs": 11,
+      "saved": 10,
+      "expired": 1,
+      "selfSaved": 7
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 15,
+          "distance": 0.9196519531426092,
+          "stationary": 14.75,
+          "nearUnseen": 3.5
+        },
+        "work:idle": {
+          "seconds": 1,
+          "distance": 0.016094840664995495,
+          "stationary": 1,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 120.25,
+          "distance": 569.5573751557796,
+          "stationary": 1,
+          "nearUnseen": 0.75
+        },
+        "work:skill": {
+          "seconds": 21,
+          "distance": 106.28462559519957,
+          "stationary": 1.25,
+          "nearUnseen": 2.75
+        },
+        "work:trail": {
+          "seconds": 55.25,
+          "distance": 237.40721791891036,
+          "stationary": 0,
+          "nearUnseen": 13.75
+        },
+        "work:attack:windup": {
+          "seconds": 5.75,
+          "distance": 22.529161181548066,
+          "stationary": 0,
+          "nearUnseen": 0.75
+        },
+        "work:attack:recovery": {
+          "seconds": 53.75,
+          "distance": 9.304736059131011,
+          "stationary": 49,
+          "nearUnseen": 1.75
+        },
+        "work:visible": {
+          "seconds": 51,
+          "distance": 217.59378286422466,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:stun": {
+          "seconds": 27.25,
+          "distance": 5.337306924930522,
+          "stationary": 24.75,
+          "nearUnseen": 1.25
+        }
+      },
+      "stalls": [],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": 39.5,
+            "z": -12.8,
+            "floor": 11
+          }
+        },
+        {
+          "time": 30.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": -21.36,
+            "z": 11.38,
+            "floor": 11
+          }
+        },
+        {
+          "time": 35.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": -14.83,
+            "z": 9.73,
+            "floor": 11
+          }
+        },
+        {
+          "time": 79.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": 6.9,
+            "z": 10.17,
+            "floor": 11
+          }
+        },
+        {
+          "time": 91.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": 23.78,
+            "z": 11.1,
+            "floor": 11
+          }
+        },
+        {
+          "time": 103.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": 46.95,
+            "z": 16.4,
+            "floor": 11
+          }
+        },
+        {
+          "time": 162.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": 20.49,
+            "z": -26.03,
+            "floor": 11
+          }
+        },
+        {
+          "time": 170.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": 17.36,
+            "z": -19.68,
+            "floor": 11
+          }
+        },
+        {
+          "time": 184.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 8,
+          "pos": {
+            "x": 11.6,
+            "z": -8.39,
+            "floor": 11
+          }
+        },
+        {
+          "time": 209.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 9,
+          "pos": {
+            "x": -12.76,
+            "z": 9.66,
+            "floor": 11
+          }
+        },
+        {
+          "time": 219.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 10,
+          "pos": {
+            "x": -0.05,
+            "z": -12.86,
+            "floor": 11
+          }
+        },
+        {
+          "time": 227.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 11,
+          "pos": {
+            "x": -13.22,
+            "z": -0.57,
+            "floor": 11
+          }
+        },
+        {
+          "time": 251.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 12,
+          "pos": {
+            "x": -0.62,
+            "z": -9.87,
+            "floor": 11
+          }
+        },
+        {
+          "time": 267,
+          "phase": "work",
+          "exits": 0,
+          "catches": 13,
+          "pos": {
+            "x": -11.29,
+            "z": 7.01,
+            "floor": 11
+          }
+        },
+        {
+          "time": 271.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 14,
+          "pos": {
+            "x": -5.27,
+            "z": 3.94,
+            "floor": 11
+          }
+        },
+        {
+          "time": 295.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 15,
+          "pos": {
+            "x": 2.45,
+            "z": 20.48,
+            "floor": 11
+          }
+        },
+        {
+          "time": 298.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 16,
+          "pos": {
+            "x": 1.65,
+            "z": 19.72,
+            "floor": 11
+          }
+        },
+        {
+          "time": 314.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 17,
+          "pos": {
+            "x": -34.91,
+            "z": 1.97,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31715,
+    "i": 4,
+    "expert": "survivors",
+    "roles": [
+      "magician",
+      "blind",
+      "electrician",
+      "medic"
+    ],
+    "type": "shadow",
+    "start": [
+      [
+        16.5,
+        -5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -29.3,
+        -5.4,
+        11,
+        "keen"
+      ],
+      [
+        -20.75,
+        33.5,
+        11,
+        "quiet"
+      ],
+      [
+        10.5,
+        -33.5,
+        10,
+        "solidarity"
+      ],
+      [
+        39.5,
+        -12.8,
+        11,
+        "restless"
+      ]
+    ],
+    "seconds": 476.775,
+    "result": "won",
+    "winner": "survivors",
+    "escaped": 4,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "ลูเซียน",
+        "job": "magician",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 700,
+          "quests": 7,
+          "skill": 2,
+          "stop": 2,
+          "escaped": 1
+        },
+        "score": 3730,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 1,
+        "name": "เรน",
+        "job": "blind",
+        "bot": true,
+        "perk": "keen",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "skill": 1,
+          "stop": 3,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3010,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 2,
+        "name": "เลออน",
+        "job": "electrician",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 2750,
+        "escapeRoute": 2
+      },
+      {
+        "slot": 3,
+        "name": "ไอริน",
+        "job": "medic",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 1,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "stop": 1,
+          "delaySeconds": 1.25,
+          "escaped": 1
+        },
+        "score": 2614,
+        "escapeRoute": 2
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "shadow",
+        "bot": true,
+        "perk": "restless",
+        "status": "active",
+        "disconnected": false,
+        "catches": 2,
+        "performance": {
+          "chaseSeconds": 1.25,
+          "heartsHit": 2,
+          "downs": 1
+        },
+        "score": 353
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "magician",
+          "perk": "mastery",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "blind",
+          "perk": "keen",
+          "minorPerks": [
+            "sharpEar",
+            "softStep"
+          ]
+        },
+        {
+          "role": "electrician",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        },
+        {
+          "role": "medic",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "shadow",
+          "perk": "restless",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "magician",
+        "perk": "mastery",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 700,
+        "quests": 7,
+        "skill": 2,
+        "stop": 2,
+        "escaped": 1
+      },
+      {
+        "slot": "1",
+        "role": "blind",
+        "perk": "keen",
+        "wardsUsed": 3,
+        "wardHits": 3,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 500,
+        "quests": 5,
+        "skill": 1,
+        "stop": 3,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "2",
+        "role": "electrician",
+        "perk": "quiet",
+        "wardsUsed": 0,
+        "wardHits": 0,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 500,
+        "quests": 5,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "3",
+        "role": "medic",
+        "perk": "solidarity",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 0,
+        "batterySpent": 19.375,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 1,
+        "questPercent": 500,
+        "quests": 5,
+        "stop": 1,
+        "delaySeconds": 1.25,
+        "escaped": 1
+      }
+    ],
+    "rescueStats": {
+      "downs": 1,
+      "saved": 1,
+      "expired": 0,
+      "selfSaved": 1
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 15,
+          "distance": 0.4002664700003818,
+          "stationary": 14.75,
+          "nearUnseen": 8.75
+        },
+        "work:idle": {
+          "seconds": 0.25,
+          "distance": 0,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 245.5,
+          "distance": 1094.5840185680088,
+          "stationary": 5.5,
+          "nearUnseen": 0.25
+        },
+        "work:skill": {
+          "seconds": 11.75,
+          "distance": 63.999845734033414,
+          "stationary": 0.75,
+          "nearUnseen": 0.25
+        },
+        "work:trail": {
+          "seconds": 11.75,
+          "distance": 49.665592050824536,
+          "stationary": 0,
+          "nearUnseen": 2.75
+        },
+        "work:transit": {
+          "seconds": 5,
+          "distance": 1.0100000000002822,
+          "stationary": 4.75,
+          "nearUnseen": 0
+        },
+        "work:visible": {
+          "seconds": 1,
+          "distance": 4.438453594521764,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:stun": {
+          "seconds": 9.75,
+          "distance": 0.8942861785543941,
+          "stationary": 9.25,
+          "nearUnseen": 3
+        },
+        "work:attack:windup": {
+          "seconds": 0.25,
+          "distance": 1.123177872358517,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 1.5,
+          "distance": 0.12917880606994053,
+          "stationary": 1.25,
+          "nearUnseen": 0
+        },
+        "exit:patrol": {
+          "seconds": 134.25,
+          "distance": 578.659380486225,
+          "stationary": 1.5,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 15,
+          "distance": 2.3232948509836486,
+          "stationary": 14.5,
+          "nearUnseen": 0
+        },
+        "exit:trail": {
+          "seconds": 6.5,
+          "distance": 26.48296935720976,
+          "stationary": 0,
+          "nearUnseen": 2.25
+        },
+        "exit:visible": {
+          "seconds": 2.25,
+          "distance": 9.230982606735456,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:stun": {
+          "seconds": 6.5,
+          "distance": 0.7663336135208381,
+          "stationary": 6.25,
+          "nearUnseen": 0.25
+        },
+        "exit:skill": {
+          "seconds": 2.75,
+          "distance": 14.788111738342405,
+          "stationary": 0,
+          "nearUnseen": 1.75
+        },
+        "exit:attack:windup": {
+          "seconds": 1,
+          "distance": 3.480650396840291,
+          "stationary": 0,
+          "nearUnseen": 0.5
+        },
+        "exit:attack:recovery": {
+          "seconds": 7,
+          "distance": 0.7448873752705196,
+          "stationary": 6.5,
+          "nearUnseen": 1.25
+        }
+      },
+      "stalls": [
+        {
+          "at": 212.75000000003124,
+          "mode": "patrol",
+          "pos": {
+            "x": -13,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": -4.42,
+            "z": 9.9,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 215.75000000003192,
+          "near": 49.99
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": 39.5,
+            "z": -12.8,
+            "floor": 11
+          }
+        },
+        {
+          "time": 301.75,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": -42.11,
+            "z": -2.07,
+            "floor": 11
+          }
+        },
+        {
+          "time": 361.5,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": 6.31,
+            "z": 31.94,
+            "floor": 10
+          }
+        },
+        {
+          "time": 367,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": -3.39,
+            "z": 29.25,
+            "floor": 10
+          }
+        },
+        {
+          "time": 406.5,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 2,
+          "pos": {
+            "x": -46.63,
+            "z": 18.5,
+            "floor": 11
+          }
+        },
+        {
+          "time": 441.5,
+          "phase": "exit",
+          "exits": 2,
+          "catches": 2,
+          "pos": {
+            "x": -64.74,
+            "z": -10,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31716,
+    "i": 5,
+    "expert": "hunter",
+    "roles": [
+      "guard",
+      "psychologist",
+      "kairos",
+      "engineer"
+    ],
+    "type": "osman",
+    "start": [
+      [
+        -36,
+        15,
+        11,
+        "mastery"
+      ],
+      [
+        -42.1,
+        5.4,
+        11,
+        "solidarity"
+      ],
+      [
+        -16.5,
+        5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -36,
+        -33.5,
+        10,
+        "quiet"
+      ],
+      [
+        29.05,
+        -2,
+        10,
+        "hearing"
+      ]
+    ],
+    "seconds": 506.175,
+    "result": "won",
+    "winner": "survivors",
+    "escaped": 3,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "stop": 4,
+          "delaySeconds": 22,
+          "skill": 1
+        },
+        "score": 2636
+      },
+      {
+        "slot": 1,
+        "name": "เอเลน",
+        "job": "psychologist",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 483.333,
+          "quests": 4.833,
+          "skill": 4,
+          "escaped": 1
+        },
+        "score": 2795,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 2,
+        "name": "ไครอส",
+        "job": "kairos",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 500,
+          "quests": 5,
+          "stop": 5,
+          "delaySeconds": 10.25,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3081,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 3,
+        "name": "อีธาน",
+        "job": "engineer",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 716.667,
+          "quests": 7.167,
+          "skill": 1,
+          "stop": 2,
+          "delaySeconds": 4.5,
+          "escaped": 1
+        },
+        "score": 3739,
+        "escapeRoute": 1
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 8,
+        "performance": {
+          "chaseSeconds": 36.75,
+          "heartsHit": 8,
+          "downs": 5,
+          "deaths": 1
+        },
+        "score": 1924
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "kairos",
+          "perk": "mastery",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "engineer",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "osman",
+          "perk": "hearing",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "guard",
+        "perk": "mastery",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 3,
+        "batterySpent": 143.029,
+        "paidFrozenSeconds": 3.6,
+        "selfRevives": 2,
+        "questPercent": 500,
+        "quests": 5,
+        "stop": 4,
+        "delaySeconds": 22,
+        "skill": 1
+      },
+      {
+        "slot": "1",
+        "role": "psychologist",
+        "perk": "solidarity",
+        "wardsUsed": 0,
+        "wardHits": 0,
+        "lightStops": 0,
+        "batterySpent": 0.037,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 483.333,
+        "quests": 4.833,
+        "skill": 4,
+        "escaped": 1
+      },
+      {
+        "slot": "2",
+        "role": "kairos",
+        "perk": "mastery",
+        "wardsUsed": 3,
+        "wardHits": 3,
+        "lightStops": 2,
+        "batterySpent": 96.431,
+        "paidFrozenSeconds": 2.4,
+        "selfRevives": 2,
+        "questPercent": 500,
+        "quests": 5,
+        "stop": 5,
+        "delaySeconds": 10.25,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "3",
+        "role": "engineer",
+        "perk": "quiet",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 1,
+        "batterySpent": 33.2,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 0,
+        "questPercent": 716.667,
+        "quests": 7.167,
+        "skill": 1,
+        "stop": 2,
+        "delaySeconds": 4.5,
+        "escaped": 1
+      }
+    ],
+    "rescueStats": {
+      "downs": 5,
+      "saved": 4,
+      "expired": 1,
+      "selfSaved": 4
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 5,
+          "distance": 0,
+          "stationary": 5,
+          "nearUnseen": 0
+        },
+        "work:idle": {
+          "seconds": 6.25,
+          "distance": 3.128570506158503,
+          "stationary": 5.5,
+          "nearUnseen": 0
+        },
+        "work:photo": {
+          "seconds": 35,
+          "distance": 133.96173783406772,
+          "stationary": 4,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 206.75,
+          "distance": 897.2874289731506,
+          "stationary": 0.75,
+          "nearUnseen": 0
+        },
+        "work:visible": {
+          "seconds": 34,
+          "distance": 142.73337878001462,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:stun": {
+          "seconds": 16.75,
+          "distance": 4.081252330863734,
+          "stationary": 14.75,
+          "nearUnseen": 0
+        },
+        "work:trail": {
+          "seconds": 9.25,
+          "distance": 39.54285834740966,
+          "stationary": 0,
+          "nearUnseen": 2.5
+        },
+        "work:attack:windup": {
+          "seconds": 3.75,
+          "distance": 11.081066604562936,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 19,
+          "distance": 2.1853723766848243,
+          "stationary": 17.5,
+          "nearUnseen": 0.25
+        },
+        "work:attack:strike": {
+          "seconds": 0.25,
+          "distance": 0.11349904147678917,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:recovery": {
+          "seconds": 7.5,
+          "distance": 0.5285079574500485,
+          "stationary": 7.25,
+          "nearUnseen": 0
+        },
+        "exit:photo": {
+          "seconds": 18.75,
+          "distance": 74.35307658648475,
+          "stationary": 1.25,
+          "nearUnseen": 0
+        },
+        "exit:idle": {
+          "seconds": 0.25,
+          "distance": 1.0118534941907238,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:patrol": {
+          "seconds": 97,
+          "distance": 448.1313902283521,
+          "stationary": 4.5,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 15,
+          "distance": 0.95385645097846,
+          "stationary": 14.5,
+          "nearUnseen": 0
+        },
+        "exit:trail": {
+          "seconds": 3.25,
+          "distance": 14.144433016527255,
+          "stationary": 0,
+          "nearUnseen": 0.5
+        },
+        "exit:visible": {
+          "seconds": 11.75,
+          "distance": 50.69290279229155,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:inactive": {
+          "seconds": 10,
+          "distance": 0.13076460294309633,
+          "stationary": 10,
+          "nearUnseen": 4.25
+        },
+        "exit:stun": {
+          "seconds": 5.75,
+          "distance": 1.1864772100199508,
+          "stationary": 5.25,
+          "nearUnseen": 0
+        },
+        "exit:attack:windup": {
+          "seconds": 1,
+          "distance": 3.412183227067921,
+          "stationary": 0,
+          "nearUnseen": 0
+        }
+      },
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 29.05,
+            "z": -2,
+            "floor": 10
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": 72.28
+        },
+        {
+          "at": 358.24999999994805,
+          "mode": "patrol",
+          "pos": {
+            "x": -13,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": 0,
+            "z": 56,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 361.4999999999451,
+          "near": 20.89
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": 29.05,
+            "z": -2,
+            "floor": 10
+          }
+        },
+        {
+          "time": 143.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": -20.27,
+            "z": 10.49,
+            "floor": 10
+          }
+        },
+        {
+          "time": 257,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": 3.56,
+            "z": -28.01,
+            "floor": 10
+          }
+        },
+        {
+          "time": 264.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": 21.73,
+            "z": -29.38,
+            "floor": 10
+          }
+        },
+        {
+          "time": 279.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": -1.03,
+            "z": -27.96,
+            "floor": 10
+          }
+        },
+        {
+          "time": 287.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": 14.69,
+            "z": -27.68,
+            "floor": 10
+          }
+        },
+        {
+          "time": 316,
+          "phase": "work",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": 27.84,
+            "z": 27.7,
+            "floor": 10
+          }
+        },
+        {
+          "time": 336,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 6,
+          "pos": {
+            "x": 23.04,
+            "z": 26.57,
+            "floor": 10
+          }
+        },
+        {
+          "time": 433,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 7,
+          "pos": {
+            "x": 23.7,
+            "z": 18.23,
+            "floor": 11
+          }
+        },
+        {
+          "time": 443.5,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 7,
+          "pos": {
+            "x": 13.53,
+            "z": 24.43,
+            "floor": 11
+          }
+        },
+        {
+          "time": 490.75,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 8,
+          "pos": {
+            "x": -37.04,
+            "z": 9.32,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "higher": "expert",
+    "lower": "hard",
+    "block": 35,
+    "map": "hospital",
+    "seed": 31716,
+    "i": 5,
+    "expert": "survivors",
+    "roles": [
+      "guard",
+      "psychologist",
+      "kairos",
+      "engineer"
+    ],
+    "type": "osman",
+    "start": [
+      [
+        -36,
+        15,
+        11,
+        "mastery"
+      ],
+      [
+        -42.1,
+        5.4,
+        11,
+        "solidarity"
+      ],
+      [
+        -16.5,
+        5.4,
+        11,
+        "mastery"
+      ],
+      [
+        -36,
+        -33.5,
+        10,
+        "quiet"
+      ],
+      [
+        29.05,
+        -2,
+        10,
+        "hearing"
+      ]
+    ],
+    "seconds": 551.925,
+    "result": "won",
+    "winner": "survivors",
+    "escaped": 3,
+    "work": 15,
+    "survivors": [
+      {
+        "slot": 0,
+        "name": "อัคร",
+        "job": "guard",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 400,
+          "quests": 4,
+          "skill": 1,
+          "stop": 1,
+          "escaped": 1
+        },
+        "score": 2240,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 1,
+        "name": "เอเลน",
+        "job": "psychologist",
+        "bot": true,
+        "perk": "solidarity",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 1,
+        "hits": 1,
+        "performance": {
+          "questPercent": 480,
+          "quests": 4.8,
+          "stop": 3,
+          "delaySeconds": 4.5,
+          "skill": 5,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        "score": 3254,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 2,
+        "name": "ไครอส",
+        "job": "kairos",
+        "bot": true,
+        "perk": "mastery",
+        "disconnected": false,
+        "status": "escaped",
+        "lives": 2,
+        "hits": 0,
+        "performance": {
+          "questPercent": 650,
+          "quests": 6.5,
+          "stop": 2,
+          "delaySeconds": 4.5,
+          "escapeChase": 1,
+          "escaped": 1
+        },
+        "score": 3459,
+        "escapeRoute": 1
+      },
+      {
+        "slot": 3,
+        "name": "อีธาน",
+        "job": "engineer",
+        "bot": true,
+        "perk": "quiet",
+        "disconnected": false,
+        "status": "dead",
+        "lives": 0,
+        "hits": 2,
+        "performance": {
+          "questPercent": 670,
+          "skill": 4,
+          "quests": 6.7,
+          "stop": 5,
+          "delaySeconds": 28.5,
+          "escapeChase": 1
+        },
+        "score": 3821
+      }
+    ],
+    "opponents": [
+      {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 7,
+        "performance": {
+          "heartsHit": 7,
+          "chaseSeconds": 37.5,
+          "downs": 3,
+          "deaths": 1
+        },
+        "score": 1525
+      }
+    ],
+    "loadouts": {
+      "survivors": [
+        {
+          "role": "guard",
+          "perk": "mastery",
+          "minorPerks": [
+            "spareCharge",
+            "softStep"
+          ]
+        },
+        {
+          "role": "psychologist",
+          "perk": "solidarity",
+          "minorPerks": [
+            "steadyHands",
+            "softStep"
+          ]
+        },
+        {
+          "role": "kairos",
+          "perk": "mastery",
+          "minorPerks": [
+            "quickVault",
+            "softStep"
+          ]
+        },
+        {
+          "role": "engineer",
+          "perk": "quiet",
+          "minorPerks": [
+            "softStep",
+            "steadyHands"
+          ]
+        }
+      ],
+      "hunters": [
+        {
+          "role": "osman",
+          "perk": "hearing",
+          "minorPerks": [
+            "alertEar",
+            "resilient"
+          ]
+        }
+      ]
+    },
+    "windowChases": [],
+    "resources": [
+      {
+        "slot": "0",
+        "role": "guard",
+        "perk": "mastery",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 0,
+        "batterySpent": 0,
+        "paidFrozenSeconds": 0,
+        "selfRevives": 0,
+        "questPercent": 400,
+        "quests": 4,
+        "skill": 1,
+        "stop": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "1",
+        "role": "psychologist",
+        "perk": "solidarity",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 1,
+        "batterySpent": 61.723,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 1,
+        "questPercent": 480,
+        "quests": 4.8,
+        "stop": 3,
+        "delaySeconds": 4.5,
+        "skill": 5,
+        "exitOpen": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "2",
+        "role": "kairos",
+        "perk": "mastery",
+        "wardsUsed": 1,
+        "wardHits": 1,
+        "lightStops": 1,
+        "batterySpent": 28.965,
+        "paidFrozenSeconds": 1.2,
+        "selfRevives": 0,
+        "questPercent": 650,
+        "quests": 6.5,
+        "stop": 2,
+        "delaySeconds": 4.5,
+        "escapeChase": 1,
+        "escaped": 1
+      },
+      {
+        "slot": "3",
+        "role": "engineer",
+        "perk": "quiet",
+        "wardsUsed": 2,
+        "wardHits": 2,
+        "lightStops": 3,
+        "batterySpent": 166.167,
+        "paidFrozenSeconds": 3.6,
+        "selfRevives": 2,
+        "questPercent": 670,
+        "skill": 4,
+        "quests": 6.7,
+        "stop": 5,
+        "delaySeconds": 28.5,
+        "escapeChase": 1
+      }
+    ],
+    "rescueStats": {
+      "downs": 3,
+      "saved": 3,
+      "expired": 0,
+      "selfSaved": 3
+    },
+    "diagnostic": {
+      "totals": {
+        "work:inactive": {
+          "seconds": 15,
+          "distance": 0.47148686296848236,
+          "stationary": 14.75,
+          "nearUnseen": 2.25
+        },
+        "work:idle": {
+          "seconds": 6.25,
+          "distance": 3.128570506158503,
+          "stationary": 5.5,
+          "nearUnseen": 0
+        },
+        "work:photo": {
+          "seconds": 41,
+          "distance": 165.70340438214066,
+          "stationary": 2.75,
+          "nearUnseen": 0
+        },
+        "work:patrol": {
+          "seconds": 246.5,
+          "distance": 966.2368553778103,
+          "stationary": 24.5,
+          "nearUnseen": 1.5
+        },
+        "work:stun": {
+          "seconds": 15.75,
+          "distance": 3.2736285543166157,
+          "stationary": 14.25,
+          "nearUnseen": 0
+        },
+        "work:visible": {
+          "seconds": 13.25,
+          "distance": 54.21729316441416,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:windup": {
+          "seconds": 2.75,
+          "distance": 7.376994731670809,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "work:attack:recovery": {
+          "seconds": 14.25,
+          "distance": 2.1375111687370913,
+          "stationary": 13.25,
+          "nearUnseen": 0.75
+        },
+        "work:attack:strike": {
+          "seconds": 0.25,
+          "distance": 0.002975982326206268,
+          "stationary": 0.25,
+          "nearUnseen": 0
+        },
+        "work:trail": {
+          "seconds": 7.75,
+          "distance": 32.58529186887279,
+          "stationary": 0,
+          "nearUnseen": 1.25
+        },
+        "work:interaction": {
+          "seconds": 2.5,
+          "distance": 0.1520636727804429,
+          "stationary": 2.25,
+          "nearUnseen": 0
+        },
+        "exit:photo": {
+          "seconds": 41,
+          "distance": 165.93372619723846,
+          "stationary": 2.75,
+          "nearUnseen": 0
+        },
+        "exit:patrol": {
+          "seconds": 73,
+          "distance": 282.36677792661055,
+          "stationary": 8.75,
+          "nearUnseen": 0
+        },
+        "exit:transit": {
+          "seconds": 15,
+          "distance": 1.7267495060855345,
+          "stationary": 14.5,
+          "nearUnseen": 0
+        },
+        "exit:visible": {
+          "seconds": 31.5,
+          "distance": 129.71762527417818,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:stun": {
+          "seconds": 7,
+          "distance": 2.0875877106838203,
+          "stationary": 6,
+          "nearUnseen": 0
+        },
+        "exit:trail": {
+          "seconds": 6.5,
+          "distance": 26.902854991151905,
+          "stationary": 0.25,
+          "nearUnseen": 1.5
+        },
+        "exit:attack:windup": {
+          "seconds": 2.25,
+          "distance": 7.499463526968779,
+          "stationary": 0,
+          "nearUnseen": 0
+        },
+        "exit:attack:recovery": {
+          "seconds": 9.75,
+          "distance": 0.10180253924012568,
+          "stationary": 9.75,
+          "nearUnseen": 0.25
+        },
+        "exit:attack:strike": {
+          "seconds": 0.75,
+          "distance": 0.11307990558676183,
+          "stationary": 0.5,
+          "nearUnseen": 0
+        }
+      },
+      "stalls": [
+        {
+          "at": 5.000000000000001,
+          "mode": "idle",
+          "pos": {
+            "x": 29.05,
+            "z": -2,
+            "floor": 10
+          },
+          "roam": null,
+          "trail": null,
+          "until": 8.00000000000004,
+          "near": 58.3
+        },
+        {
+          "at": 341.74999999996305,
+          "mode": "patrol",
+          "pos": {
+            "x": 39.05,
+            "z": -32,
+            "floor": 11
+          },
+          "roam": {
+            "x": 25.5,
+            "z": -17.42,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 344.9999999999601,
+          "near": 57.84
+        },
+        {
+          "at": 341.74999999996305,
+          "mode": "patrol",
+          "pos": {
+            "x": 39.05,
+            "z": -32,
+            "floor": 11
+          },
+          "roam": {
+            "x": 25.5,
+            "z": -17.42,
+            "floor": 11
+          },
+          "trail": null,
+          "last": 344.9999999999601,
+          "until": 350.2499999999553,
+          "near": 57.84
+        },
+        {
+          "at": 341.74999999996305,
+          "mode": "patrol",
+          "pos": {
+            "x": 39.05,
+            "z": -32,
+            "floor": 11
+          },
+          "roam": {
+            "x": 25.5,
+            "z": -17.42,
+            "floor": 11
+          },
+          "trail": null,
+          "last": 350.2499999999553,
+          "until": 355.49999999995055,
+          "near": 57.84
+        },
+        {
+          "at": 341.74999999996305,
+          "mode": "patrol",
+          "pos": {
+            "x": 39.05,
+            "z": -32,
+            "floor": 11
+          },
+          "roam": {
+            "x": 25.5,
+            "z": -17.42,
+            "floor": 11
+          },
+          "trail": null,
+          "last": 355.49999999995055,
+          "until": 360.74999999994577,
+          "near": 57.84
+        },
+        {
+          "at": 410.24999999990075,
+          "mode": "patrol",
+          "pos": {
+            "x": 13,
+            "z": 22.6,
+            "floor": 11
+          },
+          "roam": {
+            "x": 0,
+            "z": 37,
+            "floor": 10
+          },
+          "trail": null,
+          "until": 413.4999999998978,
+          "near": 51.1
+        },
+        {
+          "at": 441.24999999987256,
+          "mode": "patrol",
+          "pos": {
+            "x": -17,
+            "z": 22.6,
+            "floor": 10
+          },
+          "roam": {
+            "x": 0,
+            "z": 56,
+            "floor": 11
+          },
+          "trail": null,
+          "until": 444.4999999998696,
+          "near": 60.46
+        }
+      ],
+      "events": [
+        {
+          "time": 0.03,
+          "phase": "work",
+          "exits": 0,
+          "catches": 0,
+          "pos": {
+            "x": 29.05,
+            "z": -2,
+            "floor": 10
+          }
+        },
+        {
+          "time": 119,
+          "phase": "work",
+          "exits": 0,
+          "catches": 1,
+          "pos": {
+            "x": -23.96,
+            "z": -31.55,
+            "floor": 10
+          }
+        },
+        {
+          "time": 141.75,
+          "phase": "work",
+          "exits": 0,
+          "catches": 2,
+          "pos": {
+            "x": 4.55,
+            "z": -33.02,
+            "floor": 10
+          }
+        },
+        {
+          "time": 301.5,
+          "phase": "work",
+          "exits": 0,
+          "catches": 3,
+          "pos": {
+            "x": -2.2,
+            "z": -31.43,
+            "floor": 10
+          }
+        },
+        {
+          "time": 320.25,
+          "phase": "work",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": 21.93,
+            "z": -32.02,
+            "floor": 10
+          }
+        },
+        {
+          "time": 365.25,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 4,
+          "pos": {
+            "x": 39.05,
+            "z": -32,
+            "floor": 11
+          }
+        },
+        {
+          "time": 433.75,
+          "phase": "exit",
+          "exits": 0,
+          "catches": 5,
+          "pos": {
+            "x": -31.74,
+            "z": 14.01,
+            "floor": 10
+          }
+        },
+        {
+          "time": 482,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 5,
+          "pos": {
+            "x": -0.23,
+            "z": 33.13,
+            "floor": 10
+          }
+        },
+        {
+          "time": 504.25,
+          "phase": "exit",
+          "exits": 1,
+          "catches": 6,
+          "pos": {
+            "x": 0.07,
+            "z": -25.78,
+            "floor": 10
+          }
+        }
+      ]
+    }
+  }
+]

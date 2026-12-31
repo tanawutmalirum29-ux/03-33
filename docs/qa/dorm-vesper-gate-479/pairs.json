@@ -1,0 +1,1701 @@
+[
+  {
+    "block": 21,
+    "base": {
+      "seed": 31425,
+      "start": [
+        [
+          8,
+          -9.8,
+          2,
+          "mastery"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "quiet"
+        ],
+        [
+          18,
+          -14,
+          3,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          3,
+          "solidarity"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 912.9,
+      "catches": 8,
+      "audibleSamples": 12,
+      "nonExitTrail": 0,
+      "late": 0,
+      "frontNearWithSight": 550,
+      "events": [
+        {
+          "time": 27,
+          "event": "prep-notice",
+          "id": "rear",
+          "pos": {
+            "x": 9.5,
+            "z": 3.13,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 61.075,
+          "event": "prep-notice",
+          "id": "front",
+          "pos": {
+            "x": 5.49,
+            "z": 6.56,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 262.975,
+          "event": "report",
+          "pos": {
+            "x": -8,
+            "z": 6.39,
+            "floor": 3
+          },
+          "catches": 6
+        },
+        {
+          "time": 265.775,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": -14.79,
+            "z": 0.5,
+            "floor": 3
+          },
+          "owner": 3
+        },
+        {
+          "time": 271.1,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": -19.98,
+            "z": -8.28,
+            "floor": 2
+          },
+          "owner": 2
+        },
+        {
+          "time": 306.375,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": 19.96,
+            "z": -10.87,
+            "floor": 2
+          },
+          "owner": 1
+        },
+        {
+          "time": 315.775,
+          "event": "open",
+          "id": "front",
+          "pos": {
+            "x": 1.65,
+            "z": -18.29,
+            "floor": 1
+          },
+          "roam": null,
+          "catches": 6
+        },
+        {
+          "time": 315.8,
+          "event": "escape",
+          "slot": "3",
+          "route": "front",
+          "catches": 6,
+          "pos": {
+            "x": 1.65,
+            "z": -18.29,
+            "floor": 1
+          }
+        },
+        {
+          "time": 337.825,
+          "event": "hit",
+          "catches": 7,
+          "pos": {
+            "x": -9.77,
+            "z": 17.47,
+            "floor": 1
+          }
+        },
+        {
+          "time": 352.675,
+          "event": "hit",
+          "catches": 8,
+          "pos": {
+            "x": -12.79,
+            "z": 18.11,
+            "floor": 1
+          }
+        },
+        {
+          "time": 356.05,
+          "event": "escape",
+          "slot": "2",
+          "route": "front",
+          "catches": 8,
+          "pos": {
+            "x": -11.04,
+            "z": 17.53,
+            "floor": 1
+          }
+        },
+        {
+          "time": 912.85,
+          "event": "escape",
+          "slot": "0",
+          "route": "front",
+          "catches": 8,
+          "pos": {
+            "x": 3.39,
+            "z": 17.81,
+            "floor": 1
+          }
+        },
+        {
+          "time": 912.9,
+          "event": "escape",
+          "slot": "1",
+          "route": "front",
+          "catches": 8,
+          "pos": {
+            "x": 3.39,
+            "z": 17.81,
+            "floor": 1
+          }
+        }
+      ]
+    },
+    "candidate": {
+      "seed": 31425,
+      "start": [
+        [
+          8,
+          -9.8,
+          2,
+          "mastery"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "quiet"
+        ],
+        [
+          18,
+          -14,
+          3,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          3,
+          "solidarity"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 555.1,
+      "catches": 7,
+      "audibleSamples": 12,
+      "nonExitTrail": 0,
+      "late": 0,
+      "frontNearWithSight": 191.75,
+      "events": [
+        {
+          "time": 27,
+          "event": "prep-notice",
+          "id": "rear",
+          "pos": {
+            "x": 9.5,
+            "z": 3.13,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 61.075,
+          "event": "prep-notice",
+          "id": "front",
+          "pos": {
+            "x": 5.49,
+            "z": 6.56,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 262.975,
+          "event": "report",
+          "pos": {
+            "x": -8,
+            "z": 6.39,
+            "floor": 3
+          },
+          "catches": 6
+        },
+        {
+          "time": 265.775,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": -14.79,
+            "z": 0.5,
+            "floor": 3
+          },
+          "owner": 3
+        },
+        {
+          "time": 271.1,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": -19.98,
+            "z": -8.28,
+            "floor": 2
+          },
+          "owner": 2
+        },
+        {
+          "time": 306.375,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": 19.96,
+            "z": -10.87,
+            "floor": 2
+          },
+          "owner": 1
+        },
+        {
+          "time": 315.775,
+          "event": "open",
+          "id": "front",
+          "pos": {
+            "x": 1.65,
+            "z": -18.29,
+            "floor": 1
+          },
+          "roam": null,
+          "catches": 6
+        },
+        {
+          "time": 315.8,
+          "event": "escape",
+          "slot": "3",
+          "route": "front",
+          "catches": 6,
+          "pos": {
+            "x": 1.65,
+            "z": -18.29,
+            "floor": 1
+          }
+        },
+        {
+          "time": 347.75,
+          "event": "escape",
+          "slot": "2",
+          "route": "front",
+          "catches": 6,
+          "pos": {
+            "x": 3.48,
+            "z": 8.66,
+            "floor": 1
+          }
+        },
+        {
+          "time": 351.225,
+          "event": "hit",
+          "catches": 7,
+          "pos": {
+            "x": 10.56,
+            "z": -0.04,
+            "floor": 1
+          }
+        },
+        {
+          "time": 554.675,
+          "event": "escape",
+          "slot": "0",
+          "route": "front",
+          "catches": 7,
+          "pos": {
+            "x": -4.36,
+            "z": 9.5,
+            "floor": 3
+          }
+        },
+        {
+          "time": 555.1,
+          "event": "escape",
+          "slot": "1",
+          "route": "front",
+          "catches": 7,
+          "pos": {
+            "x": -5.73,
+            "z": 9.01,
+            "floor": 3
+          }
+        }
+      ]
+    }
+  },
+  {
+    "block": 27,
+    "base": {
+      "seed": 31545,
+      "start": [
+        [
+          19,
+          0,
+          3,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "quiet"
+        ],
+        [
+          3,
+          14,
+          3,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          1,
+          "solidarity"
+        ],
+        [
+          -2,
+          -9.5,
+          1,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 389.8,
+      "catches": 11,
+      "audibleSamples": 21,
+      "nonExitTrail": 6,
+      "late": 2,
+      "frontNearWithSight": 57.5,
+      "events": [
+        {
+          "time": 29.35,
+          "event": "prep-notice",
+          "id": "front",
+          "pos": {
+            "x": -11.46,
+            "z": 0,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 58.75,
+          "event": "prep-notice",
+          "id": "rear",
+          "pos": {
+            "x": -9,
+            "z": 3.14,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 231.375,
+          "event": "report",
+          "pos": {
+            "x": 3.55,
+            "z": -9.49,
+            "floor": 1
+          },
+          "catches": 4
+        },
+        {
+          "time": 234.525,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": 0,
+            "z": -20.31,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 255.8,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": -5.16,
+            "z": 22.75,
+            "floor": 1
+          },
+          "owner": 3
+        },
+        {
+          "time": 258.275,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": -5.16,
+            "z": 22.75,
+            "floor": 1
+          },
+          "owner": 0
+        },
+        {
+          "time": 274.5,
+          "event": "hit",
+          "catches": 5,
+          "pos": {
+            "x": 27.99,
+            "z": -21.69,
+            "floor": 1
+          }
+        },
+        {
+          "time": 276.625,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": 27.99,
+            "z": -21.69,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 292.4,
+          "event": "hit",
+          "catches": 6,
+          "pos": {
+            "x": 14.91,
+            "z": 17.82,
+            "floor": 1
+          }
+        },
+        {
+          "time": 297.45,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": 6.69,
+            "z": 17.79,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 297.475,
+          "event": "open",
+          "id": "front",
+          "pos": {
+            "x": 6.69,
+            "z": 17.87,
+            "floor": 1
+          },
+          "roam": null,
+          "catches": 6
+        },
+        {
+          "time": 297.5,
+          "event": "escape",
+          "slot": "3",
+          "route": "front",
+          "catches": 6,
+          "pos": {
+            "x": 6.79,
+            "z": 17.91,
+            "floor": 1
+          }
+        },
+        {
+          "time": 308.375,
+          "event": "hit",
+          "catches": 7,
+          "pos": {
+            "x": 8.93,
+            "z": 21.81,
+            "floor": 1
+          }
+        },
+        {
+          "time": 324.025,
+          "event": "hit",
+          "catches": 8,
+          "pos": {
+            "x": 5.3,
+            "z": 17.27,
+            "floor": 1
+          }
+        },
+        {
+          "time": 327.125,
+          "event": "hit",
+          "catches": 9,
+          "pos": {
+            "x": 5.3,
+            "z": 16.92,
+            "floor": 1
+          }
+        },
+        {
+          "time": 342.075,
+          "event": "hit",
+          "catches": 10,
+          "pos": {
+            "x": -1.07,
+            "z": 4.46,
+            "floor": 1
+          }
+        },
+        {
+          "time": 385.3,
+          "event": "escape",
+          "slot": "2",
+          "route": "front",
+          "catches": 10,
+          "pos": {
+            "x": 12.75,
+            "z": 6.48,
+            "floor": 1
+          }
+        },
+        {
+          "time": 389.8,
+          "event": "hit",
+          "catches": 11,
+          "pos": {
+            "x": 5.43,
+            "z": 13.94,
+            "floor": 1
+          }
+        }
+      ]
+    },
+    "candidate": {
+      "seed": 31545,
+      "start": [
+        [
+          19,
+          0,
+          3,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "quiet"
+        ],
+        [
+          3,
+          14,
+          3,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          1,
+          "solidarity"
+        ],
+        [
+          -2,
+          -9.5,
+          1,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 343.275,
+      "catches": 6,
+      "audibleSamples": 21,
+      "nonExitTrail": 6,
+      "late": 2,
+      "frontNearWithSight": 39.25,
+      "events": [
+        {
+          "time": 29.35,
+          "event": "prep-notice",
+          "id": "front",
+          "pos": {
+            "x": -11.46,
+            "z": 0,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 58.75,
+          "event": "prep-notice",
+          "id": "rear",
+          "pos": {
+            "x": -9,
+            "z": 3.14,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 231.375,
+          "event": "report",
+          "pos": {
+            "x": 3.55,
+            "z": -9.49,
+            "floor": 1
+          },
+          "catches": 4
+        },
+        {
+          "time": 234.525,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": 0,
+            "z": -20.31,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 255.8,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": -5.16,
+            "z": 22.75,
+            "floor": 1
+          },
+          "owner": 3
+        },
+        {
+          "time": 258.275,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": -5.16,
+            "z": 22.75,
+            "floor": 1
+          },
+          "owner": 0
+        },
+        {
+          "time": 274.5,
+          "event": "hit",
+          "catches": 5,
+          "pos": {
+            "x": 27.99,
+            "z": -21.69,
+            "floor": 1
+          }
+        },
+        {
+          "time": 276.625,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": 27.99,
+            "z": -21.69,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 292.4,
+          "event": "hit",
+          "catches": 6,
+          "pos": {
+            "x": 14.91,
+            "z": 17.82,
+            "floor": 1
+          }
+        },
+        {
+          "time": 297.45,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": 6.69,
+            "z": 17.79,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 297.475,
+          "event": "open",
+          "id": "front",
+          "pos": {
+            "x": 6.69,
+            "z": 17.87,
+            "floor": 1
+          },
+          "roam": null,
+          "catches": 6
+        },
+        {
+          "time": 297.5,
+          "event": "escape",
+          "slot": "3",
+          "route": "front",
+          "catches": 6,
+          "pos": {
+            "x": 6.79,
+            "z": 17.91,
+            "floor": 1
+          }
+        },
+        {
+          "time": 335.275,
+          "event": "open",
+          "id": "rear",
+          "pos": {
+            "x": 0,
+            "z": 17.5,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "catches": 6
+        },
+        {
+          "time": 335.3,
+          "event": "escape",
+          "slot": "2",
+          "route": "rear",
+          "catches": 6,
+          "pos": {
+            "x": 0,
+            "z": 17.61,
+            "floor": 1
+          }
+        },
+        {
+          "time": 340.75,
+          "event": "escape",
+          "slot": "1",
+          "route": "front",
+          "catches": 6,
+          "pos": {
+            "x": 0,
+            "z": 1.86,
+            "floor": 1
+          }
+        },
+        {
+          "time": 343.275,
+          "event": "escape",
+          "slot": "0",
+          "route": "front",
+          "catches": 6,
+          "pos": {
+            "x": 0,
+            "z": -9.39,
+            "floor": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "block": 28,
+    "base": {
+      "seed": 31565,
+      "start": [
+        [
+          -9,
+          4,
+          2,
+          "quiet"
+        ],
+        [
+          -8,
+          -9.8,
+          1,
+          "mastery"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "mastery"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "mastery"
+        ],
+        [
+          18,
+          -14,
+          2,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 769.375,
+      "catches": 19,
+      "audibleSamples": 12,
+      "nonExitTrail": 1,
+      "late": 7,
+      "frontNearWithSight": 316.5,
+      "events": [
+        {
+          "time": 35.275,
+          "event": "prep-notice",
+          "id": "rear",
+          "pos": {
+            "x": -11.97,
+            "z": -0.51,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 251.1,
+          "event": "prep-notice",
+          "id": "front",
+          "pos": {
+            "x": 0.51,
+            "z": -8.45,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 255.1,
+          "event": "report",
+          "pos": {
+            "x": -1.88,
+            "z": -6.02,
+            "floor": 1
+          },
+          "catches": 7
+        },
+        {
+          "time": 258.75,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": -0.01,
+            "z": -20.56,
+            "floor": 1
+          },
+          "owner": 1
+        },
+        {
+          "time": 268.45,
+          "event": "hit",
+          "catches": 8,
+          "pos": {
+            "x": -10.48,
+            "z": 7.09,
+            "floor": 1
+          }
+        },
+        {
+          "time": 280.475,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": -9.5,
+            "z": 2.94,
+            "floor": 1
+          },
+          "owner": 0
+        },
+        {
+          "time": 295.5,
+          "event": "hit",
+          "catches": 9,
+          "pos": {
+            "x": 3.43,
+            "z": -14.5,
+            "floor": 1
+          }
+        },
+        {
+          "time": 297.975,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": 3.43,
+            "z": -14.5,
+            "floor": 1
+          },
+          "owner": 1
+        },
+        {
+          "time": 303.925,
+          "event": "hit",
+          "catches": 10,
+          "pos": {
+            "x": -8.54,
+            "z": -22.68,
+            "floor": 1
+          }
+        },
+        {
+          "time": 317.1,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": -2.78,
+            "z": -10.5,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 335.925,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": -1.33,
+            "z": 12.43,
+            "floor": 1
+          },
+          "owner": 3
+        },
+        {
+          "time": 339.25,
+          "event": "hit",
+          "catches": 11,
+          "pos": {
+            "x": -8.54,
+            "z": 22.71,
+            "floor": 1
+          }
+        },
+        {
+          "time": 356.1,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": 12.18,
+            "z": -10.56,
+            "floor": 1
+          },
+          "owner": 1
+        },
+        {
+          "time": 356.4,
+          "event": "hit",
+          "catches": 12,
+          "pos": {
+            "x": 11.73,
+            "z": -10.55,
+            "floor": 1
+          }
+        },
+        {
+          "time": 359.675,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": 9.6,
+            "z": -10.5,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 366.45,
+          "event": "open",
+          "id": "front",
+          "pos": {
+            "x": 3.38,
+            "z": -19.5,
+            "floor": 1
+          },
+          "roam": null,
+          "catches": 12
+        },
+        {
+          "time": 366.475,
+          "event": "escape",
+          "slot": "2",
+          "route": "front",
+          "catches": 12,
+          "pos": {
+            "x": 3.47,
+            "z": -19.57,
+            "floor": 1
+          }
+        },
+        {
+          "time": 368.5,
+          "event": "hit",
+          "catches": 13,
+          "pos": {
+            "x": 11.11,
+            "z": -23,
+            "floor": 1
+          }
+        },
+        {
+          "time": 377.05,
+          "event": "hit",
+          "catches": 14,
+          "pos": {
+            "x": -5.31,
+            "z": -22.58,
+            "floor": 1
+          }
+        },
+        {
+          "time": 505.125,
+          "event": "hit",
+          "catches": 15,
+          "pos": {
+            "x": 27.98,
+            "z": 22.51,
+            "floor": 1
+          }
+        },
+        {
+          "time": 542.15,
+          "event": "hit",
+          "catches": 16,
+          "pos": {
+            "x": 18.78,
+            "z": 16.72,
+            "floor": 1
+          }
+        },
+        {
+          "time": 557.1,
+          "event": "hit",
+          "catches": 17,
+          "pos": {
+            "x": 10.74,
+            "z": 19.5,
+            "floor": 1
+          }
+        },
+        {
+          "time": 649.75,
+          "event": "hit",
+          "catches": 18,
+          "pos": {
+            "x": -6.81,
+            "z": 22.4,
+            "floor": 1
+          }
+        },
+        {
+          "time": 769.375,
+          "event": "hit",
+          "catches": 19,
+          "pos": {
+            "x": 2.82,
+            "z": 22.44,
+            "floor": 1
+          }
+        }
+      ]
+    },
+    "candidate": {
+      "seed": 31565,
+      "start": [
+        [
+          -9,
+          4,
+          2,
+          "quiet"
+        ],
+        [
+          -8,
+          -9.8,
+          1,
+          "mastery"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "mastery"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "mastery"
+        ],
+        [
+          18,
+          -14,
+          2,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 521.85,
+      "catches": 16,
+      "audibleSamples": 12,
+      "nonExitTrail": 1,
+      "late": 7,
+      "frontNearWithSight": 89.5,
+      "events": [
+        {
+          "time": 35.275,
+          "event": "prep-notice",
+          "id": "rear",
+          "pos": {
+            "x": -11.97,
+            "z": -0.51,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 251.1,
+          "event": "prep-notice",
+          "id": "front",
+          "pos": {
+            "x": 0.51,
+            "z": -8.45,
+            "floor": 1
+          },
+          "afterReport": false
+        },
+        {
+          "time": 255.1,
+          "event": "report",
+          "pos": {
+            "x": -1.88,
+            "z": -6.02,
+            "floor": 1
+          },
+          "catches": 7
+        },
+        {
+          "time": 258.75,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": -0.01,
+            "z": -20.56,
+            "floor": 1
+          },
+          "owner": 1
+        },
+        {
+          "time": 268.45,
+          "event": "hit",
+          "catches": 8,
+          "pos": {
+            "x": -10.48,
+            "z": 7.09,
+            "floor": 1
+          }
+        },
+        {
+          "time": 280.475,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": -9.5,
+            "z": 2.94,
+            "floor": 1
+          },
+          "owner": 0
+        },
+        {
+          "time": 295.5,
+          "event": "hit",
+          "catches": 9,
+          "pos": {
+            "x": 3.43,
+            "z": -14.5,
+            "floor": 1
+          }
+        },
+        {
+          "time": 297.975,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": 3.43,
+            "z": -14.5,
+            "floor": 1
+          },
+          "owner": 1
+        },
+        {
+          "time": 303.925,
+          "event": "hit",
+          "catches": 10,
+          "pos": {
+            "x": -8.54,
+            "z": -22.68,
+            "floor": 1
+          }
+        },
+        {
+          "time": 317.1,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": -2.78,
+            "z": -10.5,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 335.925,
+          "event": "worker-start",
+          "id": "rear",
+          "pos": {
+            "x": -1.33,
+            "z": 12.43,
+            "floor": 1
+          },
+          "owner": 3
+        },
+        {
+          "time": 339.25,
+          "event": "hit",
+          "catches": 11,
+          "pos": {
+            "x": -8.54,
+            "z": 22.71,
+            "floor": 1
+          }
+        },
+        {
+          "time": 356.1,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": 12.18,
+            "z": -10.56,
+            "floor": 1
+          },
+          "owner": 1
+        },
+        {
+          "time": 356.4,
+          "event": "hit",
+          "catches": 12,
+          "pos": {
+            "x": 11.73,
+            "z": -10.55,
+            "floor": 1
+          }
+        },
+        {
+          "time": 359.675,
+          "event": "worker-start",
+          "id": "front",
+          "pos": {
+            "x": 9.6,
+            "z": -10.5,
+            "floor": 1
+          },
+          "owner": 2
+        },
+        {
+          "time": 366.45,
+          "event": "open",
+          "id": "front",
+          "pos": {
+            "x": 3.38,
+            "z": -19.5,
+            "floor": 1
+          },
+          "roam": null,
+          "catches": 12
+        },
+        {
+          "time": 366.475,
+          "event": "escape",
+          "slot": "2",
+          "route": "front",
+          "catches": 12,
+          "pos": {
+            "x": 3.47,
+            "z": -19.57,
+            "floor": 1
+          }
+        },
+        {
+          "time": 368.5,
+          "event": "hit",
+          "catches": 13,
+          "pos": {
+            "x": 11.11,
+            "z": -23,
+            "floor": 1
+          }
+        },
+        {
+          "time": 377.05,
+          "event": "hit",
+          "catches": 14,
+          "pos": {
+            "x": -5.31,
+            "z": -22.58,
+            "floor": 1
+          }
+        },
+        {
+          "time": 432.175,
+          "event": "escape",
+          "slot": "1",
+          "route": "front",
+          "catches": 14,
+          "pos": {
+            "x": -18.29,
+            "z": -13.24,
+            "floor": 1
+          }
+        },
+        {
+          "time": 433.225,
+          "event": "hit",
+          "catches": 15,
+          "pos": {
+            "x": -21.12,
+            "z": -14.45,
+            "floor": 1
+          }
+        },
+        {
+          "time": 521.85,
+          "event": "hit",
+          "catches": 16,
+          "pos": {
+            "x": -10.4,
+            "z": -10.78,
+            "floor": 1
+          }
+        }
+      ]
+    }
+  }
+]

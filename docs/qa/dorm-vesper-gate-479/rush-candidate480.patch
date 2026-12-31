@@ -1,0 +1,17 @@
+diff --git a/src/shadow-skill.js b/src/shadow-skill.js
+index 0d20b06..bf8bcf6 100644
+--- a/src/shadow-skill.js
++++ b/src/shadow-skill.js
+@@ -228,7 +228,11 @@ function shadowTravelPlan(game,g,waypoint,pace,entering){
+  return best;
+ }
+ export function shadowBotTravelEnter(game,g,waypoint,pace=BASE_SPEED){
+- if(!shadowBotTravelAllowed(game,g)||(game.dorm?.done.includes("report")||game.hospital&&hospitalCaseComplete(game.hospital))||g.recharge||!canUse(g)||shadowActive(g)||shadowReforming(g))return false;
++ // Only a concrete audible gate cue warrants spending the normal shadow
++ // cooldown during the final phase. Keep ordinary gate patrol unchanged.
++ const gateCue=game.dorm?.profileId==="standard"&&hunterLevel(game,g).rank===3&&!game.partner&&Object.keys(game.players).length===4&&
++   g.trail?.ttl>0&&/^exit-dorm-(front|rear):[0-3]$/.test(g.trail.kind??"");
++ if(!shadowBotTravelAllowed(game,g)||((game.dorm?.done.includes("report")||game.hospital&&hospitalCaseComplete(game.hospital))&&!gateCue)||g.recharge||!canUse(g)||shadowActive(g)||shadowReforming(g))return false;
+  // On other scopes, spend shadow only for a genuine patrol leg;
+  // retain it for the approaching chase when a real sound/trail exists.
+  if(!standardTravel(game)&&g.trail?.ttl>0)return false;
