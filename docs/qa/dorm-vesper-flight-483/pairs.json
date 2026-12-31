@@ -1,0 +1,3430 @@
+[
+  {
+    "block": 35,
+    "base": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 429.825,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "heartsHit": 14,
+            "chaseSeconds": 8,
+            "downs": 7,
+            "skill": 3,
+            "deaths": 2
+          },
+          "score": 3306
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 633.333,
+            "quests": 6.333,
+            "stop": 1,
+            "delaySeconds": 0.25,
+            "rescue": 1,
+            "skill": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3641,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "keen",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 283.333,
+            "quests": 2.833,
+            "skill": 5,
+            "stop": 2,
+            "delaySeconds": 4.75
+          },
+          "score": 1809
+        },
+        {
+          "slot": 2,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 683.333,
+            "quests": 6.833,
+            "stop": 1,
+            "delaySeconds": 0.5
+          },
+          "score": 3137
+        },
+        {
+          "slot": 3,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 2,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 2,
+            "rescue": 1,
+            "delaySeconds": 2.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2128,
+          "escapeRoute": "rear"
+        }
+      ],
+      "start": [
+        [
+          -2,
+          -9.5,
+          3,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          3,
+          "keen"
+        ],
+        [
+          18,
+          10,
+          1,
+          "quiet"
+        ],
+        [
+          -9,
+          -4,
+          3,
+          "solidarity"
+        ],
+        [
+          -2,
+          9.5,
+          2,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31705,
+      "stalls": [
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "until": 347.7499999999576,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 347.7499999999576,
+          "until": 352.9999999999528,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 352.9999999999528,
+          "until": 358.24999999994805,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 358.24999999994805,
+          "until": 363.49999999994327,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 363.49999999994327,
+          "until": 368.7499999999385,
+          "near": 39.97
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 368.7499999999385,
+          "until": 373.9999999999337,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 373.9999999999337,
+          "until": 379.24999999992895,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 379.24999999992895,
+          "until": 384.49999999992417,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 384.49999999992417,
+          "until": 389.7499999999194,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 389.7499999999194,
+          "until": 394.9999999999146,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 394.9999999999146,
+          "until": 400.24999999990985,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 400.24999999990985,
+          "until": 405.49999999990507,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 405.49999999990507,
+          "until": 410.7499999999003,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 410.7499999999003,
+          "until": 415.9999999998955,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 415.9999999998955,
+          "until": 421.24999999989075,
+          "near": null
+        },
+        {
+          "at": 344.49999999996055,
+          "mode": "idle",
+          "pos": {
+            "x": -19.94,
+            "z": -10.34,
+            "floor": 2
+          },
+          "roam": null,
+          "trail": null,
+          "last": 421.24999999989075,
+          "until": 426.499999999886,
+          "near": null
+        }
+      ]
+    },
+    "candidate": {
+      "winner": "hunter",
+      "escaped": 0,
+      "seconds": 451.025,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 19,
+          "performance": {
+            "heartsHit": 19,
+            "chaseSeconds": 9.25,
+            "downs": 11,
+            "skill": 4,
+            "deaths": 4
+          },
+          "score": 5089
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 633.333,
+            "quests": 6.333,
+            "stop": 2,
+            "delaySeconds": 1.25,
+            "rescue": 1,
+            "skill": 1
+          },
+          "score": 3204
+        },
+        {
+          "slot": 1,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "keen",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 283.333,
+            "quests": 2.833,
+            "skill": 5,
+            "stop": 2,
+            "delaySeconds": 4.75
+          },
+          "score": 1809
+        },
+        {
+          "slot": 2,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 683.333,
+            "quests": 6.833,
+            "stop": 1,
+            "delaySeconds": 0.5
+          },
+          "score": 3137
+        },
+        {
+          "slot": 3,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 3,
+          "performance": {
+            "questPercent": 300,
+            "quests": 3,
+            "stop": 2,
+            "rescue": 1,
+            "delaySeconds": 2.75
+          },
+          "score": 1628
+        }
+      ],
+      "start": [
+        [
+          -2,
+          -9.5,
+          3,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          3,
+          "keen"
+        ],
+        [
+          18,
+          10,
+          1,
+          "quiet"
+        ],
+        [
+          -9,
+          -4,
+          3,
+          "solidarity"
+        ],
+        [
+          -2,
+          9.5,
+          2,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31705,
+      "stalls": []
+    }
+  },
+  {
+    "block": 36,
+    "base": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 792.225,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 13,
+          "performance": {
+            "chaseSeconds": 10.75,
+            "heartsHit": 13,
+            "skill": 3,
+            "downs": 7,
+            "deaths": 2
+          },
+          "score": 3212
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 1,
+            "skill": 3,
+            "delaySeconds": 4.75,
+            "rescue": 1
+          },
+          "score": 2714
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 383.333,
+            "quests": 3.833,
+            "stop": 2,
+            "delaySeconds": 1.75,
+            "rescue": 3,
+            "skill": 1,
+            "escaped": 1
+          },
+          "score": 2680,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 3,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "stop": 1,
+            "rescue": 1,
+            "delaySeconds": 4.25,
+            "skill": 1
+          },
+          "score": 1953
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 650,
+            "quests": 6.5,
+            "skill": 1,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3565,
+          "escapeRoute": "rear"
+        }
+      ],
+      "start": [
+        [
+          -9,
+          -4,
+          2,
+          "mastery"
+        ],
+        [
+          -9,
+          -4,
+          1,
+          "solidarity"
+        ],
+        [
+          18,
+          10,
+          1,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          1,
+          "quiet"
+        ],
+        [
+          -2,
+          9.5,
+          3,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31725,
+      "stalls": []
+    },
+    "candidate": {
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 792.225,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 13,
+          "performance": {
+            "chaseSeconds": 10.75,
+            "heartsHit": 13,
+            "skill": 3,
+            "downs": 7,
+            "deaths": 2
+          },
+          "score": 3212
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 1,
+            "skill": 3,
+            "delaySeconds": 4.75,
+            "rescue": 1
+          },
+          "score": 2714
+        },
+        {
+          "slot": 1,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 383.333,
+            "quests": 3.833,
+            "stop": 2,
+            "delaySeconds": 1.75,
+            "rescue": 3,
+            "skill": 1,
+            "escaped": 1
+          },
+          "score": 2680,
+          "escapeRoute": "rear"
+        },
+        {
+          "slot": 2,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 3,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "stop": 1,
+            "rescue": 1,
+            "delaySeconds": 4.25,
+            "skill": 1
+          },
+          "score": 1953
+        },
+        {
+          "slot": 3,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 650,
+            "quests": 6.5,
+            "skill": 1,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3565,
+          "escapeRoute": "rear"
+        }
+      ],
+      "start": [
+        [
+          -9,
+          -4,
+          2,
+          "mastery"
+        ],
+        [
+          -9,
+          -4,
+          1,
+          "solidarity"
+        ],
+        [
+          18,
+          10,
+          1,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          1,
+          "quiet"
+        ],
+        [
+          -2,
+          9.5,
+          3,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31725,
+      "stalls": []
+    }
+  },
+  {
+    "block": 37,
+    "base": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 344.7,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "heartsHit": 8,
+            "skill": 1,
+            "chaseSeconds": 8.25,
+            "downs": 4
+          },
+          "score": 1497
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 2,
+            "delaySeconds": 2.5,
+            "rescue": 2,
+            "escaped": 1
+          },
+          "score": 2528,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 3,
+            "delaySeconds": 3.25,
+            "escaped": 1
+          },
+          "score": 3190,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "adrenaline",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 3,
+            "delaySeconds": 2.5,
+            "skill": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2818,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 433.333,
+            "quests": 4.333,
+            "skill": 2,
+            "stop": 3,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2790,
+          "escapeRoute": "front"
+        }
+      ],
+      "start": [
+        [
+          -18,
+          -14,
+          3,
+          "mastery"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "adrenaline"
+        ],
+        [
+          -3,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          9,
+          -4,
+          1,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31745,
+      "stalls": [
+        {
+          "at": 325.49999999997783,
+          "mode": "patrol",
+          "pos": {
+            "x": 7.29,
+            "z": -17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 328.7499999999749,
+          "near": 18.04
+        },
+        {
+          "at": 325.49999999997783,
+          "mode": "patrol",
+          "pos": {
+            "x": 7.29,
+            "z": -17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 328.7499999999749,
+          "until": 333.9999999999701,
+          "near": 27.37
+        },
+        {
+          "at": 325.49999999997783,
+          "mode": "patrol",
+          "pos": {
+            "x": 7.29,
+            "z": -17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 333.9999999999701,
+          "until": 339.2499999999653,
+          "near": 36.76
+        },
+        {
+          "at": 325.49999999997783,
+          "mode": "patrol",
+          "pos": {
+            "x": 7.29,
+            "z": -17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 339.2499999999653,
+          "until": 344.49999999996055,
+          "near": 39.39
+        }
+      ]
+    },
+    "candidate": {
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 344.7,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 8,
+          "performance": {
+            "heartsHit": 8,
+            "skill": 1,
+            "chaseSeconds": 8.25,
+            "downs": 4
+          },
+          "score": 1497
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 2,
+            "delaySeconds": 2.5,
+            "rescue": 2,
+            "escaped": 1
+          },
+          "score": 2528,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 3,
+            "delaySeconds": 3.25,
+            "escaped": 1
+          },
+          "score": 3190,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "adrenaline",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 466.667,
+            "quests": 4.667,
+            "stop": 3,
+            "delaySeconds": 2.5,
+            "skill": 1,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 2818,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 433.333,
+            "quests": 4.333,
+            "skill": 2,
+            "stop": 3,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2790,
+          "escapeRoute": "front"
+        }
+      ],
+      "start": [
+        [
+          -18,
+          -14,
+          3,
+          "mastery"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          2,
+          "adrenaline"
+        ],
+        [
+          -3,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          9,
+          -4,
+          1,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31745,
+      "stalls": [
+        {
+          "at": 325.49999999997783,
+          "mode": "patrol",
+          "pos": {
+            "x": 7.29,
+            "z": -17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 328.7499999999749,
+          "near": 18.04
+        },
+        {
+          "at": 325.49999999997783,
+          "mode": "patrol",
+          "pos": {
+            "x": 7.29,
+            "z": -17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 328.7499999999749,
+          "until": 333.9999999999701,
+          "near": 27.37
+        },
+        {
+          "at": 325.49999999997783,
+          "mode": "patrol",
+          "pos": {
+            "x": 7.29,
+            "z": -17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 333.9999999999701,
+          "until": 339.2499999999653,
+          "near": 36.76
+        },
+        {
+          "at": 325.49999999997783,
+          "mode": "patrol",
+          "pos": {
+            "x": 7.29,
+            "z": -17,
+            "floor": 1
+          },
+          "roam": {
+            "x": 0,
+            "z": 22.22,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 339.2499999999653,
+          "until": 344.49999999996055,
+          "near": 39.39
+        }
+      ]
+    }
+  },
+  {
+    "block": 38,
+    "base": {
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 443.4,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 13,
+          "performance": {
+            "chaseSeconds": 10,
+            "heartsHit": 13,
+            "skill": 1,
+            "downs": 8,
+            "deaths": 1
+          },
+          "score": 2900
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "adrenaline",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 291.667,
+            "quests": 2.917,
+            "stop": 3,
+            "delaySeconds": 0.25,
+            "rescue": 3,
+            "escaped": 1
+          },
+          "score": 2244,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 641.667,
+            "stop": 3,
+            "delaySeconds": 2.75,
+            "quests": 6.417,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3726,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "keen",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "skill": 5,
+            "stop": 2,
+            "delaySeconds": 1.25,
+            "rescue": 1
+          },
+          "score": 2324
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 2,
+            "skill": 3,
+            "delaySeconds": 5.75,
+            "escaped": 1
+          },
+          "score": 3377,
+          "escapeRoute": "front"
+        }
+      ],
+      "start": [
+        [
+          18,
+          -14,
+          2,
+          "adrenaline"
+        ],
+        [
+          18,
+          10,
+          3,
+          "solidarity"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "keen"
+        ],
+        [
+          8,
+          -9.8,
+          3,
+          "mastery"
+        ],
+        [
+          -9,
+          4,
+          2,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31765,
+      "stalls": []
+    },
+    "candidate": {
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 443.4,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 13,
+          "performance": {
+            "chaseSeconds": 10,
+            "heartsHit": 13,
+            "skill": 1,
+            "downs": 8,
+            "deaths": 1
+          },
+          "score": 2900
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "adrenaline",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 291.667,
+            "quests": 2.917,
+            "stop": 3,
+            "delaySeconds": 0.25,
+            "rescue": 3,
+            "escaped": 1
+          },
+          "score": 2244,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 641.667,
+            "stop": 3,
+            "delaySeconds": 2.75,
+            "quests": 6.417,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3726,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "keen",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "skill": 5,
+            "stop": 2,
+            "delaySeconds": 1.25,
+            "rescue": 1
+          },
+          "score": 2324
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 2,
+            "skill": 3,
+            "delaySeconds": 5.75,
+            "escaped": 1
+          },
+          "score": 3377,
+          "escapeRoute": "front"
+        }
+      ],
+      "start": [
+        [
+          18,
+          -14,
+          2,
+          "adrenaline"
+        ],
+        [
+          18,
+          10,
+          3,
+          "solidarity"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "keen"
+        ],
+        [
+          8,
+          -9.8,
+          3,
+          "mastery"
+        ],
+        [
+          -9,
+          4,
+          2,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31765,
+      "stalls": []
+    }
+  },
+  {
+    "block": 39,
+    "base": {
+      "winner": "hunter",
+      "escaped": 0,
+      "seconds": 409.625,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 18,
+          "performance": {
+            "heartsHit": 18,
+            "downs": 11,
+            "chaseSeconds": 6,
+            "skill": 1,
+            "deaths": 4
+          },
+          "score": 4742
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 283.333,
+            "quests": 2.833,
+            "skill": 3,
+            "stop": 2,
+            "delaySeconds": 1.25
+          },
+          "score": 1639
+        },
+        {
+          "slot": 1,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 566.667,
+            "quests": 5.667,
+            "stop": 1,
+            "rescue": 2,
+            "delaySeconds": 1.25
+          },
+          "score": 2914
+        },
+        {
+          "slot": 2,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 350,
+            "quests": 3.5,
+            "skill": 1,
+            "stop": 2,
+            "rescue": 1,
+            "delaySeconds": 0.75
+          },
+          "score": 1927
+        },
+        {
+          "slot": 3,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 666.667,
+            "quests": 6,
+            "stop": 2,
+            "delaySeconds": 2.75,
+            "skill": 1
+          },
+          "score": 3108
+        }
+      ],
+      "start": [
+        [
+          8,
+          -9.8,
+          2,
+          "mastery"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "quiet"
+        ],
+        [
+          18,
+          -14,
+          1,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "solidarity"
+        ],
+        [
+          2,
+          9.5,
+          3,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31785,
+      "stalls": []
+    },
+    "candidate": {
+      "winner": "hunter",
+      "escaped": 0,
+      "seconds": 409.625,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 18,
+          "performance": {
+            "heartsHit": 18,
+            "downs": 11,
+            "chaseSeconds": 6,
+            "skill": 1,
+            "deaths": 4
+          },
+          "score": 4742
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 283.333,
+            "quests": 2.833,
+            "skill": 3,
+            "stop": 2,
+            "delaySeconds": 1.25
+          },
+          "score": 1639
+        },
+        {
+          "slot": 1,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 566.667,
+            "quests": 5.667,
+            "stop": 1,
+            "rescue": 2,
+            "delaySeconds": 1.25
+          },
+          "score": 2914
+        },
+        {
+          "slot": 2,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 350,
+            "quests": 3.5,
+            "skill": 1,
+            "stop": 2,
+            "rescue": 1,
+            "delaySeconds": 0.75
+          },
+          "score": 1927
+        },
+        {
+          "slot": 3,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 666.667,
+            "quests": 6,
+            "stop": 2,
+            "delaySeconds": 2.75,
+            "skill": 1
+          },
+          "score": 3108
+        }
+      ],
+      "start": [
+        [
+          8,
+          -9.8,
+          2,
+          "mastery"
+        ],
+        [
+          -8,
+          -9.8,
+          2,
+          "quiet"
+        ],
+        [
+          18,
+          -14,
+          1,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "solidarity"
+        ],
+        [
+          2,
+          9.5,
+          3,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31785,
+      "stalls": []
+    }
+  },
+  {
+    "block": 40,
+    "base": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 925.6,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "heartsHit": 14,
+            "downs": 8,
+            "chaseSeconds": 9.5,
+            "deaths": 3
+          },
+          "score": 3519
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 575,
+            "quests": 5.75,
+            "stop": 2,
+            "skill": 1,
+            "delaySeconds": 2.25,
+            "rescue": 1
+          },
+          "score": 2945
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 408.333,
+            "skill": 3,
+            "quests": 4.083,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2637,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 250,
+            "quests": 2.5,
+            "skill": 2,
+            "stop": 4,
+            "delaySeconds": 3.75,
+            "rescue": 1
+          },
+          "score": 1686
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 666.667,
+            "quests": 6.667,
+            "stop": 2,
+            "delaySeconds": 3.5
+          },
+          "score": 3131
+        }
+      ],
+      "start": [
+        [
+          -18,
+          -14,
+          2,
+          "quiet"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          2,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          1,
+          "mastery"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31805,
+      "stalls": [
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 46.749999999998394,
+          "near": 8.05
+        },
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 46.749999999998394,
+          "until": 51.999999999998096,
+          "near": 8.61
+        },
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 51.999999999998096,
+          "until": 57.2499999999978,
+          "near": 9.79
+        },
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 57.2499999999978,
+          "until": 62.4999999999975,
+          "near": 9.27
+        },
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 62.4999999999975,
+          "until": 67.49999999999821,
+          "near": 8
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 94.7500000000044,
+          "near": 8.04
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 94.7500000000044,
+          "until": 99.75000000000554,
+          "near": 12.07
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 99.75000000000554,
+          "until": 104.75000000000668,
+          "near": 12.07
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 104.75000000000668,
+          "until": 109.75000000000782,
+          "near": 12.07
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 109.75000000000782,
+          "until": 114.75000000000895,
+          "near": 12.07
+        }
+      ]
+    },
+    "candidate": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 925.6,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 14,
+          "performance": {
+            "heartsHit": 14,
+            "downs": 8,
+            "chaseSeconds": 9.5,
+            "deaths": 3
+          },
+          "score": 3519
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "อีธาน",
+          "job": "engineer",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 575,
+            "quests": 5.75,
+            "stop": 2,
+            "skill": 1,
+            "delaySeconds": 2.25,
+            "rescue": 1
+          },
+          "score": 2945
+        },
+        {
+          "slot": 1,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 408.333,
+            "skill": 3,
+            "quests": 4.083,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2637,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 2,
+          "name": "โรมัน",
+          "job": "roman",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 250,
+            "quests": 2.5,
+            "skill": 2,
+            "stop": 4,
+            "delaySeconds": 3.75,
+            "rescue": 1
+          },
+          "score": 1686
+        },
+        {
+          "slot": 3,
+          "name": "ไครอส",
+          "job": "kairos",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 666.667,
+            "quests": 6.667,
+            "stop": 2,
+            "delaySeconds": 3.5
+          },
+          "score": 3131
+        }
+      ],
+      "start": [
+        [
+          -18,
+          -14,
+          2,
+          "quiet"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          2,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          1,
+          "mastery"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31805,
+      "stalls": [
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 46.749999999998394,
+          "near": 8.05
+        },
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 46.749999999998394,
+          "until": 51.999999999998096,
+          "near": 8.61
+        },
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 51.999999999998096,
+          "until": 57.2499999999978,
+          "near": 9.79
+        },
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 57.2499999999978,
+          "until": 62.4999999999975,
+          "near": 9.27
+        },
+        {
+          "at": 43.49999999999858,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -15.02,
+            "z": 6,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 62.4999999999975,
+          "until": 67.49999999999821,
+          "near": 8
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "until": 94.7500000000044,
+          "near": 8.04
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 94.7500000000044,
+          "until": 99.75000000000554,
+          "near": 12.07
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 99.75000000000554,
+          "until": 104.75000000000668,
+          "near": 12.07
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 104.75000000000668,
+          "until": 109.75000000000782,
+          "near": 12.07
+        },
+        {
+          "at": 91.75000000000372,
+          "mode": "patrol",
+          "pos": {
+            "x": 6.82,
+            "z": 2,
+            "floor": 1
+          },
+          "roam": {
+            "x": -8,
+            "z": -9.8,
+            "floor": 1
+          },
+          "trail": null,
+          "last": 109.75000000000782,
+          "until": 114.75000000000895,
+          "near": 12.07
+        }
+      ]
+    }
+  },
+  {
+    "block": 41,
+    "base": {
+      "winner": "hunter",
+      "escaped": 1,
+      "seconds": 501.55,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 18,
+          "performance": {
+            "chaseSeconds": 5.25,
+            "heartsHit": 18,
+            "downs": 11,
+            "skill": 1,
+            "deaths": 3
+          },
+          "score": 4441
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 2,
+            "skill": 5,
+            "rescue": 3,
+            "delaySeconds": 1
+          },
+          "score": 3223
+        },
+        {
+          "slot": 1,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "keen",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 350,
+            "quests": 3.5,
+            "skill": 7,
+            "stop": 1,
+            "rescue": 1,
+            "delaySeconds": 0.75
+          },
+          "score": 2347
+        },
+        {
+          "slot": 2,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 616.667,
+            "quests": 6.167,
+            "stop": 3,
+            "delaySeconds": 2,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3611,
+          "escapeRoute": "front"
+        },
+        {
+          "slot": 3,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 433.333,
+            "quests": 4.333,
+            "stop": 1,
+            "delaySeconds": 1.5,
+            "rescue": 2
+          },
+          "score": 2315
+        }
+      ],
+      "start": [
+        [
+          2,
+          9.5,
+          1,
+          "mastery"
+        ],
+        [
+          18,
+          -14,
+          3,
+          "keen"
+        ],
+        [
+          -3,
+          14,
+          1,
+          "quiet"
+        ],
+        [
+          0,
+          14,
+          1,
+          "solidarity"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31825,
+      "stalls": [
+        {
+          "at": 411.7499999998994,
+          "mode": "idle",
+          "pos": {
+            "x": 19.97,
+            "z": -9.69,
+            "floor": 3
+          },
+          "roam": null,
+          "trail": null,
+          "until": 414.99999999989643,
+          "near": null
+        },
+        {
+          "at": 411.7499999998994,
+          "mode": "idle",
+          "pos": {
+            "x": 19.97,
+            "z": -9.69,
+            "floor": 3
+          },
+          "roam": null,
+          "trail": null,
+          "last": 414.99999999989643,
+          "until": 420.24999999989166,
+          "near": null
+        },
+        {
+          "at": 411.7499999998994,
+          "mode": "idle",
+          "pos": {
+            "x": 19.97,
+            "z": -9.69,
+            "floor": 3
+          },
+          "roam": null,
+          "trail": null,
+          "last": 420.24999999989166,
+          "until": 425.4999999998869,
+          "near": null
+        },
+        {
+          "at": 411.7499999998994,
+          "mode": "idle",
+          "pos": {
+            "x": 19.97,
+            "z": -9.69,
+            "floor": 3
+          },
+          "roam": null,
+          "trail": null,
+          "last": 425.4999999998869,
+          "until": 430.7499999998821,
+          "near": null
+        }
+      ]
+    },
+    "candidate": {
+      "winner": "hunter",
+      "escaped": 0,
+      "seconds": 501.275,
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "shadow",
+          "bot": true,
+          "perk": "restless",
+          "status": "active",
+          "disconnected": false,
+          "catches": 19,
+          "performance": {
+            "chaseSeconds": 6.5,
+            "heartsHit": 19,
+            "downs": 12,
+            "skill": 1,
+            "deaths": 4
+          },
+          "score": 4993
+        }
+      ],
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ลูเซียน",
+          "job": "magician",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 1,
+            "skill": 4,
+            "rescue": 3,
+            "delaySeconds": 1
+          },
+          "score": 3083
+        },
+        {
+          "slot": 1,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "keen",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 350,
+            "quests": 3.5,
+            "skill": 7,
+            "stop": 1,
+            "rescue": 1,
+            "delaySeconds": 0.75
+          },
+          "score": 2347
+        },
+        {
+          "slot": 2,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 616.667,
+            "quests": 6.167,
+            "stop": 3,
+            "delaySeconds": 3.25,
+            "rescue": 1
+          },
+          "score": 3115
+        },
+        {
+          "slot": 3,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 433.333,
+            "quests": 4.333,
+            "stop": 1,
+            "delaySeconds": 1.5,
+            "rescue": 2
+          },
+          "score": 2315
+        }
+      ],
+      "start": [
+        [
+          2,
+          9.5,
+          1,
+          "mastery"
+        ],
+        [
+          18,
+          -14,
+          3,
+          "keen"
+        ],
+        [
+          -3,
+          14,
+          1,
+          "quiet"
+        ],
+        [
+          0,
+          14,
+          1,
+          "solidarity"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "restless"
+        ]
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "shadow",
+            "perk": "restless",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "seed": 31825,
+      "stalls": []
+    }
+  }
+]
