@@ -287,19 +287,20 @@ export function nextTurn(game,p,to){
   // rejecting that tiny movement until the wall became breakable.
   // A hunter can see a nearby barrier and walk around its physical
   // footprint instead; never ignore collision, immunity or vault time.
-  if(p===game.ghost&&p.type==="shadow"&&p.slot===null&&["expert","hard"].includes(p.difficulty)&&
+  const wardenContact=p.type==="warden"&&p.difficulty==="hard";
+  if(p===game.ghost&&(p.type==="shadow"&&["expert","hard"].includes(p.difficulty)||wardenContact)&&p.slot===null&&
      game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players??{}).length===4){
     const step=entry.path[0];
     if(step?.floor===p.floor){
       for(const w of game.romanWalls||[]){
         const hard=p.difficulty==="hard";
-        if(w.floor!==p.floor||!!w.pallet!==hard)continue;
+        if(w.floor!==p.floor||!!w.pallet!==(hard&&!wardenContact))continue;
         const here=wallProjection(w,p.x,p.z),d=length(p,step);
-        if(!here||here.distance>1.35||d<.025||!hard&&!dormSight(game,p,{x:here.x,z:here.z,floor:p.floor}))continue;
+        if(!here||here.distance>(wardenContact?.65:1.35)||d<.025||!hard&&!dormSight(game,p,{x:here.x,z:here.z,floor:p.floor}))continue;
         const n=Math.ceil(Math.min(d,.65)/.055);
         const obstructs=Array.from({length:n},(_,i)=>{
           const f=Math.min(d,.65)*(i+1)/(n*d);
-          return romanWallBlocked({romanWalls:[w]},p.x+(step.x-p.x)*f,p.z+(step.z-p.z)*f,p.floor,.24);
+          return romanWallBlocked({romanWalls:[w]},p.x+(step.x-p.x)*f,p.z+(step.z-p.z)*f,p.floor,wardenContact?.23:.24);
         }).some(Boolean);
         if(!obstructs)continue;
         // Hard should first attempt its usual route. Only a genuine
@@ -319,6 +320,10 @@ export function nextTurn(game,p,to){
         const travel=length(p,at),checks=Math.ceil(travel/.06);
         if(!Array.from({length:checks},(_,i)=>{
           const f=(i+1)/checks,x=p.x+(at.x-p.x)*f,z=p.z+(at.z-p.z)*f;
+          if(wardenContact){
+            const beforeZ=p.z+(at.z-p.z)*i/checks;
+            return dormClear(game,x,beforeZ,p.floor,.23)&&dormClear(game,x,z,p.floor,.23);
+          }
           return dormClear(game,x,z,p.floor,.25);
         }).every(Boolean))continue;
         entry.path=detour;
