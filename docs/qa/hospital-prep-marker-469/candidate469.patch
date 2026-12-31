@@ -1,0 +1,55 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 6aaa400..6c8ffbf 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -1,3 +1,4 @@
++import {questCompletionNotices} from "./quest-completion.js";
+ import {shadowBotTravelEnter} from "./shadow-skill.js";
+ import {hunterVisible} from "./hearing.js";
+ import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
+@@ -807,6 +808,34 @@ export function avoidRepeatedPhotoRoom(game,g,proposed){
+  }
+  return proposed;
+ }
++const preparedGateNotices=new WeakMap();
++// The existing anonymous completion-map mark identifies a static finished
++// preparation station. An Expert familiar with the published map can infer
++// the associated gate, independently of any hidden route progress or worker.
++// Commit to the gate once per new notice, never to a live player.
++export function publicPreparedExitChoice(game,g){
++ const h=game.hospital;
++ if(hunterLevel(game,g).rank!==3||g.worldId>0||h.profileId!=="standard"||
++    game.partner||Object.keys(game.players).length!==4||!hospitalCaseComplete(h))return null;
++ const plans=hospitalEscapePlans(h);
++ if(plans.some(p=>exitIsOpen(h,p.exit.route)))return null;
++ const last=preparedGateNotices.get(g)??0;
++ const marks=questCompletionNotices(game).filter(q=>q.seq>last).sort((a,b)=>b.seq-a.seq);
++ if(!marks.length)return null;
++ const choices=[];
++ for(const m of marks)for(const plan of plans){
++   const final=plan.prep.at(-1),gate=plan.exit;
++   if(!final||m.floor!==final.floor||range(m,final)>.05||!hospitalClear(gate.x,gate.z,gate.floor,game)||!awayFromKnockdown(game,g,gate))continue;
++   choices.push({m,gate,cost:range(g,gate)+Math.abs(g.floor-gate.floor)*22+2*(8-m.ttl)});
++ }
++ choices.sort((a,b)=>a.cost-b.cost||b.m.seq-a.m.seq);
++ preparedGateNotices.set(g,marks[0].seq);
++ for(const {gate} of choices){
++   const {at,walkingStairs}=leg(game,g,gate);
++   if(at&&(walkingStairs||hospitalWaypoint({...g},at,game)))return {x:gate.x,z:gate.z,floor:gate.floor,exitRoute:gate.route,preparedNotice:true};
++ }
++ return null;
++}
+ function patrol(game){
+   const early=hospitalEarlyExitSearch(game,game.ghost);if(early)return early;
+   const expertExit=expertHospitalExitPatrol(game,game.ghost);if(expertExit)return expertExit;
+@@ -908,6 +937,10 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
+     const long=rank===3&&["blackout","shadow","osman"].includes(g.type);
+     g.roamClock=long?Math.min(8,Math.max(4,range(g,scan)/4.5+1)):4;
+   }
++  if(isEnd&&!scan&&!idlePing&&!goal&&!sensed&&!g.trail){
++    const prep=publicPreparedExitChoice(game,g);
++    if(prep){g.roam=prep;g.roamClock=Math.max(24,Math.min(65,range(g,prep)/4.5*2+Math.abs(g.floor-prep.floor)*16));}
++  }
+   if(!scan&&!idlePing&&!isEnd&&!goal&&!sensed&&!g.trail){
+     const points=floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)
+       .filter(q=>hospitalClear(q.x,q.z,q.floor,game)),reachable=q=>!!leg(game,g,q).at;
