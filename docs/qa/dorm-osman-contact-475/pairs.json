@@ -1,0 +1,4340 @@
+[
+  {
+    "block": 21,
+    "base": {
+      "seed": 31426,
+      "block": 21,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          9,
+          4,
+          2,
+          "quiet"
+        ],
+        [
+          19,
+          0,
+          2,
+          "mastery"
+        ],
+        [
+          9,
+          4,
+          3,
+          "mastery"
+        ],
+        [
+          2,
+          -9.5,
+          1,
+          "mastery"
+        ],
+        [
+          -16.75,
+          9.05,
+          3,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 378.1,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 4,
+        "performance": {
+          "chaseSeconds": 1.25,
+          "heartsHit": 5,
+          "skill": 1,
+          "downs": 2
+        },
+        "score": 883
+      },
+      "opportunity": {
+        "realFar": 16.5,
+        "photoFar": 2,
+        "realNear": 7.25,
+        "photoNear": 1.75,
+        "realNoContact": 134.75,
+        "photoNoContact": 129
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 165.975,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 322.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "engineer",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "roman",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "kairos",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31426,
+      "block": 21,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          9,
+          4,
+          2,
+          "quiet"
+        ],
+        [
+          19,
+          0,
+          2,
+          "mastery"
+        ],
+        [
+          9,
+          4,
+          3,
+          "mastery"
+        ],
+        [
+          2,
+          -9.5,
+          1,
+          "mastery"
+        ],
+        [
+          -16.75,
+          9.05,
+          3,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 385.375,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 6,
+        "performance": {
+          "chaseSeconds": 5.25,
+          "heartsHit": 6,
+          "downs": 1
+        },
+        "score": 761
+      },
+      "opportunity": {
+        "realFar": 13.5,
+        "photoFar": 1.25,
+        "realNear": 11,
+        "photoNear": 0,
+        "realNoContact": 245,
+        "photoNoContact": 38.5
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 180.4,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 340.575,
+            "captures": [
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "engineer",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "roman",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "kairos",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "block": 27,
+    "base": {
+      "seed": 31546,
+      "block": 27,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          3,
+          14,
+          1,
+          "quiet"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "mastery"
+        ],
+        [
+          3,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "mastery"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 314.425,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 1,
+        "performance": {
+          "heartsHit": 4,
+          "skill": 2,
+          "chaseSeconds": 0.25,
+          "downs": 1
+        },
+        "score": 711
+      },
+      "opportunity": {
+        "realFar": 4,
+        "photoFar": 0.5,
+        "realNear": 2.25,
+        "photoNear": 1.5,
+        "realNoContact": 158,
+        "photoNoContact": 77.5
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 169.075,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 2,
+        "ownerExits": 2,
+        "players": [
+          {
+            "slot": 0,
+            "role": "engineer",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          },
+          {
+            "slot": 1,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "roman",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 2,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          },
+          {
+            "slot": 3,
+            "role": "kairos",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31546,
+      "block": 27,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          3,
+          14,
+          1,
+          "quiet"
+        ],
+        [
+          2,
+          9.5,
+          1,
+          "mastery"
+        ],
+        [
+          3,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          -18,
+          10,
+          3,
+          "mastery"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 361.05,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 5,
+        "performance": {
+          "chaseSeconds": 9,
+          "heartsHit": 5,
+          "downs": 2
+        },
+        "score": 818
+      },
+      "opportunity": {
+        "realFar": 23.5,
+        "photoFar": 0,
+        "realNear": 16.25,
+        "photoNear": 0,
+        "realNoContact": 228,
+        "photoNoContact": 28.5
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 167.275,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 358.725,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "engineer",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "roman",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "kairos",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "block": 28,
+    "base": {
+      "seed": 31566,
+      "block": 28,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          2,
+          9.5,
+          3,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          3,
+          "keen"
+        ],
+        [
+          9,
+          4,
+          2,
+          "quiet"
+        ],
+        [
+          2,
+          -9.5,
+          3,
+          "solidarity"
+        ],
+        [
+          -17.5,
+          9.8,
+          1,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 361.625,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 9,
+        "performance": {
+          "chaseSeconds": 12,
+          "heartsHit": 9,
+          "downs": 5
+        },
+        "score": 1674
+      },
+      "opportunity": {
+        "realFar": 7.5,
+        "photoFar": 0,
+        "realNear": 18.25,
+        "photoNear": 0.5,
+        "realNoContact": 160.25,
+        "photoNoContact": 89
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 199.1,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 353.8,
+            "captures": [
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 4,
+        "ownerExits": 4,
+        "players": [
+          {
+            "slot": 0,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "blind",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "electrician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "medic",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31566,
+      "block": 28,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          2,
+          9.5,
+          3,
+          "mastery"
+        ],
+        [
+          19,
+          0,
+          3,
+          "keen"
+        ],
+        [
+          9,
+          4,
+          2,
+          "quiet"
+        ],
+        [
+          2,
+          -9.5,
+          3,
+          "solidarity"
+        ],
+        [
+          -17.5,
+          9.8,
+          1,
+          "hearing"
+        ]
+      ],
+      "winner": "hunter",
+      "escaped": 0,
+      "seconds": 497.025,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 20,
+        "performance": {
+          "chaseSeconds": 24,
+          "heartsHit": 21,
+          "downs": 12,
+          "skill": 1,
+          "deaths": 4
+        },
+        "score": 5228
+      },
+      "opportunity": {
+        "realFar": 20,
+        "photoFar": 2,
+        "realNear": 43,
+        "photoNear": 0.75,
+        "realNoContact": 242.25,
+        "photoNoContact": 47.75
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 197.85,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 354.4,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "blind",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "electrician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "medic",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "block": 29,
+    "base": {
+      "seed": 31586,
+      "block": 29,
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          -19,
+          0,
+          2,
+          "mastery"
+        ],
+        [
+          -9,
+          4,
+          1,
+          "solidarity"
+        ],
+        [
+          -9,
+          -4,
+          2,
+          "mastery"
+        ],
+        [
+          -9,
+          -4,
+          3,
+          "quiet"
+        ],
+        [
+          11.55,
+          -1.5,
+          1,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 356.025,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 6,
+        "performance": {
+          "heartsHit": 8,
+          "skill": 1,
+          "downs": 3,
+          "chaseSeconds": 8
+        },
+        "score": 1346
+      },
+      "opportunity": {
+        "realFar": 15.25,
+        "photoFar": 4.5,
+        "realNear": 17.5,
+        "photoNear": 3.75,
+        "realNoContact": 128.25,
+        "photoNoContact": 96.75
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 167.15,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 323.075,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "guard",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 2,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          },
+          {
+            "slot": 1,
+            "role": "psychologist",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 2,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          },
+          {
+            "slot": 2,
+            "role": "kairos",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "engineer",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31586,
+      "block": 29,
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          -19,
+          0,
+          2,
+          "mastery"
+        ],
+        [
+          -9,
+          4,
+          1,
+          "solidarity"
+        ],
+        [
+          -9,
+          -4,
+          2,
+          "mastery"
+        ],
+        [
+          -9,
+          -4,
+          3,
+          "quiet"
+        ],
+        [
+          11.55,
+          -1.5,
+          1,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 333.375,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 4,
+        "performance": {
+          "heartsHit": 5,
+          "interrupt": 1,
+          "skill": 1,
+          "chaseSeconds": 8.25,
+          "downs": 2
+        },
+        "score": 947
+      },
+      "opportunity": {
+        "realFar": 20.5,
+        "photoFar": 2,
+        "realNear": 14.25,
+        "photoNear": 1.25,
+        "realNoContact": 186,
+        "photoNoContact": 38.5
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 166.35,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 328.625,
+            "captures": [
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "guard",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "psychologist",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          },
+          {
+            "slot": 2,
+            "role": "kairos",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "engineer",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "block": 30,
+    "base": {
+      "seed": 31606,
+      "block": 30,
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          -3,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          -2,
+          9.5,
+          2,
+          "mastery"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "adrenaline"
+        ],
+        [
+          0,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 329.875,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 6,
+        "performance": {
+          "chaseSeconds": 9.5,
+          "heartsHit": 7,
+          "downs": 3,
+          "skill": 1
+        },
+        "score": 1249
+      },
+      "opportunity": {
+        "realFar": 10.75,
+        "photoFar": 0,
+        "realNear": 16.5,
+        "photoNear": 4.5,
+        "realNoContact": 126.5,
+        "photoNoContact": 80.5
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 167,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 2,
+        "ownerExits": 2,
+        "players": [
+          {
+            "slot": 0,
+            "role": "journalist",
+            "entries": 1,
+            "exits": 1,
+            "insideSeconds": 14.7,
+            "photoHits": 1,
+            "photoFalls": 2,
+            "photoRevives": 1,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "roman",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "runner",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "novice",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31606,
+      "block": 30,
+      "roles": [
+        "journalist",
+        "roman",
+        "runner",
+        "novice"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          -3,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          -2,
+          9.5,
+          2,
+          "mastery"
+        ],
+        [
+          -18,
+          -14,
+          1,
+          "adrenaline"
+        ],
+        [
+          0,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          6.8,
+          -8.4,
+          3,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 338.3,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 6,
+        "performance": {
+          "chaseSeconds": 5,
+          "heartsHit": 6,
+          "downs": 4
+        },
+        "score": 1210
+      },
+      "opportunity": {
+        "realFar": 26.75,
+        "photoFar": 2.25,
+        "realNear": 11,
+        "photoNear": 1.25,
+        "realNoContact": 182.5,
+        "photoNoContact": 39.75
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 167.15,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 327.725,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": true
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "journalist",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "roman",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "runner",
+            "entries": 1,
+            "exits": 1,
+            "insideSeconds": 10.475,
+            "photoHits": 1,
+            "photoFalls": 1,
+            "photoRevives": 1,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "novice",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "block": 31,
+    "base": {
+      "seed": 31626,
+      "block": 31,
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          3,
+          14,
+          1,
+          "adrenaline"
+        ],
+        [
+          -2,
+          -9.5,
+          1,
+          "solidarity"
+        ],
+        [
+          -8,
+          -9.8,
+          1,
+          "keen"
+        ],
+        [
+          18,
+          10,
+          3,
+          "mastery"
+        ],
+        [
+          -17.5,
+          9.8,
+          1,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 489.525,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 9,
+        "performance": {
+          "chaseSeconds": 14.25,
+          "heartsHit": 9,
+          "downs": 6
+        },
+        "score": 1829
+      },
+      "opportunity": {
+        "realFar": 24.75,
+        "photoFar": 1,
+        "realNear": 22.25,
+        "photoNear": 1.5,
+        "realNoContact": 284.25,
+        "photoNoContact": 55.25
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 168.65,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 326.625,
+            "captures": [
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": true
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "opened": 484.9,
+            "captures": [
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 4,
+        "ownerExits": 4,
+        "players": [
+          {
+            "slot": 0,
+            "role": "runner",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "medic",
+            "entries": 1,
+            "exits": 1,
+            "insideSeconds": 6.7,
+            "photoHits": 2,
+            "photoFalls": 1,
+            "photoRevives": 1,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "blind",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "guard",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31626,
+      "block": 31,
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          3,
+          14,
+          1,
+          "adrenaline"
+        ],
+        [
+          -2,
+          -9.5,
+          1,
+          "solidarity"
+        ],
+        [
+          -8,
+          -9.8,
+          1,
+          "keen"
+        ],
+        [
+          18,
+          10,
+          3,
+          "mastery"
+        ],
+        [
+          -17.5,
+          9.8,
+          1,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 353.1,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 6,
+        "performance": {
+          "chaseSeconds": 17.75,
+          "heartsHit": 6,
+          "downs": 3
+        },
+        "score": 1086
+      },
+      "opportunity": {
+        "realFar": 16.75,
+        "photoFar": 1.25,
+        "realNear": 23.5,
+        "photoNear": 1,
+        "realNoContact": 215.25,
+        "photoNoContact": 22.5
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 168.65,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 334.75,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": true
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "runner",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "medic",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "blind",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "guard",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "block": 32,
+    "base": {
+      "seed": 31646,
+      "block": 32,
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          -19,
+          0,
+          3,
+          "mastery"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "quiet"
+        ],
+        [
+          -9,
+          -4,
+          3,
+          "mastery"
+        ],
+        [
+          -3,
+          14,
+          2,
+          "solidarity"
+        ],
+        [
+          11.55,
+          -1.5,
+          1,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 282.325,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 2,
+        "performance": {
+          "chaseSeconds": 1.25,
+          "heartsHit": 2,
+          "downs": 1
+        },
+        "score": 353
+      },
+      "opportunity": {
+        "realFar": 4.75,
+        "photoFar": 1,
+        "realNear": 4,
+        "photoNear": 1,
+        "realNoContact": 129.5,
+        "photoNoContact": 88.75
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 168.9,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 2,
+        "ownerExits": 2,
+        "players": [
+          {
+            "slot": 0,
+            "role": "novice",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "electrician",
+            "entries": 1,
+            "exits": 1,
+            "insideSeconds": 18.625,
+            "photoHits": 1,
+            "photoFalls": 1,
+            "photoRevives": 1,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "journalist",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "psychologist",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31646,
+      "block": 32,
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          -19,
+          0,
+          3,
+          "mastery"
+        ],
+        [
+          -8,
+          -9.8,
+          3,
+          "quiet"
+        ],
+        [
+          -9,
+          -4,
+          3,
+          "mastery"
+        ],
+        [
+          -3,
+          14,
+          2,
+          "solidarity"
+        ],
+        [
+          11.55,
+          -1.5,
+          1,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 480.925,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 8,
+        "performance": {
+          "chaseSeconds": 14,
+          "heartsHit": 8,
+          "downs": 4,
+          "deaths": 1
+        },
+        "score": 1728
+      },
+      "opportunity": {
+        "realFar": 32.5,
+        "photoFar": 2.75,
+        "realNear": 21.75,
+        "photoNear": 2.5,
+        "realNoContact": 272.75,
+        "photoNoContact": 40.25
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 168.375,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 329.425,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": true
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "novice",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "electrician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "journalist",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "psychologist",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "block": 33,
+    "base": {
+      "seed": 31666,
+      "block": 33,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          -18,
+          -14,
+          1,
+          "quiet"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "mastery"
+        ],
+        [
+          -3,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          -9,
+          4,
+          2,
+          "mastery"
+        ],
+        [
+          16.75,
+          9.05,
+          2,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 379.6,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 4,
+        "performance": {
+          "heartsHit": 4,
+          "chaseSeconds": 4.75,
+          "downs": 2
+        },
+        "score": 710
+      },
+      "opportunity": {
+        "realFar": 7.75,
+        "photoFar": 3.25,
+        "realNear": 8.5,
+        "photoNear": 2,
+        "realNoContact": 194,
+        "photoNoContact": 83.25
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 167.75,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 331.35,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 4,
+        "ownerExits": 4,
+        "players": [
+          {
+            "slot": 0,
+            "role": "engineer",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 2,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "roman",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "kairos",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31666,
+      "block": 33,
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          -18,
+          -14,
+          1,
+          "quiet"
+        ],
+        [
+          -8,
+          9.8,
+          1,
+          "mastery"
+        ],
+        [
+          -3,
+          14,
+          2,
+          "mastery"
+        ],
+        [
+          -9,
+          4,
+          2,
+          "mastery"
+        ],
+        [
+          16.75,
+          9.05,
+          2,
+          "hearing"
+        ]
+      ],
+      "winner": "draw",
+      "escaped": 2,
+      "seconds": 495.325,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 13,
+        "performance": {
+          "chaseSeconds": 12.25,
+          "heartsHit": 13,
+          "downs": 7,
+          "deaths": 2
+        },
+        "score": 2975
+      },
+      "opportunity": {
+        "realFar": 26.75,
+        "photoFar": 0.75,
+        "realNear": 23.25,
+        "photoNear": 0.75,
+        "realNoContact": 280.5,
+        "photoNoContact": 47.5
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 177.775,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 333.55,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "opened": 491.775,
+            "captures": [
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 4,
+        "ownerExits": 4,
+        "players": [
+          {
+            "slot": 0,
+            "role": "engineer",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "roman",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "kairos",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "block": 34,
+    "base": {
+      "seed": 31686,
+      "block": 34,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          2,
+          9.5,
+          2,
+          "mastery"
+        ],
+        [
+          18,
+          -14,
+          2,
+          "keen"
+        ],
+        [
+          8,
+          -9.8,
+          2,
+          "quiet"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "solidarity"
+        ],
+        [
+          -16.75,
+          9.05,
+          3,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 3,
+      "seconds": 383.7,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 11,
+        "performance": {
+          "heartsHit": 13,
+          "chaseSeconds": 13.25,
+          "downs": 8,
+          "skill": 1,
+          "deaths": 1
+        },
+        "score": 2907
+      },
+      "opportunity": {
+        "realFar": 10.25,
+        "photoFar": 2,
+        "realNear": 19.25,
+        "photoNear": 4.25,
+        "realNoContact": 124,
+        "photoNoContact": 104.75
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 166.15,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 342.075,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "magician",
+            "entries": 1,
+            "exits": 1,
+            "insideSeconds": 17.35,
+            "photoHits": 2,
+            "photoFalls": 3,
+            "photoRevives": 1,
+            "deferredDamage": 1
+          },
+          {
+            "slot": 1,
+            "role": "blind",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 1,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "electrician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 1,
+            "photoFalls": 2,
+            "photoRevives": 0,
+            "deferredDamage": 1
+          },
+          {
+            "slot": 3,
+            "role": "medic",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "seed": 31686,
+      "block": 34,
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "start": [
+        [
+          2,
+          9.5,
+          2,
+          "mastery"
+        ],
+        [
+          18,
+          -14,
+          2,
+          "keen"
+        ],
+        [
+          8,
+          -9.8,
+          2,
+          "quiet"
+        ],
+        [
+          -2,
+          -9.5,
+          2,
+          "solidarity"
+        ],
+        [
+          -16.75,
+          9.05,
+          3,
+          "hearing"
+        ]
+      ],
+      "winner": "survivors",
+      "escaped": 4,
+      "seconds": 348.475,
+      "opponent": {
+        "slot": null,
+        "name": "บอทผู้ล่า",
+        "type": "osman",
+        "bot": true,
+        "perk": "hearing",
+        "status": "active",
+        "disconnected": false,
+        "catches": 5,
+        "performance": {
+          "chaseSeconds": 7.25,
+          "heartsHit": 5,
+          "downs": 2
+        },
+        "score": 815
+      },
+      "opportunity": {
+        "realFar": 26,
+        "photoFar": 1.75,
+        "realNear": 13,
+        "photoNear": 1.5,
+        "realNoContact": 190.75,
+        "photoNoContact": 36.25
+      },
+      "photoAudit": {
+        "windows": [
+          {
+            "id": 1,
+            "opened": 11.5,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "opened": 165.975,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 2,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "opened": 325.075,
+            "captures": [
+              {
+                "slot": "0",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "1",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "2",
+                "hearts": 1,
+                "downed": false
+              },
+              {
+                "slot": "3",
+                "hearts": 2,
+                "downed": false
+              }
+            ]
+          }
+        ],
+        "ownerEntries": 3,
+        "ownerExits": 3,
+        "players": [
+          {
+            "slot": 0,
+            "role": "magician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 1,
+            "role": "blind",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 2,
+            "role": "electrician",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          },
+          {
+            "slot": 3,
+            "role": "medic",
+            "entries": 0,
+            "exits": 0,
+            "insideSeconds": 0,
+            "photoHits": 0,
+            "photoFalls": 0,
+            "photoRevives": 0,
+            "deferredDamage": 0
+          }
+        ]
+      }
+    }
+  }
+]

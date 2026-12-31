@@ -1,0 +1,2199 @@
+[
+  {
+    "caseId": 16,
+    "mask": 2,
+    "first": 310,
+    "second": 311,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=2 order=310,311,308 stage=fax goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=2 order=310,311,308 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=2 order=310,311,308 stage=radio goal=7.1,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=2 order=310,311,308 stage=bells goal=14.2,-2"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=2 order=310,311,308 stage=key goal=14.2,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=2 order=310,311,308 stage=fax goal=0,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=2 order=310,311,308 stage=fax goal=4,-2"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=2 order=310,311,308 stage=water goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 17,
+    "mask": 2,
+    "first": 311,
+    "second": 308,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=2 order=311,308,310 stage=fax goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=2 order=311,308,310 stage=case goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=2 order=311,308,310 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=2 order=311,308,310 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=2 order=311,308,310 stage=fax goal=18.2,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=2 order=311,308,310 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=2 order=311,308,310 stage=fax goal=0,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=2 order=311,308,310 stage=evidence goal=4,-2"
+      }
+    ]
+  },
+  {
+    "caseId": 18,
+    "mask": 2,
+    "first": 311,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=2 order=311,310,308 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=2 order=311,310,308 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=2 order=311,310,308 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=2 order=311,310,308 stage=radio goal=14.2,-16"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=2 order=311,310,308 stage=key goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=2 order=311,310,308 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=2 order=311,310,308 stage=pump goal=14.2,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=2 order=311,310,308 stage=evidence goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 19,
+    "mask": 3,
+    "first": 308,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=3 order=308,310,311 stage=evidence goal=4,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=3 order=308,310,311 stage=exit goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=3 order=308,310,311 stage=evidence goal=4,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=3 order=308,310,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=3 order=308,310,311 stage=fax goal=14.2,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=3 order=308,310,311 stage=water goal=-4.55,-16"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=3 order=308,310,311 stage=case goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 20,
+    "mask": 3,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=3 order=308,311,310 stage=fax goal=14.2,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 21,
+    "mask": 3,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=3 order=310,308,311 stage=water goal=0,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=3 order=310,308,311 stage=fax goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 22,
+    "mask": 3,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=3 order=310,311,308 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=3 order=310,311,308 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=3 order=310,311,308 stage=water goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 23,
+    "mask": 3,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=3 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=3 order=311,308,310 stage=water goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 24,
+    "mask": 3,
+    "first": 311,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=3 order=311,310,308 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=3 order=311,310,308 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=3 order=311,310,308 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=3 order=311,310,308 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=3 order=311,310,308 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=3 order=311,310,308 stage=fax goal=14.2,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=3 order=311,310,308 stage=pump goal=14.2,-16"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=3 order=311,310,308 stage=evidence goal=0,-2"
+      }
+    ]
+  },
+  {
+    "caseId": 25,
+    "mask": 4,
+    "first": 308,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=4 order=308,310,311 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=4 order=308,310,311 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=4 order=308,310,311 stage=water goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=4 order=308,310,311 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=4 order=308,310,311 stage=radio goal=14.2,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 26,
+    "mask": 4,
+    "first": 308,
+    "second": 311,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=4 order=308,311,310 stage=water goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=4 order=308,311,310 stage=evidence goal=9.649999999999999,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=4 order=308,311,310 stage=water goal=0,-16"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=4 order=308,311,310 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=4 order=308,311,310 stage=search goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=4 order=308,311,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=4 order=308,311,310 stage=pump goal=14.2,-16"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=4 order=308,311,310 stage=case goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 27,
+    "mask": 4,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=4 order=310,308,311 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=4 order=310,308,311 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=4 order=310,308,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=4 order=310,308,311 stage=key goal=0,-2"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=4 order=310,308,311 stage=fax goal=14.2,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=4 order=310,308,311 stage=water goal=14.2,-16"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=4 order=310,308,311 stage=radio goal=14.2,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 28,
+    "mask": 4,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=4 order=310,311,308 stage=evidence goal=-4.55,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=4 order=310,311,308 stage=case goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=4 order=310,311,308 stage=key goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=4 order=310,311,308 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=4 order=310,311,308 stage=exit goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 29,
+    "mask": 4,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=4 order=311,308,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=4 order=311,308,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=4 order=311,308,310 stage=evidence goal=-4.55,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=4 order=311,308,310 stage=fax goal=7.1,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=4 order=311,308,310 stage=water goal=14.2,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=4 order=311,308,310 stage=evidence goal=-4.55,-2"
+      }
+    ]
+  },
+  {
+    "caseId": 30,
+    "mask": 4,
+    "first": 311,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=4 order=311,310,308 stage=evidence goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 31,
+    "mask": 5,
+    "first": 308,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=5 order=308,310,311 stage=pump goal=7.1,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 32,
+    "mask": 5,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=5 order=308,311,310 stage=bells goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=5 order=308,311,310 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=5 order=308,311,310 stage=fax goal=14.2,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 33,
+    "mask": 5,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=5 order=310,308,311 stage=water goal=-4.55,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=5 order=310,308,311 stage=key goal=14.2,-16"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=5 order=310,308,311 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=5 order=310,308,311 stage=evidence goal=14.2,-9"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=5 order=310,308,311 stage=water goal=-4.55,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 34,
+    "mask": 5,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 35,
+    "mask": 5,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=5 order=311,308,310 stage=case goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=5 order=311,308,310 stage=water goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=5 order=311,308,310 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=5 order=311,308,310 stage=bells goal=14.2,-2"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=5 order=311,308,310 stage=evidence goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 36,
+    "mask": 5,
+    "first": 311,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=5 order=311,310,308 stage=case goal=-4,-9"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=5 order=311,310,308 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=5 order=311,310,308 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=5 order=311,310,308 stage=evidence goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 37,
+    "mask": 6,
+    "first": 308,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=6 order=308,310,311 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=6 order=308,310,311 stage=key goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=6 order=308,310,311 stage=case goal=14.2,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=6 order=308,310,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=6 order=308,310,311 stage=case goal=14.2,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=6 order=308,310,311 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=6 order=308,310,311 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=6 order=308,310,311 stage=key goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 38,
+    "mask": 6,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=6 order=308,311,310 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=6 order=308,311,310 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=6 order=308,311,310 stage=case goal=14.2,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=6 order=308,311,310 stage=fax goal=18.2,-2"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=6 order=308,311,310 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=6 order=308,311,310 stage=fax goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 39,
+    "mask": 6,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=6 order=310,308,311 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=6 order=310,308,311 stage=case goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=6 order=310,308,311 stage=fax goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 40,
+    "mask": 6,
+    "first": 310,
+    "second": 311,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=6 order=310,311,308 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=6 order=310,311,308 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=6 order=310,311,308 stage=pump goal=7.1,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=6 order=310,311,308 stage=bells goal=14.2,-16"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=6 order=310,311,308 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=6 order=310,311,308 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=6 order=310,311,308 stage=case goal=0,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=6 order=310,311,308 stage=case goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 41,
+    "mask": 6,
+    "first": 311,
+    "second": 308,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=6 order=311,308,310 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=6 order=311,308,310 stage=radio goal=7.1,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=6 order=311,308,310 stage=case goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=6 order=311,308,310 stage=case goal=0,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=6 order=311,308,310 stage=water goal=14.2,-16"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=6 order=311,308,310 stage=search goal=0,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=6 order=311,308,310 stage=water goal=14.2,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=6 order=311,308,310 stage=fax goal=4,-2"
+      }
+    ]
+  },
+  {
+    "caseId": 42,
+    "mask": 6,
+    "first": 311,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=6 order=311,310,308 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=6 order=311,310,308 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=6 order=311,310,308 stage=case goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=6 order=311,310,308 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=6 order=311,310,308 stage=key goal=14.2,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=6 order=311,310,308 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=6 order=311,310,308 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=6 order=311,310,308 stage=case goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 43,
+    "mask": 7,
+    "first": 308,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=7 order=308,310,311 stage=water goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=7 order=308,310,311 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=7 order=308,310,311 stage=water goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=7 order=308,310,311 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=7 order=308,310,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=7 order=308,310,311 stage=exit goal=14.2,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=7 order=308,310,311 stage=key goal=14.2,-9"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=7 order=308,310,311 stage=key goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 44,
+    "mask": 7,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=7 order=308,311,310 stage=water goal=0,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 45,
+    "mask": 7,
+    "first": 310,
+    "second": 308,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=7 order=310,308,311 stage=water goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=7 order=310,308,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=7 order=310,308,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=7 order=310,308,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=7 order=310,308,311 stage=evidence goal=14.2,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=7 order=310,308,311 stage=evidence goal=4,-3.65"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=7 order=310,308,311 stage=exit goal=14.2,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=7 order=310,308,311 stage=key goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 46,
+    "mask": 7,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=7 order=310,311,308 stage=bells goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 47,
+    "mask": 7,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=7 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=7 order=311,308,310 stage=key goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 48,
+    "mask": 7,
+    "first": 311,
+    "second": 310,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 49,
+    "mask": 8,
+    "first": 308,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=8 order=308,310,311 stage=fax goal=7.1,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=8 order=308,310,311 stage=water goal=-4.55,-16"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=8 order=308,310,311 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=8 order=308,310,311 stage=key goal=14.2,-2"
+      }
+    ]
+  },
+  {
+    "caseId": 50,
+    "mask": 8,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 51,
+    "mask": 8,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 52,
+    "mask": 8,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 53,
+    "mask": 8,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 54,
+    "mask": 8,
+    "first": 311,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=8 order=311,310,308 stage=fax goal=14.2,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=8 order=311,310,308 stage=pump goal=7.1,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 55,
+    "mask": 9,
+    "first": 308,
+    "second": 310,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 56,
+    "mask": 9,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=9 order=308,311,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=9 order=308,311,310 stage=fax goal=14.2,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 57,
+    "mask": 9,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=9 order=310,308,311 stage=fax goal=0,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=9 order=310,308,311 stage=evidence goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 58,
+    "mask": 9,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=9 order=310,311,308 stage=water goal=0,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=9 order=310,311,308 stage=evidence goal=9.649999999999999,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=9 order=310,311,308 stage=water goal=-4.55,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 59,
+    "mask": 9,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=9 order=311,308,310 stage=fax goal=14.2,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=9 order=311,308,310 stage=water goal=14.2,-16"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=9 order=311,308,310 stage=water goal=0,-16"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=9 order=311,308,310 stage=water goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 60,
+    "mask": 9,
+    "first": 311,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=9 order=311,310,308 stage=fax goal=7.1,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=9 order=311,310,308 stage=fax goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=9 order=311,310,308 stage=fax goal=7.1,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=9 order=311,310,308 stage=water goal=14.2,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=9 order=311,310,308 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=9 order=311,310,308 stage=fax goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 61,
+    "mask": 10,
+    "first": 308,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=10 order=308,310,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=10 order=308,310,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=10 order=308,310,311 stage=evidence goal=9.649999999999999,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=10 order=308,310,311 stage=water goal=0,-16"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=10 order=308,310,311 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=10 order=308,310,311 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=10 order=308,310,311 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=10 order=308,310,311 stage=evidence goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 62,
+    "mask": 10,
+    "first": 308,
+    "second": 311,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=10 order=308,311,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=10 order=308,311,310 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=10 order=308,311,310 stage=key goal=0,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=10 order=308,311,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=10 order=308,311,310 stage=key goal=14.2,-9"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=10 order=308,311,310 stage=search goal=0,-9"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=10 order=308,311,310 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=10 order=308,311,310 stage=fax goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 63,
+    "mask": 10,
+    "first": 310,
+    "second": 308,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=10 order=310,308,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=10 order=310,308,311 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=10 order=310,308,311 stage=fax goal=18.2,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=10 order=310,308,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=10 order=310,308,311 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=10 order=310,308,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=10 order=310,308,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=10 order=310,308,311 stage=evidence goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 64,
+    "mask": 10,
+    "first": 310,
+    "second": 311,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=10 order=310,311,308 stage=search goal=0,-9"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=10 order=310,311,308 stage=fax goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=10 order=310,311,308 stage=fax goal=14.2,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=10 order=310,311,308 stage=bells goal=18.75,-9"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=10 order=310,311,308 stage=search goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=10 order=310,311,308 stage=fax goal=14.2,-2"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=10 order=310,311,308 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=10 order=310,311,308 stage=key goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 65,
+    "mask": 10,
+    "first": 311,
+    "second": 308,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=10 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=10 order=311,308,310 stage=fax goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=10 order=311,308,310 stage=search goal=0,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=10 order=311,308,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=10 order=311,308,310 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=10 order=311,308,310 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=10 order=311,308,310 stage=radio goal=7.1,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=10 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 66,
+    "mask": 10,
+    "first": 311,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=10 order=311,310,308 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=10 order=311,310,308 stage=bells goal=14.2,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=10 order=311,310,308 stage=radio goal=14.2,-16"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=10 order=311,310,308 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=10 order=311,310,308 stage=case goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=10 order=311,310,308 stage=fax goal=14.2,-2"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=10 order=311,310,308 stage=evidence goal=9.649999999999999,-2"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=10 order=311,310,308 stage=search goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 67,
+    "mask": 11,
+    "first": 308,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=11 order=308,310,311 stage=bells goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=11 order=308,310,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=11 order=308,310,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=11 order=308,310,311 stage=exit goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 68,
+    "mask": 11,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=11 order=308,311,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=11 order=308,311,310 stage=fax goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=11 order=308,311,310 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=11 order=308,311,310 stage=fax goal=14.2,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=11 order=308,311,310 stage=evidence goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 69,
+    "mask": 11,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=11 order=310,308,311 stage=fax goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 70,
+    "mask": 11,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 71,
+    "mask": 11,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=11 order=311,308,310 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=11 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=11 order=311,308,310 stage=exit goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=11 order=311,308,310 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=11 order=311,308,310 stage=evidence goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 72,
+    "mask": 11,
+    "first": 311,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=11 order=311,310,308 stage=radio goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=11 order=311,310,308 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=11 order=311,310,308 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=11 order=311,310,308 stage=case goal=0,-9"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=11 order=311,310,308 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=11 order=311,310,308 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=11 order=311,310,308 stage=key goal=0,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=11 order=311,310,308 stage=evidence goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 73,
+    "mask": 12,
+    "first": 308,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=12 order=308,310,311 stage=water goal=0,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=12 order=308,310,311 stage=evidence goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 74,
+    "mask": 12,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=12 order=308,311,310 stage=radio goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=12 order=308,311,310 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=12 order=308,311,310 stage=fax goal=18.2,-3.65"
+      }
+    ]
+  },
+  {
+    "caseId": 75,
+    "mask": 12,
+    "first": 310,
+    "second": 308,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=12 order=310,308,311 stage=search goal=0,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=12 order=310,308,311 stage=fax goal=7.1,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=12 order=310,308,311 stage=evidence goal=-4.55,-2"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=12 order=310,308,311 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=12 order=310,308,311 stage=water goal=14.2,-16"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=12 order=310,308,311 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=12 order=310,308,311 stage=search goal=0,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=12 order=310,308,311 stage=bells goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 76,
+    "mask": 12,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 77,
+    "mask": 12,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 78,
+    "mask": 12,
+    "first": 311,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=12 order=311,310,308 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=12 order=311,310,308 stage=case goal=18.2,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=12 order=311,310,308 stage=water goal=0,-16"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=12 order=311,310,308 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=12 order=311,310,308 stage=fax goal=14.2,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=12 order=311,310,308 stage=radio goal=14.2,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=12 order=311,310,308 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=12 order=311,310,308 stage=evidence goal=14.2,-9"
+      }
+    ]
+  },
+  {
+    "caseId": 79,
+    "mask": 13,
+    "first": 308,
+    "second": 310,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=13 order=308,310,311 stage=evidence goal=9.649999999999999,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=13 order=308,310,311 stage=fax goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 80,
+    "mask": 13,
+    "first": 308,
+    "second": 311,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 81,
+    "mask": 13,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=13 order=310,308,311 stage=fax goal=14.2,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 82,
+    "mask": 13,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=13 order=310,311,308 stage=water goal=0,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=13 order=310,311,308 stage=fax goal=14.2,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=13 order=310,311,308 stage=radio goal=14.2,-16"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=13 order=310,311,308 stage=evidence goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 83,
+    "mask": 13,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=13 order=311,308,310 stage=fax goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=13 order=311,308,310 stage=pump goal=14.2,-16"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=13 order=311,308,310 stage=exit goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=13 order=311,308,310 stage=radio goal=14.2,-16"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=13 order=311,308,310 stage=evidence goal=9.649999999999999,-2"
+      }
+    ]
+  },
+  {
+    "caseId": 84,
+    "mask": 13,
+    "first": 311,
+    "second": 310,
+    "success": true,
+    "losses": []
+  },
+  {
+    "caseId": 85,
+    "mask": 14,
+    "first": 308,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=14 order=308,310,311 stage=evidence goal=0,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=14 order=308,310,311 stage=case goal=14.2,-16"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=14 order=308,310,311 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=14 order=308,310,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=14 order=308,310,311 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=14 order=308,310,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=14 order=308,310,311 stage=radio goal=7.1,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=14 order=308,310,311 stage=search goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 86,
+    "mask": 14,
+    "first": 308,
+    "second": 311,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=14 order=308,311,310 stage=case goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=14 order=308,311,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=14 order=308,311,310 stage=key goal=0,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=14 order=308,311,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=14 order=308,311,310 stage=evidence goal=9.649999999999999,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=14 order=308,311,310 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=14 order=308,311,310 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=14 order=308,311,310 stage=case goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 87,
+    "mask": 14,
+    "first": 310,
+    "second": 308,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=14 order=310,308,311 stage=fax goal=7.1,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=14 order=310,308,311 stage=search goal=0,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=14 order=310,308,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=14 order=310,308,311 stage=key goal=0,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=14 order=310,308,311 stage=key goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=14 order=310,308,311 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=14 order=310,308,311 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=14 order=310,308,311 stage=key goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 88,
+    "mask": 14,
+    "first": 310,
+    "second": 311,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=14 order=310,311,308 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=14 order=310,311,308 stage=radio goal=7.1,3.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=14 order=310,311,308 stage=fax goal=0,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=14 order=310,311,308 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=14 order=310,311,308 stage=search goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=14 order=310,311,308 stage=exit goal=14.2,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=14 order=310,311,308 stage=key goal=14.2,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=14 order=310,311,308 stage=case goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 89,
+    "mask": 14,
+    "first": 311,
+    "second": 308,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=14 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=14 order=311,308,310 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=14 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=14 order=311,308,310 stage=fax goal=0,3.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=14 order=311,308,310 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=14 order=311,308,310 stage=fax goal=14.2,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=14 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=14 order=311,308,310 stage=evidence goal=0,-2"
+      }
+    ]
+  },
+  {
+    "caseId": 90,
+    "mask": 14,
+    "first": 311,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=14 order=311,310,308 stage=water goal=0,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=14 order=311,310,308 stage=fax goal=0,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=14 order=311,310,308 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=14 order=311,310,308 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=14 order=311,310,308 stage=key goal=0,3.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=14 order=311,310,308 stage=radio goal=7.1,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=14 order=311,310,308 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=14 order=311,310,308 stage=evidence goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 91,
+    "mask": 15,
+    "first": 308,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=15 order=308,310,311 stage=key goal=14.2,-9"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=15 order=308,310,311 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=15 order=308,310,311 stage=radio goal=7.1,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=15 order=308,310,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=15 order=308,310,311 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=15 order=308,310,311 stage=water goal=14.2,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=15 order=308,310,311 stage=bells goal=14.2,-16"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=15 order=308,310,311 stage=evidence goal=14.2,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 92,
+    "mask": 15,
+    "first": 308,
+    "second": 311,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=15 order=308,311,310 stage=key goal=14.2,-9"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=15 order=308,311,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=15 order=308,311,310 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=15 order=308,311,310 stage=radio goal=14.2,-16"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=15 order=308,311,310 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=15 order=308,311,310 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=15 order=308,311,310 stage=evidence goal=14.2,3.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=15 order=308,311,310 stage=key goal=0,3.5"
+      }
+    ]
+  },
+  {
+    "caseId": 93,
+    "mask": 15,
+    "first": 310,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=15 order=310,308,311 stage=pump goal=14.2,-16"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=15 order=310,308,311 stage=case goal=0,-21.5"
+      }
+    ]
+  },
+  {
+    "caseId": 94,
+    "mask": 15,
+    "first": 310,
+    "second": 311,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=15 order=310,311,308 stage=key goal=10.2,-9"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=15 order=310,311,308 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=15 order=310,311,308 stage=key goal=0,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=15 order=310,311,308 stage=radio goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 95,
+    "mask": 15,
+    "first": 311,
+    "second": 308,
+    "success": true,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=15 order=311,308,310 stage=evidence goal=9.649999999999999,-2"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=15 order=311,308,310 stage=key goal=0,-21.5"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=15 order=311,308,310 stage=case goal=14.2,-21.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=15 order=311,308,310 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=15 order=311,308,310 stage=evidence goal=9.649999999999999,-2"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=15 order=311,308,310 stage=evidence goal=0,3.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=15 order=311,308,310 stage=case goal=14.2,-16"
+      }
+    ]
+  },
+  {
+    "caseId": 96,
+    "mask": 15,
+    "first": 311,
+    "second": 310,
+    "success": false,
+    "losses": [
+      {
+        "attempt": 0,
+        "message": "lost mask=15 order=311,310,308 stage=radio goal=7.1,3.5"
+      },
+      {
+        "attempt": 1,
+        "message": "lost mask=15 order=311,310,308 stage=evidence goal=14.2,-2"
+      },
+      {
+        "attempt": 2,
+        "message": "lost mask=15 order=311,310,308 stage=case goal=0,3.5"
+      },
+      {
+        "attempt": 3,
+        "message": "lost mask=15 order=311,310,308 stage=case goal=14.2,-16"
+      },
+      {
+        "attempt": 4,
+        "message": "lost mask=15 order=311,310,308 stage=evidence goal=0,-21.5"
+      },
+      {
+        "attempt": 5,
+        "message": "lost mask=15 order=311,310,308 stage=evidence goal=14.2,-21.5"
+      },
+      {
+        "attempt": 6,
+        "message": "lost mask=15 order=311,310,308 stage=case goal=0,-21.5"
+      },
+      {
+        "attempt": 7,
+        "message": "lost mask=15 order=311,310,308 stage=evidence goal=14.2,-2"
+      }
+    ]
+  }
+]
