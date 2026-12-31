@@ -1,0 +1,24 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 6aaa400..9ce658d 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -694,12 +694,17 @@ export function expertHospitalExitPatrol(game,g){
+  const signature=patrolSignature(game,g,open.map(q=>q.i));
+  let memory=exitPatrolMemory.get(g);
+  if(!memory||memory.signature!==signature)memory={signature,visited:new Set(g.type==="blackout"&&lastRunner?open.map(q=>q.i):[]),last:null};
++ // Expert solo Standard must physically inspect a gate, not mark it
++ // visited when a chase merely interrupts a queued patrol destination.
++ const physical=rank===3&&game.hospital.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
++ if(physical)for(const {i,at} of pool)if(g.floor===at.floor&&range(g,at)<1.2&&sight(g,at,game))memory.visited.add(i);
++ const lastReached=!physical||memory.visited.has(memory.last);
+  if(pool.every(q=>memory.visited.has(q.i)))memory.visited.clear();
+  const remaining=pool.filter(q=>!memory.visited.has(q.i));
+  const ranked=remaining.map(({i,at})=>({
+-   i,at,cost:range(g,at)+Math.abs(g.floor-at.floor)*22+(ally&&ally.floor===at.floor&&range(ally,at)<11?20:0)+(i===memory.last&&remaining.length>1?25:0)
++   i,at,cost:range(g,at)+Math.abs(g.floor-at.floor)*22+(ally&&ally.floor===at.floor&&range(ally,at)<11?20:0)+(lastReached&&i===memory.last&&remaining.length>1?25:0)
+  })).sort((a,b)=>a.cost-b.cost||a.i-b.i);
+- const {i,at}=ranked[0];memory.visited.add(i);memory.last=i;exitPatrolMemory.set(g,memory);
++ const {i,at}=ranked[0];if(!physical)memory.visited.add(i);memory.last=i;exitPatrolMemory.set(g,memory);
+  // If one gate is open, sweep its known approach rather than standing
+  // motionless at the exact exit. Static nearby walkable positions only.
+  if(open.length===1&&g.floor===at.floor&&range(g,at)<1.2){

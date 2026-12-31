@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createBotArena} from "../src/bot-arena.js";
+import {expertHospitalExitPatrol} from "../src/hospital-bot.js";
+import {completeCaseFixture} from "./hospital-case-fixture.js";
+test("Expert Standard hunter checks actual gate arrival, not queued destination",()=>{
+ const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"expert"});
+ completeCaseFixture(game.hospital);game.installed=2;const g=game.ghost;
+ Object.assign(g,{x:0,z:45,floor:11});
+ const a=expertHospitalExitPatrol(game,g);
+ assert(a);assert.deepEqual(expertHospitalExitPatrol(game,g),a);
+ Object.assign(g,{x:a.x,z:a.z,floor:a.floor});
+ const b=expertHospitalExitPatrol(game,g);
+ assert.notEqual(b.exitRoute,a.exitRoute);
+});
