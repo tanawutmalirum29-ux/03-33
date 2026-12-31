@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createBotArena} from "../src/bot-arena.js";
+import {hospitalBotAssignments,soloStandardExitRoute} from "../src/hospital-bot.js";
+import {completeCaseFixture} from "./hospital-case-fixture.js";
+test("a lone advanced survivor plans all remaining work before selecting a gate",()=>{
+ const g=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,survivorsLevel:"hard"});
+ completeCaseFixture(g.hospital);g.installed=2;
+ const p=g.players[2];Object.assign(p,{x:7.3,z:16.39,floor:11});
+ for(const [id,q] of Object.entries(g.players))if(id!=="2")q.eliminated=true;
+ const entries=[["2",p]];
+ assert.equal(soloStandardExitRoute(g,entries),1);
+ assert.equal(hospitalBotAssignments(g).get("2").route,1);
+ g.questWork??={sessions:{},tasks:{}};g.questWork.sessions["2"]={id:"hospital:route:2:0"};
+ assert.equal(soloStandardExitRoute(g,entries),2,"finish real owned work");
+ delete g.questWork.sessions["2"];
+ g.players[0].eliminated=false;
+ assert.equal(soloStandardExitRoute(g,entries),null,"do not collapse a still living team");
+});

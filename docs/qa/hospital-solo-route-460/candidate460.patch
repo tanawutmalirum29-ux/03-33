@@ -1,0 +1,52 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 6aaa400..a948dc4 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -503,6 +503,38 @@ export function compactExitRoute(game,entries,previous=null){
+  return keep&&keep.cost<=ranked[0].cost+5?keep.i:ranked[0]?.i??null;
+ }
+ 
++// A last survivor can no longer divide two lengthy preparations between
++// teammates. Rank the *whole* remaining authored route, not the nearest
++// first switch. Only the player's own current session and public journal
++// and gate progress enter the choice.
++export function soloStandardExitRoute(game,entries,previous=null){
++ const h=game.hospital;
++ if(survivorLevel(game).rank<2||h.profileId!=="standard"||game.partner||
++    Object.keys(game.players).length!==4||!hospitalCaseComplete(h)||entries.length!==1||
++    Object.values(game.players).filter(p=>!p.eliminated&&!p.escaped).length!==1)return null;
++ const [slot,p]=entries[0],plans=hospitalEscapePlans(h);
++ if(plans.some((_,i)=>exitIsOpen(h,i)))return null;
++ const own=game.questWork?.sessions?.[slot]?.id;
++ const current=/^hospital:route:(\d+):[01]$/.exec(own??"");
++ if(current)return Number(current[1]);
++ const opening=plans.findIndex((_,i)=>String(exitOpeningState(h,i).owner)===String(slot));
++ if(opening>=0)return opening;
++ const normal={...p,power:0,injuryTime:0,teamspiritTime:0};
++ const now=game.elapsedPlay,memory=rescueThreats.get(p);
++ const rank=plans.map((plan,i)=>{
++   let from=p,cost=(EXIT_OPEN_SECONDS-exitOpeningState(h,i).elapsed)/exitWorkRate(p);
++   const points=[...plan.prep.slice(h.routeProgress?.[i]??0),plan.exit];
++   for(const q of points){
++     cost+=walkSeconds(from===p?p:normal,range(from,q)+Math.abs(from.floor-q.floor)*24)+(q.kind==="unlock"?(q.workSeconds??20):0);
++     if(memory&&now-memory.at<8&&memory.floor===q.floor&&range(memory,q)<7)cost+=18*(1-(now-memory.at)/8);
++     from=q;
++   }
++   return {i,cost};
++ }).sort((a,b)=>a.cost-b.cost||a.i-b.i);
++ const keep=rank.find(q=>q.i===previous);
++ return keep&&keep.cost<=rank[0].cost+5?keep.i:rank[0]?.i??null;
++}
++
+ export function hospitalBotAssignments(game){
+   const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p)&&!(survivorLevel(game).rank===3&&p.firstAidPose));
+   const sessions=Object.entries(game.questWork?.sessions||{});
+@@ -519,7 +551,7 @@ export function hospitalBotAssignments(game){
+   // Otherwise reserve the current worker and split the remaining workers.
+   const alternatives=unlocked.filter(t=>!activeRoute.includes(t));
+   const initial=h.profileId?alternatives:[unlocked[3]].filter(Boolean);
+-  const concentrated=compactExitRoute(game,entries,old?.compactRoute);
++  const concentrated=compactExitRoute(game,entries,old?.compactRoute)??soloStandardExitRoute(game,entries,old?.compactRoute);
+   const routes=ready.length?ready:concentrated!=null?unlocked.filter(t=>t.route===concentrated):entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:initial;
+   for(const [slot,p] of entries){
+     let tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
