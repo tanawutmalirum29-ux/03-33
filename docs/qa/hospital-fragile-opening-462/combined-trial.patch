@@ -1,0 +1,132 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 6aaa400..49bec55 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -10,11 +10,11 @@ import {recordBot} from "./bot-input.js";
+ import {survivorLevel,hunterLevel} from "./bot-level.js";
+ import {samePhotoDimension} from "./world-dimension.js";
+ import {linkStations} from "./task-link-stations.js";
+-import {isCompact} from "./map-scope.js";
++import {isCompact,hospitalProfiles} from "./map-scope.js";
+ import {readGrid} from "./nav-grid.js";
+ import {botVault,botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
+ import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital,hospitalLiftDoorBlocks } from "./hospital-plan.js";
+-import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask,hospitalEscapePlans } from "./hospital.js";
++import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask,hospitalEscapePlans,caseChapter } from "./hospital.js";
+ import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
+ import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown,recoveredSiteChoice } from "./hunt-tuning.js";
+ import {questBotRequest,questView} from "./quest-work.js";
+@@ -354,6 +354,15 @@ export function hospitalNavigateInput(game,p,goal,dt){
+  }
+  return steerHospital(p,n,input,null,dt);
+ }
++// Last injured survivor may retreat from the final opening only after an
++// actual local heartbeat warning and a visible pursuer. Do not change
++// alert radii, opening progress, skill cooldown or other rescue states.
++export function fragileHospitalOpening(game,p){
++ const rank=survivorLevel(game).rank,h=game.hospital,roster=Object.values(game.players);
++ const compact=rank===3&&h.profileId==="compact"&&roster.length===1;
++ const standard=rank>=2&&h.profileId==="standard"&&!game.partner&&roster.length===4&&roster.filter(q=>!q.eliminated&&!q.escaped).length===1;
++ return (compact||standard)&&!!p.exitPose&&p.lives===1&&(p.selfRevives||0)>=2&&(p.heartbeatProximity||0)>=.4;
++}
+ // Shared ordinary-input pilot. The optional objective is also useful for
+ // deterministic QA of a chosen escape, without injecting a position or
+ // modifying game state. The engine still decides every pickup, move and hit.
+@@ -369,8 +378,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
+   // The strong existing heartbeat is a public local warning. Only react
+   // early if there is also an unobstructed visible hunter; never use a
+   // hidden position, change range globally, or reset the actual gate work.
+-  const fragileOpening=survivorLevel(game).rank===3&&game.hospital.profileId==="compact"&&Object.keys(game.players).length===1&&
+-    p.exitPose&&p.lives===1&&(p.selfRevives||0)>=2&&(p.heartbeatProximity||0)>=.4;
++  const fragileOpening=fragileHospitalOpening(game,p);
+   const hunter=visibleHunter(game,p,fragileOpening?7.8:5.4);
+   if(survivorLevel(game).rank>=2){
+     const safeThreat=hunter??hunters(game).filter(g=>g.active&&!g.delay&&g.stun>=.6&&!isCloaked(g)&&samePhotoDimension(p,g)&&g.floor===p.floor&&distance(p,g)<6.2&&sight(p,g,game)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+@@ -503,6 +511,38 @@ export function compactExitRoute(game,entries,previous=null){
+  return keep&&keep.cost<=ranked[0].cost+5?keep.i:ranked[0]?.i??null;
+ }
+ 
++// A last survivor can no longer divide two lengthy preparations between
++// teammates. Rank the *whole* remaining authored route, not the nearest
++// first switch. Only the player's own current session and public journal
++// and gate progress enter the choice.
++export function soloStandardExitRoute(game,entries,previous=null){
++ const h=game.hospital;
++ if(survivorLevel(game).rank<2||h.profileId!=="standard"||game.partner||
++    Object.keys(game.players).length!==4||!hospitalCaseComplete(h)||entries.length!==1||
++    Object.values(game.players).filter(p=>!p.eliminated&&!p.escaped).length!==1)return null;
++ const [slot,p]=entries[0],plans=hospitalEscapePlans(h);
++ if(plans.some((_,i)=>exitIsOpen(h,i)))return null;
++ const own=game.questWork?.sessions?.[slot]?.id;
++ const current=/^hospital:route:(\d+):[01]$/.exec(own??"");
++ if(current)return Number(current[1]);
++ const opening=plans.findIndex((_,i)=>String(exitOpeningState(h,i).owner)===String(slot));
++ if(opening>=0)return opening;
++ const normal={...p,power:0,injuryTime:0,teamspiritTime:0};
++ const now=game.elapsedPlay,memory=rescueThreats.get(p);
++ const rank=plans.map((plan,i)=>{
++   let from=p,cost=(EXIT_OPEN_SECONDS-exitOpeningState(h,i).elapsed)/exitWorkRate(p);
++   const points=[...plan.prep.slice(h.routeProgress?.[i]??0),plan.exit];
++   for(const q of points){
++     cost+=walkSeconds(from===p?p:normal,range(from,q)+Math.abs(from.floor-q.floor)*24)+(q.kind==="unlock"?(q.workSeconds??20):0);
++     if(memory&&now-memory.at<8&&memory.floor===q.floor&&range(memory,q)<7)cost+=18*(1-(now-memory.at)/8);
++     from=q;
++   }
++   return {i,cost};
++ }).sort((a,b)=>a.cost-b.cost||a.i-b.i);
++ const keep=rank.find(q=>q.i===previous);
++ return keep&&keep.cost<=rank[0].cost+5?keep.i:rank[0]?.i??null;
++}
++
+ export function hospitalBotAssignments(game){
+   const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p)&&!(survivorLevel(game).rank===3&&p.firstAidPose));
+   const sessions=Object.entries(game.questWork?.sessions||{});
+@@ -519,7 +559,7 @@ export function hospitalBotAssignments(game){
+   // Otherwise reserve the current worker and split the remaining workers.
+   const alternatives=unlocked.filter(t=>!activeRoute.includes(t));
+   const initial=h.profileId?alternatives:[unlocked[3]].filter(Boolean);
+-  const concentrated=compactExitRoute(game,entries,old?.compactRoute);
++  const concentrated=compactExitRoute(game,entries,old?.compactRoute)??soloStandardExitRoute(game,entries,old?.compactRoute);
+   const routes=ready.length?ready:concentrated!=null?unlocked.filter(t=>t.route===concentrated):entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:initial;
+   for(const [slot,p] of entries){
+     let tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
+@@ -718,6 +758,21 @@ export function expertHospitalExitPatrol(game,g){
+ // private task reservations or unrevealed quest data enter this planner.
+ const hospitalSweeps=new WeakMap();
+ const searchKey=q=>[q.floor,q.x,q.z].join(":");
++// The standard case has fixed, authored work locations. A human hunter
++// familiar with the map can patrol these without knowing which current
++// tasks are open, who is working, hidden progress, or player positions.
++// Normal alternates one such map-memory stop with two ordinary room sweeps.
++let staticStandardWork;
++export function hospitalKnownWorkStations(){
++ if(!staticStandardWork){
++   const known=new Map();
++   for(let c=0;c<10;c++)for(const q of caseChapter(hospitalProfiles.standard,c)){
++     const p=Object.freeze({x:q.x,z:q.z,floor:q.floor});known.set(searchKey(p),p);
++   }
++   staticStandardWork=Object.freeze([...known.values()]);
++ }
++ return staticStandardWork;
++}
+ export function hospitalRoomSweep(game,g){
+  const rank=hunterLevel(game,g).rank;
+  // Expert pairs in Large/Full coordinate actual reachable room sweeps.
+@@ -733,8 +788,15 @@ export function hospitalRoomSweep(game,g){
+  if(!memory){memory={visits:new Map(),lastFloor:null,floorSince:0};hospitalSweeps.set(g,memory);}
+  const now=game.team.time,floors=hospitalLevelsFor(game.hospital);
+  if(memory.lastFloor!==g.floor){memory.lastFloor=g.floor;memory.floorSince=now;}
+- const stations=floors.flatMap(floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)).filter(q=>
+-  hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
++ const standardNormal=rank===1&&["cursedDoll","blackout","shadow"].includes(g.type)&&game.hospital.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&!hospitalCaseComplete(game.hospital);
++ const authored=floors.flatMap(floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station));
++ const known=standardNormal?hospitalKnownWorkStations():[];
++ memory.turn??=0;
++ // Existing ordinary sweep remains available. Do not "update" this
++ // knowledge using live task state or read current worker reservations.
++ const preferred=standardNormal&&memory.turn%3===0?known:authored;
++ const stations=preferred.filter(q=>hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
++ if(standardNormal)memory.turn++;
+  // A station is searched only if the hunter actually got close enough.
+  for(const q of stations)if(q.floor===g.floor&&range(g,q)<2.4&&sight(g,q,game))memory.visits.set(searchKey(q),now);
+  const ally=hunterAllyPoint(game,g);
