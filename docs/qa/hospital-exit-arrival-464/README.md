@@ -21,3 +21,9 @@ W/D/L 3/2/7→3/2/7; หนี28→29, ตี133→138, สลับเป้า
 | Osman | 1/0/2→1/0/2 | 8→8 | 31→32 |
 
 ไม่รับกว้าง: Evelyn มีคนหนีเพิ่ม, Vesper เสมอ→แพ้. Lilith มีผลดี 2/3 ไม่แย่ลง, Warden ผลทีมเท่าเดิมแต่ตีเพิ่ม; ทดสอบเจาะสองตัวบน seed ที่ไม่ใช้เลือกอีกครั้ง. [Warden](holdout-warden.json), [Evelyn](holdout-doll.json), [Lilith](holdout-cursedDoll.json), [Nox](holdout-blackout.json), [Vesper](holdout-shadow.json), [Osman](holdout-osman.json).
+
+## Fresh holdout Warden / Lilith blocks24–25
+8 เกม, 4 คู่ใหม่:
+- Warden: ชนะ1หนี→เสมอ2, แพ้3หนี→เสมอ2. Hits28→32, switches15→2, arrivals2→1; ชนะลดลง.
+- Lilith: เสมอ2→แพ้3, แพ้3→แพ้3. Hits25→27, switches29→1, arrivals1→1.
+- ไม่รับนโยบาย464 ทั้งกว้างและเจาะสองตัว เพราะจำนวนชนะ/หนีถดถอยใน seed ใหม่ แม้การสลับเป้าลดลง. [ผล fresh](fresh-warden-lilith.json). วิเคราะห์ต่อจังหวะประตูเปิดจริง/ปฏิกิริยาต่อเหตุการณ์/การไล่ที่ขัดแผน โดยเลือก failure contrast Vesper31475 และ positive contrast Lilith31433/31453 เท่านั้น.
