@@ -1,0 +1,19 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 39bb68f..14f8d0b 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -283,7 +283,13 @@ export function hospitalRescueAssignment(game,p){
+     if([...assignments.values()].includes(target))continue;
+     const candidates=Object.entries(game.players).filter(([slot,q])=>!used.has(slot)&&standing(q)&&q!==target&&
+       (!p.bot||q.bot)&&!q.hidden&&!q.transit&&!q.firstAidPose&&q.camera==null&&samePhotoDimension(q,target)&&
+-      (distance(q,target)<13||expert&&Math.abs(q.floor-target.floor)===1&&range(q,target)<15));
++      (distance(q,target)<13||expert&&Math.abs(q.floor-target.floor)===1&&range(q,target)<15||
++       // Expert Standard: a free teammate can see an unattended patient
++       // beyond 13m along the same real corridor. The usual ETA and threat
++       // checks still govern the assignment; do not expose unseen patients.
++       expert&&game.hospital.profileId==="standard"&&q.floor===target.floor&&
++       !target.downed.self&&target.downed.helper==null&&!q.work&&!q.questPose&&!q.exitPose&&q.rescuing==null&&
++       range(q,target)<=24&&sight(q,target,game)));
+     // Approximate the first legal route leg and the floor-transition cost;
+     // a distant floor is only eligible if it can arrive within the real timer.
+     const times=new Map();
