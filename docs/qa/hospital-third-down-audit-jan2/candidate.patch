@@ -1,0 +1,28 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 39bb68f..01c4924 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -372,7 +372,13 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
+   // hidden position, change range globally, or reset the actual gate work.
+   const fragileOpening=survivorLevel(game).rank===3&&game.hospital.profileId==="compact"&&Object.keys(game.players).length===1&&
+     p.exitPose&&p.lives===1&&(p.selfRevives||0)>=2&&(p.heartbeatProximity||0)>=.4;
+-  const hunter=visibleHunter(game,p,fragileOpening?7.8:5.4);
++  // On the last survivable recovery, an Expert without wards may start
++  // moving to legal cover a little earlier, but only with its own strong
++  // public warning AND clear sight of the hunter. No new source of intel.
++  const fragileStandard=survivorLevel(game).rank===3&&game.hospital.profileId==="standard"&&
++    p.lives===1&&(p.downCount||0)>=2&&!wardCount(p)&&(p.heartbeatProximity||0)>=.4&&p.rescuing==null;
++  const earlyRetreat=fragileOpening||fragileStandard;
++  const hunter=visibleHunter(game,p,earlyRetreat?7.8:5.4);
+   if(survivorLevel(game).rank>=2){
+     const safeThreat=hunter??hunters(game).filter(g=>g.active&&!g.delay&&g.stun>=.6&&!isCloaked(g)&&samePhotoDimension(p,g)&&g.floor===p.floor&&distance(p,g)<6.2&&sight(p,g,game)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+     if(safeThreat&&(p.shield>=.6||safeThreat.stun>=.6)){
+@@ -399,7 +405,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
+     if(!p.recharge&&p.job==="runner")input.skill=true;
+     input.light=!tactic?.flee&&botDefensiveBeam(game,p,hunter);
+     const obstacle=botChaseObstacleInput(game,p,hunter,dt);if(obstacle)return obstacle;
+-    if(game.questEnabled===true&&(d<5.2||fragileOpening&&d<7.8))retreat=retreatPoint(game,p,hunter);
++    if(game.questEnabled===true&&(d<5.2||earlyRetreat&&d<7.8))retreat=retreatPoint(game,p,hunter);
+   }
+   if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}
+   if(retreat){
