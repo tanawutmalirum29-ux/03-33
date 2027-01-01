@@ -1,0 +1,29 @@
+diff --git a/src/game.js b/src/game.js
+index 3e11cf7..202e5da 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -755,7 +755,23 @@ function haunt(game, inputs, dt) {
+     });
+     return;
+   }
+-  const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>ghostCanSee(g,p,game)).map(([,p])=>p)):null;
++  const observedOsman=!controlled&&g.type==="osman"?team.filter(([,p])=>ghostCanSee(g,p,game)).map(([,p])=>p):null;
++  const osmanGoal=observedOsman?osmanBotGoal(game,g,observedOsman):null;
++  if(observedOsman&&game.__osmanGoalAudit){
++    const s=osmanState(game),w=s?.world,now=game.team.time,a=game.__osmanGoalAudit;
++    if(now+1e-6>=a.next){
++      a.next=now+.25;
++      if(w)a.rows.push({t:now,world:w.id,inside:photoDimension(g)===w.id,remaining:w.expires-s.clock,
++        at:{x:g.x,z:g.z,floor:g.floor},roam:g.roam?{x:g.roam.x,z:g.roam.z,floor:g.roam.floor}:null,
++        goal:osmanGoal?{portal:!!osmanGoal.portal,questMarker:!!osmanGoal.questMarker,point:osmanGoal.point}:null,
++        visible:observedOsman.map(p=>({echo:!!p.echo,role:p.job,distance:distance(g,p),lives:p.lives,floor:p.floor})),
++        trail:!!g.trail?.ttl,remainingEchoes:[...w.echoes.values()].filter(e=>!e.downed).length,
++        farEcho:photoDimension(g)===w.id?team.map(([,p])=>({p,d:distance(g,p)})).filter(({p,d})=>
++         p.echo===true&&d>5.4&&d<=20&&p.floor===g.floor&&samePhotoDimension(p,g)&&
++         ((p.x-g.x)*Math.sin(g.yaw)+(p.z-g.z)*Math.cos(g.yaw))/d>=Math.cos(Math.PI/4)&&
++         hunterVisible(g,p,game)&&sight(g,p,game)).map(({p,d})=>({d,x:p.x,z:p.z,floor:p.floor})):[]});
++    }
++  }
+   if(osmanGoal?.waitAtCamera&&distance(g,osmanGoal.point)<.2)return;
+   if(g.type==="osman"&&photoDimension(g)&&(skill||!controlled&&osmanGoal?.portal)){if(osmanReturnSkill(game,g,{onExit:p=>clearOsmanInteractions(game,p)}))return;}
+   if(g.type==="osman"&&(skill||osmanGoal?.capture)&&!photoDimension(g)){

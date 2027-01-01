@@ -1,0 +1,42 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 39bb68f..4cce90b 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -913 +913,6 @@ export function hospitalVisibleSearch(game,g,team){
+- if((!hard&&!expert&&!sweep&&(!nox&&!vesper||rank!==1))||g.worldId>0||
++ // A photographed figure is static, rendered to its own dimension just
++ // like ordinary map geometry. Hard Standard Osman can navigate toward
++ // the last directly observed echo without changing combat sight, the
++ // deferred heart rule, or ever seeing a person in the real world.
++ const photoScan=rank===2&&g.type==="osman"&&g.worldId>0&&standardSolo;
++ if((!hard&&!expert&&!sweep&&!photoScan&&(!nox&&!vesper||rank!==1))||(g.worldId>0&&!photoScan)||
+@@ -916 +921 @@ export function hospitalVisibleSearch(game,g,team){
+- if(now-last<(sweep?.50:expert?.35:hard?.45:.65))return null;
++ if(now-last<(sweep?0.50:expert?0.35:(hard||photoScan)?0.45:0.65))return null;
+@@ -924 +929 @@ export function hospitalVisibleSearch(game,g,team){
+-   .filter(({p,d})=>!p.echo&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=(sweep?28:expert?15:hard?12:nox?25:10)&&
++   .filter(({p,d})=>(photoScan?p.echo===true&&p.echoHearts>0&&!p.echoDowned:!p.echo)&&p.floor===g.floor&&samePhotoDimension(p,g)&&d>5.4&&d<=(photoScan?12:sweep?28:expert?15:hard?12:nox?25:10)&&
+diff --git a/test/exit-visible-search-local.test.js b/test/exit-visible-search-local.test.js
+index c52635a..14fc370 100644
+--- a/test/exit-visible-search-local.test.js
++++ b/test/exit-visible-search-local.test.js
+@@ -165,0 +166,19 @@ test("Expert solo Full Osman can use ordinary rendered corridor sight but never
++
++test("Hard hospital Osman may navigate only to a rendered forward same-photo echo",()=>{
++ for(const kind of ["seen","hidden","behind","other-world","real-body","downed","far","other-level","other-scope"]){
++  const game=createBotArena({map:"hospital",mapScope:kind==="other-scope"?"large":"standard",survivorCount:kind==="other-scope"?5:4,hunterCount:1,huntersLevel:kind==="other-level"?"normal":"hard",hunters:[{role:"osman"}]});
++  const g=game.ghost,p={...game.players[0],x:-16,z:2.1,floor:11,hidden:0,worldId:3,echo:true,echoHearts:1,echoDowned:false};
++  Object.assign(g,{x:-23,z:2.1,floor:11,yaw:Math.PI/2,worldId:3});
++  if(kind==="hidden")p.hidden=1;
++  if(kind==="behind")g.yaw=-Math.PI/2;
++  if(kind==="other-world")p.worldId=0;
++  if(kind==="real-body")p.echo=false;
++  if(kind==="downed")p.echoDowned=true;
++  if(kind==="far")p.x=3;
++  if(kind==="seen"){
++   assert(hunterVisible(g,p,game)&&sight(g,p,game)&&!ghostCanSee(g,p,game));
++   assert.deepEqual(hospitalVisibleSearch(game,g,[[0,p]]),{x:p.x,z:p.z,floor:p.floor});
++   assert(!ghostCanSee(g,p,game));
++  }else assert.equal(hospitalVisibleSearch(game,g,[[0,p]]),null,kind);
++ }
++});

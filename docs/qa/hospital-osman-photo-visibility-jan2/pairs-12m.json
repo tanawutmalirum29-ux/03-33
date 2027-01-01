@@ -1,0 +1,854 @@
+[
+  {
+    "base": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 44,
+      "map": "hospital",
+      "seed": 31896,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -30.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          10.5,
+          -33.5,
+          10,
+          "quiet"
+        ],
+        [
+          10.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          39.5,
+          -15.5,
+          11,
+          "solidarity"
+        ],
+        [
+          -30,
+          -2.95,
+          10,
+          "hearing"
+        ]
+      ],
+      "seconds": 575.05,
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 15,
+      "rescueStats": {
+        "downs": 6,
+        "saved": 6,
+        "expired": 0,
+        "selfSaved": 6
+      },
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "catches": 11
+    },
+    "trial": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 44,
+      "map": "hospital",
+      "seed": 31896,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -30.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          10.5,
+          -33.5,
+          10,
+          "quiet"
+        ],
+        [
+          10.25,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          39.5,
+          -15.5,
+          11,
+          "solidarity"
+        ],
+        [
+          -30,
+          -2.95,
+          10,
+          "hearing"
+        ]
+      ],
+      "seconds": 512.95,
+      "winner": "survivors",
+      "escaped": 4,
+      "work": 15,
+      "rescueStats": {
+        "downs": 4,
+        "saved": 4,
+        "expired": 0,
+        "selfSaved": 3
+      },
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "catches": 7
+    },
+    "commonFieldsExact": false
+  },
+  {
+    "base": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 45,
+      "map": "hospital",
+      "seed": 31916,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          10.6,
+          -15.5,
+          11,
+          "quiet"
+        ],
+        [
+          14.8,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          -16.5,
+          -5.4,
+          11,
+          "mastery"
+        ],
+        [
+          25.5,
+          -15.5,
+          11,
+          "mastery"
+        ],
+        [
+          39.05,
+          -32,
+          11,
+          "hearing"
+        ]
+      ],
+      "seconds": 514.5,
+      "winner": "draw",
+      "escaped": 2,
+      "work": 15,
+      "rescueStats": {
+        "downs": 6,
+        "saved": 4,
+        "expired": 2,
+        "selfSaved": 4
+      },
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "catches": 7
+    },
+    "trial": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 45,
+      "map": "hospital",
+      "seed": 31916,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "engineer",
+        "magician",
+        "roman",
+        "kairos"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          10.6,
+          -15.5,
+          11,
+          "quiet"
+        ],
+        [
+          14.8,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          -16.5,
+          -5.4,
+          11,
+          "mastery"
+        ],
+        [
+          25.5,
+          -15.5,
+          11,
+          "mastery"
+        ],
+        [
+          39.05,
+          -32,
+          11,
+          "hearing"
+        ]
+      ],
+      "seconds": 514.5,
+      "winner": "draw",
+      "escaped": 2,
+      "work": 15,
+      "rescueStats": {
+        "downs": 6,
+        "saved": 4,
+        "expired": 2,
+        "selfSaved": 4
+      },
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "roman",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "catches": 7
+    },
+    "commonFieldsExact": true
+  },
+  {
+    "base": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 46,
+      "map": "hospital",
+      "seed": 31936,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -7,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          7.25,
+          15,
+          11,
+          "keen"
+        ],
+        [
+          20.75,
+          33.5,
+          11,
+          "quiet"
+        ],
+        [
+          -14,
+          34,
+          10,
+          "solidarity"
+        ],
+        [
+          29.05,
+          -2,
+          10,
+          "hearing"
+        ]
+      ],
+      "seconds": 522.975,
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 15,
+      "rescueStats": {
+        "downs": 8,
+        "saved": 7,
+        "expired": 1,
+        "selfSaved": 6
+      },
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "catches": 13
+    },
+    "trial": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 46,
+      "map": "hospital",
+      "seed": 31936,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "magician",
+        "blind",
+        "electrician",
+        "medic"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -7,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          7.25,
+          15,
+          11,
+          "keen"
+        ],
+        [
+          20.75,
+          33.5,
+          11,
+          "quiet"
+        ],
+        [
+          -14,
+          34,
+          10,
+          "solidarity"
+        ],
+        [
+          29.05,
+          -2,
+          10,
+          "hearing"
+        ]
+      ],
+      "seconds": 522.975,
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 15,
+      "rescueStats": {
+        "downs": 8,
+        "saved": 7,
+        "expired": 1,
+        "selfSaved": 6
+      },
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "magician",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "catches": 13
+    },
+    "commonFieldsExact": true
+  },
+  {
+    "base": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 47,
+      "map": "hospital",
+      "seed": 31956,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -12.5,
+          -33.5,
+          10,
+          "mastery"
+        ],
+        [
+          10.6,
+          -15.5,
+          11,
+          "solidarity"
+        ],
+        [
+          -38.75,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          -1.5,
+          -33.5,
+          10,
+          "quiet"
+        ],
+        [
+          -30,
+          -2.95,
+          10,
+          "hearing"
+        ]
+      ],
+      "seconds": 515.225,
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 15,
+      "rescueStats": {
+        "downs": 6,
+        "saved": 5,
+        "expired": 1,
+        "selfSaved": 5
+      },
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "catches": 10
+    },
+    "trial": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 47,
+      "map": "hospital",
+      "seed": 31956,
+      "i": 5,
+      "expert": "hunter",
+      "roles": [
+        "guard",
+        "psychologist",
+        "kairos",
+        "engineer"
+      ],
+      "type": "osman",
+      "start": [
+        [
+          -12.5,
+          -33.5,
+          10,
+          "mastery"
+        ],
+        [
+          10.6,
+          -15.5,
+          11,
+          "solidarity"
+        ],
+        [
+          -38.75,
+          33.5,
+          11,
+          "mastery"
+        ],
+        [
+          -1.5,
+          -33.5,
+          10,
+          "quiet"
+        ],
+        [
+          -30,
+          -2.95,
+          10,
+          "hearing"
+        ]
+      ],
+      "seconds": 515.225,
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 15,
+      "rescueStats": {
+        "downs": 6,
+        "saved": 5,
+        "expired": 1,
+        "selfSaved": 5
+      },
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "kairos",
+            "perk": "mastery",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "engineer",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "osman",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "resilient"
+            ]
+          }
+        ]
+      },
+      "catches": 10
+    },
+    "commonFieldsExact": true
+  }
+]
