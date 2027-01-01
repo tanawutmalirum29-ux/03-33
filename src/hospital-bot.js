@@ -726,7 +726,13 @@ export function hospitalRoomSweep(game,g){
  // without a teammate covering other floors.
  const wide=rank===3&&!!game.partner&&Object.keys(game.players).length>=5&&
    ["large","full"].includes(game.hospital.profileId??"full");
- if(rank<1||(!wide&&game.hospital.profileId!=="standard")||g.worldId>0)return null;
+ // Full Warden/Evelyn teams spend much of the round changing floors on
+ // random patrol goals. Try the established room-memory sweep, with the
+ // existing shorter memory and lower floor cost for Normal/Hard.
+ const fullSweep=rank>=1&&rank<3&&["warden","doll"].includes(g.type)&&
+   !!game.partner&&hunters(game).some(other=>other!==g&&other.type===(g.type==="warden"?"doll":"warden"))&&
+   Object.keys(game.players).length===8&&(game.hospital.profileId??"full")==="full";
+ if(rank<1||(!wide&&!fullSweep&&game.hospital.profileId!=="standard")||g.worldId>0)return null;
  // Easier tiers forget ordinary searched rooms sooner; expert retains its
  // established coherent sweep. These are map memories from actual visits.
  const remember=[0,24,45,75][rank],initialFloorCost=[0,20,28,32][rank];
