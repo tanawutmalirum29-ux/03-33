@@ -1,0 +1,3579 @@
+[
+  {
+    "base": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 48,
+      "map": "hospital",
+      "seed": 31971,
+      "i": 0,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "warden",
+      "start": [
+        [
+          -1.5,
+          -33.5,
+          10,
+          "adrenaline"
+        ],
+        [
+          7.25,
+          15,
+          11,
+          "solidarity"
+        ],
+        [
+          14.8,
+          34,
+          10,
+          "keen"
+        ],
+        [
+          25.5,
+          -15.5,
+          11,
+          "mastery"
+        ],
+        [
+          -36,
+          -33.5,
+          10,
+          "hearing"
+        ]
+      ],
+      "seconds": 449.425,
+      "result": "won",
+      "winner": "draw",
+      "escaped": 2,
+      "work": 15,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "adrenaline",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 400,
+            "quests": 4,
+            "stop": 3,
+            "delaySeconds": 3.75,
+            "skill": 1
+          },
+          "score": 2071
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 1,
+          "performance": {
+            "questPercent": 900,
+            "quests": 9,
+            "stop": 2,
+            "escaped": 1
+          },
+          "score": 4470,
+          "escapeRoute": 1
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "keen",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 100,
+            "quests": 1,
+            "skill": 4,
+            "stop": 3,
+            "delaySeconds": 6.5
+          },
+          "score": 970
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "skill": 1,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3430,
+          "escapeRoute": 1
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "chaseSeconds": 10.25,
+            "heartsHit": 11,
+            "downs": 7,
+            "skill": 3,
+            "deaths": 2
+          },
+          "score": 3011
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "bloodhound"
+            ]
+          }
+        ]
+      },
+      "windowChases": [],
+      "resources": [
+        {
+          "slot": "0",
+          "role": "runner",
+          "perk": "adrenaline",
+          "wardsUsed": 2,
+          "wardHits": 2,
+          "lightStops": 1,
+          "batterySpent": 47.738,
+          "paidFrozenSeconds": 1.2,
+          "selfRevives": 2,
+          "questPercent": 400,
+          "quests": 4,
+          "stop": 3,
+          "delaySeconds": 3.75,
+          "skill": 1
+        },
+        {
+          "slot": "1",
+          "role": "medic",
+          "perk": "solidarity",
+          "wardsUsed": 2,
+          "wardHits": 2,
+          "lightStops": 0,
+          "batterySpent": 3.138,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 1,
+          "questPercent": 900,
+          "quests": 9,
+          "stop": 2,
+          "escaped": 1
+        },
+        {
+          "slot": "2",
+          "role": "blind",
+          "perk": "keen",
+          "wardsUsed": 3,
+          "wardHits": 3,
+          "lightStops": 0,
+          "batterySpent": 59.217,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 2,
+          "questPercent": 100,
+          "quests": 1,
+          "skill": 4,
+          "stop": 3,
+          "delaySeconds": 6.5
+        },
+        {
+          "slot": "3",
+          "role": "guard",
+          "perk": "mastery",
+          "wardsUsed": 0,
+          "wardHits": 0,
+          "lightStops": 0,
+          "batterySpent": 0,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 0,
+          "questPercent": 600,
+          "quests": 6,
+          "skill": 1,
+          "rescue": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        }
+      ],
+      "rescueStats": {
+        "downs": 7,
+        "saved": 6,
+        "expired": 1,
+        "selfSaved": 5
+      },
+      "diagnostic": {
+        "totals": {
+          "work:inactive": {
+            "seconds": 15,
+            "distance": 1.265857744472162,
+            "stationary": 14.75,
+            "nearUnseen": 8
+          },
+          "work:idle": {
+            "seconds": 0.5,
+            "distance": 0,
+            "stationary": 0.5,
+            "nearUnseen": 0
+          },
+          "work:patrol": {
+            "seconds": 217.75,
+            "distance": 946.5748715462374,
+            "stationary": 1,
+            "nearUnseen": 0.75
+          },
+          "work:attack:windup": {
+            "seconds": 6.25,
+            "distance": 24.688889357889554,
+            "stationary": 0.75,
+            "nearUnseen": 0
+          },
+          "work:stun": {
+            "seconds": 14,
+            "distance": 4.8029478574231845,
+            "stationary": 12.75,
+            "nearUnseen": 1
+          },
+          "work:visible": {
+            "seconds": 14.75,
+            "distance": 63.015483845012696,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "work:attack:recovery": {
+            "seconds": 25.25,
+            "distance": 4.708936707140489,
+            "stationary": 23.75,
+            "nearUnseen": 0
+          },
+          "work:trail": {
+            "seconds": 2.25,
+            "distance": 9.920565083952019,
+            "stationary": 0,
+            "nearUnseen": 0.5
+          },
+          "work:attack:strike": {
+            "seconds": 0.25,
+            "distance": 0.0019680711308766963,
+            "stationary": 0.25,
+            "nearUnseen": 0
+          },
+          "exit:patrol": {
+            "seconds": 103,
+            "distance": 424.6256820854481,
+            "stationary": 4.5,
+            "nearUnseen": 0
+          },
+          "exit:trail": {
+            "seconds": 14.25,
+            "distance": 61.484701537826005,
+            "stationary": 0,
+            "nearUnseen": 5.5
+          },
+          "exit:stun": {
+            "seconds": 10.5,
+            "distance": 2.283194231167519,
+            "stationary": 9.75,
+            "nearUnseen": 0
+          },
+          "exit:visible": {
+            "seconds": 1.25,
+            "distance": 4.527842047214179,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "exit:attack:windup": {
+            "seconds": 3,
+            "distance": 11.82349807112848,
+            "stationary": 0.5,
+            "nearUnseen": 0
+          },
+          "exit:attack:recovery": {
+            "seconds": 11.25,
+            "distance": 1.0778028461945863,
+            "stationary": 10.25,
+            "nearUnseen": 1.75
+          },
+          "exit:transit": {
+            "seconds": 10,
+            "distance": 1.9909799357566966,
+            "stationary": 9.5,
+            "nearUnseen": 0
+          },
+          "exit:attack:strike": {
+            "seconds": 0.25,
+            "distance": 1.5559524043042356,
+            "stationary": 0,
+            "nearUnseen": 0
+          }
+        },
+        "stalls": [
+          {
+            "at": 339.2499999999653,
+            "mode": "patrol",
+            "pos": {
+              "x": 13,
+              "z": 22.6,
+              "floor": 11
+            },
+            "roam": {
+              "x": 0,
+              "z": 37,
+              "floor": 10
+            },
+            "trail": null,
+            "until": 342.49999999996237,
+            "near": 20.61
+          }
+        ],
+        "events": [
+          {
+            "time": 0.03,
+            "phase": "work",
+            "exits": 0,
+            "catches": 0,
+            "pos": {
+              "x": -36,
+              "z": -33.5,
+              "floor": 10
+            }
+          },
+          {
+            "time": 48,
+            "phase": "work",
+            "exits": 0,
+            "catches": 1,
+            "pos": {
+              "x": 21.52,
+              "z": 13.09,
+              "floor": 10
+            }
+          },
+          {
+            "time": 56,
+            "phase": "work",
+            "exits": 0,
+            "catches": 2,
+            "pos": {
+              "x": 10.75,
+              "z": 28.61,
+              "floor": 10
+            }
+          },
+          {
+            "time": 75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 3,
+            "pos": {
+              "x": 10.81,
+              "z": 16.79,
+              "floor": 10
+            }
+          },
+          {
+            "time": 153.75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 4,
+            "pos": {
+              "x": -1.02,
+              "z": -29.07,
+              "floor": 10
+            }
+          },
+          {
+            "time": 211.25,
+            "phase": "work",
+            "exits": 0,
+            "catches": 5,
+            "pos": {
+              "x": -6.41,
+              "z": -27.15,
+              "floor": 10
+            }
+          },
+          {
+            "time": 220,
+            "phase": "work",
+            "exits": 0,
+            "catches": 6,
+            "pos": {
+              "x": 14.3,
+              "z": -28.25,
+              "floor": 10
+            }
+          },
+          {
+            "time": 226.75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 7,
+            "pos": {
+              "x": 15.64,
+              "z": -27.97,
+              "floor": 10
+            }
+          },
+          {
+            "time": 235.5,
+            "phase": "work",
+            "exits": 0,
+            "catches": 8,
+            "pos": {
+              "x": 15.1,
+              "z": -28.11,
+              "floor": 10
+            }
+          },
+          {
+            "time": 296,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 8,
+            "pos": {
+              "x": 45.96,
+              "z": 7.88,
+              "floor": 11
+            }
+          },
+          {
+            "time": 310,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 9,
+            "pos": {
+              "x": 15.7,
+              "z": 2.92,
+              "floor": 11
+            }
+          },
+          {
+            "time": 313.5,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 10,
+            "pos": {
+              "x": 15.51,
+              "z": 1.99,
+              "floor": 11
+            }
+          },
+          {
+            "time": 364.25,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 11,
+            "pos": {
+              "x": 6.12,
+              "z": 31.26,
+              "floor": 10
+            }
+          },
+          {
+            "time": 417.25,
+            "phase": "exit",
+            "exits": 1,
+            "catches": 11,
+            "pos": {
+              "x": -62.99,
+              "z": -13.82,
+              "floor": 11
+            }
+          }
+        ]
+      },
+      "sightings": [
+        {
+          "t": 40.75,
+          "d": 10.58,
+          "g": [
+            19.684608923788147,
+            -3.093439022416939,
+            10
+          ],
+          "p": [
+            20.04333096852939,
+            7.484560808657761,
+            10
+          ],
+          "roam": {
+            "x": 14.8,
+            "z": 35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 41,
+          "d": 8.51,
+          "g": [
+            19.65902242247946,
+            -1.968730024075247,
+            10
+          ],
+          "p": [
+            20.042170903744214,
+            6.534561516947663,
+            10
+          ],
+          "roam": {
+            "x": 14.8,
+            "z": 35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 41.25,
+          "d": 6.44,
+          "g": [
+            19.633435921170772,
+            -0.8440210257335503,
+            10
+          ],
+          "p": [
+            20.04101083895904,
+            5.584562225237564,
+            10
+          ],
+          "roam": {
+            "x": 14.8,
+            "z": 35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 139.5,
+          "d": 11.63,
+          "g": [
+            30.361431108697815,
+            -22.535890301258327,
+            10
+          ],
+          "p": [
+            19.489999999999966,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": 10.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 139.75,
+          "d": 10.51,
+          "g": [
+            29.27872188986187,
+            -22.841448393030838,
+            10
+          ],
+          "p": [
+            19.489999999999966,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": 10.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 140,
+          "d": 9.38,
+          "g": [
+            28.21445477801724,
+            -23.201516524027465,
+            10
+          ],
+          "p": [
+            19.489999999999966,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": 19.49,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 140.25,
+          "d": 8.26,
+          "g": [
+            27.16862977316392,
+            -23.616094694248208,
+            10
+          ],
+          "p": [
+            19.489999999999966,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": 19.49,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 140.5,
+          "d": 7.13,
+          "g": [
+            26.1228047683106,
+            -24.03067286446895,
+            10
+          ],
+          "p": [
+            19.489999999999966,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": 19.49,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 160,
+          "d": 11.56,
+          "g": [
+            -5.031951254160498,
+            -28.04962068561875,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 160.25,
+          "d": 10.44,
+          "g": [
+            -6.156929440354219,
+            -28.042614931677512,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 160.5,
+          "d": 9.33,
+          "g": [
+            -7.281907626547939,
+            -28.035609177736276,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 160.75,
+          "d": 8.22,
+          "g": [
+            -8.406885812741661,
+            -28.02860342379504,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 161,
+          "d": 7.11,
+          "g": [
+            -9.531863998935384,
+            -28.021597669853804,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 208.5,
+          "d": 11.84,
+          "g": [
+            -20.262201103072098,
+            -27.94659689685906,
+            10
+          ],
+          "p": [
+            -8.489999999999993,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 208.75,
+          "d": 10.73,
+          "g": [
+            -19.13723151902025,
+            -27.95486943928454,
+            10
+          ],
+          "p": [
+            -8.489999999999993,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 209,
+          "d": 9.61,
+          "g": [
+            -18.012261934968404,
+            -27.96314198171002,
+            10
+          ],
+          "p": [
+            -8.489999999999993,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 209.25,
+          "d": 8.5,
+          "g": [
+            -16.887292350916557,
+            -27.9714145241355,
+            10
+          ],
+          "p": [
+            -8.489999999999993,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 448.5,
+          "d": 8.29,
+          "g": [
+            -55.899576825924,
+            -14.579129743348215,
+            11
+          ],
+          "p": [
+            -64.11692292236057,
+            -13.472703611774953,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        }
+      ]
+    },
+    "trial": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 48,
+      "map": "hospital",
+      "seed": 31971,
+      "i": 0,
+      "expert": "hunter",
+      "roles": [
+        "runner",
+        "medic",
+        "blind",
+        "guard"
+      ],
+      "type": "warden",
+      "start": [
+        [
+          -1.5,
+          -33.5,
+          10,
+          "adrenaline"
+        ],
+        [
+          7.25,
+          15,
+          11,
+          "solidarity"
+        ],
+        [
+          14.8,
+          34,
+          10,
+          "keen"
+        ],
+        [
+          25.5,
+          -15.5,
+          11,
+          "mastery"
+        ],
+        [
+          -36,
+          -33.5,
+          10,
+          "hearing"
+        ]
+      ],
+      "seconds": 563.5,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 15,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ไค",
+          "job": "runner",
+          "bot": true,
+          "perk": "adrenaline",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 500,
+            "quests": 5,
+            "stop": 2,
+            "delaySeconds": 1.5,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2875,
+          "escapeRoute": 0
+        },
+        {
+          "slot": 1,
+          "name": "ไอริน",
+          "job": "medic",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 2,
+          "performance": {
+            "questPercent": 733.333,
+            "quests": 7.333,
+            "stop": 4,
+            "delaySeconds": 3,
+            "rescue": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 4199,
+          "escapeRoute": 0
+        },
+        {
+          "slot": 2,
+          "name": "เรน",
+          "job": "blind",
+          "bot": true,
+          "perk": "keen",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 366.667,
+            "quests": 3.667,
+            "skill": 4,
+            "stop": 3,
+            "delaySeconds": 8,
+            "rescue": 1
+          },
+          "score": 2324
+        },
+        {
+          "slot": 3,
+          "name": "อัคร",
+          "job": "guard",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "skill": 3,
+            "rescue": 1,
+            "stop": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3650,
+          "escapeRoute": 0
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 13,
+          "performance": {
+            "chaseSeconds": 12.5,
+            "heartsHit": 13,
+            "downs": 8,
+            "skill": 5,
+            "deaths": 1
+          },
+          "score": 3225
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "runner",
+            "perk": "adrenaline",
+            "minorPerks": [
+              "quickVault",
+              "softStep"
+            ]
+          },
+          {
+            "role": "medic",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          },
+          {
+            "role": "blind",
+            "perk": "keen",
+            "minorPerks": [
+              "sharpEar",
+              "softStep"
+            ]
+          },
+          {
+            "role": "guard",
+            "perk": "mastery",
+            "minorPerks": [
+              "spareCharge",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "bloodhound"
+            ]
+          }
+        ]
+      },
+      "windowChases": [],
+      "resources": [
+        {
+          "slot": "0",
+          "role": "runner",
+          "perk": "adrenaline",
+          "wardsUsed": 2,
+          "wardHits": 2,
+          "lightStops": 0,
+          "batterySpent": 26.06,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 1,
+          "questPercent": 500,
+          "quests": 5,
+          "stop": 2,
+          "delaySeconds": 1.5,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        {
+          "slot": "1",
+          "role": "medic",
+          "perk": "solidarity",
+          "wardsUsed": 3,
+          "wardHits": 3,
+          "lightStops": 1,
+          "batterySpent": 55.933,
+          "paidFrozenSeconds": 1.2,
+          "selfRevives": 1,
+          "questPercent": 733.333,
+          "quests": 7.333,
+          "stop": 4,
+          "delaySeconds": 3,
+          "rescue": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        {
+          "slot": "2",
+          "role": "blind",
+          "perk": "keen",
+          "wardsUsed": 2,
+          "wardHits": 2,
+          "lightStops": 1,
+          "batterySpent": 73.475,
+          "paidFrozenSeconds": 1.2,
+          "selfRevives": 2,
+          "questPercent": 366.667,
+          "quests": 3.667,
+          "skill": 4,
+          "stop": 3,
+          "delaySeconds": 8,
+          "rescue": 1
+        },
+        {
+          "slot": "3",
+          "role": "guard",
+          "perk": "mastery",
+          "wardsUsed": 1,
+          "wardHits": 1,
+          "lightStops": 0,
+          "batterySpent": 1.181,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 0,
+          "questPercent": 600,
+          "quests": 6,
+          "skill": 3,
+          "rescue": 1,
+          "stop": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        }
+      ],
+      "rescueStats": {
+        "downs": 8,
+        "saved": 7,
+        "expired": 1,
+        "selfSaved": 4
+      },
+      "diagnostic": {
+        "totals": {
+          "work:inactive": {
+            "seconds": 15,
+            "distance": 0.686985051892714,
+            "stationary": 14.75,
+            "nearUnseen": 9.5
+          },
+          "work:idle": {
+            "seconds": 0.75,
+            "distance": 0.006140616685172449,
+            "stationary": 0.75,
+            "nearUnseen": 0
+          },
+          "work:patrol": {
+            "seconds": 243.5,
+            "distance": 1048.139337287113,
+            "stationary": 1,
+            "nearUnseen": 1
+          },
+          "work:attack:windup": {
+            "seconds": 6.75,
+            "distance": 22.636782261479883,
+            "stationary": 0.75,
+            "nearUnseen": 0
+          },
+          "work:stun": {
+            "seconds": 23.25,
+            "distance": 5.18944248128861,
+            "stationary": 21.5,
+            "nearUnseen": 1.75
+          },
+          "work:visible": {
+            "seconds": 14,
+            "distance": 59.523984981268995,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "work:attack:recovery": {
+            "seconds": 31.5,
+            "distance": 5.475744492396271,
+            "stationary": 29.25,
+            "nearUnseen": 1
+          },
+          "work:trail": {
+            "seconds": 8.75,
+            "distance": 34.22431387258284,
+            "stationary": 0.5,
+            "nearUnseen": 2.25
+          },
+          "work:attack:strike": {
+            "seconds": 1,
+            "distance": 2.4928501558367873,
+            "stationary": 0.5,
+            "nearUnseen": 0
+          },
+          "exit:patrol": {
+            "seconds": 145,
+            "distance": 592.3393330350333,
+            "stationary": 10.25,
+            "nearUnseen": 0
+          },
+          "exit:transit": {
+            "seconds": 30,
+            "distance": 2.679361358363518,
+            "stationary": 28.75,
+            "nearUnseen": 0
+          },
+          "exit:trail": {
+            "seconds": 8.25,
+            "distance": 36.01672111319179,
+            "stationary": 0,
+            "nearUnseen": 1
+          },
+          "exit:visible": {
+            "seconds": 8,
+            "distance": 33.985346032241104,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "exit:attack:windup": {
+            "seconds": 2.75,
+            "distance": 12.614264525179761,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "exit:stun": {
+            "seconds": 7,
+            "distance": 2.3515560672214617,
+            "stationary": 6.25,
+            "nearUnseen": 0
+          },
+          "exit:inactive": {
+            "seconds": 10,
+            "distance": 1.1691073169807014,
+            "stationary": 9.75,
+            "nearUnseen": 7.75
+          },
+          "exit:attack:recovery": {
+            "seconds": 8.25,
+            "distance": 1.2955873936487088,
+            "stationary": 7.5,
+            "nearUnseen": 0
+          }
+        },
+        "stalls": [
+          {
+            "at": 479.249999999838,
+            "mode": "patrol",
+            "pos": {
+              "x": 17,
+              "z": 22.6,
+              "floor": 10
+            },
+            "roam": {
+              "x": 0,
+              "z": 56,
+              "floor": 11
+            },
+            "trail": null,
+            "until": 482.49999999983504,
+            "near": null
+          },
+          {
+            "at": 517.4999999998032,
+            "mode": "patrol",
+            "pos": {
+              "x": -13,
+              "z": 22.6,
+              "floor": 11
+            },
+            "roam": {
+              "x": 0,
+              "z": 37,
+              "floor": 10
+            },
+            "trail": null,
+            "until": 520.7499999998003,
+            "near": 62.93
+          }
+        ],
+        "events": [
+          {
+            "time": 0.03,
+            "phase": "work",
+            "exits": 0,
+            "catches": 0,
+            "pos": {
+              "x": -36,
+              "z": -33.5,
+              "floor": 10
+            }
+          },
+          {
+            "time": 47.75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 1,
+            "pos": {
+              "x": 23.81,
+              "z": 10.74,
+              "floor": 10
+            }
+          },
+          {
+            "time": 56.5,
+            "phase": "work",
+            "exits": 0,
+            "catches": 2,
+            "pos": {
+              "x": 19.97,
+              "z": -6.94,
+              "floor": 10
+            }
+          },
+          {
+            "time": 100.75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 3,
+            "pos": {
+              "x": 23.43,
+              "z": -18.28,
+              "floor": 11
+            }
+          },
+          {
+            "time": 113.75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 4,
+            "pos": {
+              "x": 43.13,
+              "z": -28.64,
+              "floor": 11
+            }
+          },
+          {
+            "time": 143,
+            "phase": "work",
+            "exits": 0,
+            "catches": 5,
+            "pos": {
+              "x": 14.97,
+              "z": -2.05,
+              "floor": 11
+            }
+          },
+          {
+            "time": 162.25,
+            "phase": "work",
+            "exits": 0,
+            "catches": 6,
+            "pos": {
+              "x": 12.62,
+              "z": -2.87,
+              "floor": 11
+            }
+          },
+          {
+            "time": 273,
+            "phase": "work",
+            "exits": 0,
+            "catches": 7,
+            "pos": {
+              "x": -5.04,
+              "z": 7.15,
+              "floor": 11
+            }
+          },
+          {
+            "time": 322.25,
+            "phase": "work",
+            "exits": 0,
+            "catches": 8,
+            "pos": {
+              "x": 11.77,
+              "z": 6.82,
+              "floor": 11
+            }
+          },
+          {
+            "time": 332.5,
+            "phase": "work",
+            "exits": 0,
+            "catches": 9,
+            "pos": {
+              "x": 2.95,
+              "z": 9.36,
+              "floor": 11
+            }
+          },
+          {
+            "time": 340.5,
+            "phase": "work",
+            "exits": 0,
+            "catches": 10,
+            "pos": {
+              "x": -12.41,
+              "z": 2.42,
+              "floor": 11
+            }
+          },
+          {
+            "time": 344.5,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 10,
+            "pos": {
+              "x": -16.34,
+              "z": 3.7,
+              "floor": 11
+            }
+          },
+          {
+            "time": 474.5,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 11,
+            "pos": {
+              "x": 19.6,
+              "z": 29.05,
+              "floor": 10
+            }
+          },
+          {
+            "time": 497.75,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 12,
+            "pos": {
+              "x": -1.03,
+              "z": 52.48,
+              "floor": 11
+            }
+          },
+          {
+            "time": 504,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 13,
+            "pos": {
+              "x": -9.42,
+              "z": 53.72,
+              "floor": 11
+            }
+          },
+          {
+            "time": 526,
+            "phase": "exit",
+            "exits": 1,
+            "catches": 13,
+            "pos": {
+              "x": -13,
+              "z": 24.4,
+              "floor": 11
+            }
+          },
+          {
+            "time": 528,
+            "phase": "exit",
+            "exits": 2,
+            "catches": 13,
+            "pos": {
+              "x": -13,
+              "z": 24.4,
+              "floor": 10
+            }
+          },
+          {
+            "time": 538.5,
+            "phase": "exit",
+            "exits": 3,
+            "catches": 13,
+            "pos": {
+              "x": -1.78,
+              "z": 45.35,
+              "floor": 11
+            }
+          }
+        ]
+      },
+      "sightings": [
+        {
+          "t": 40.75,
+          "d": 10.58,
+          "g": [
+            19.684608923788147,
+            -3.093439022416939,
+            10
+          ],
+          "p": [
+            20.04333096852939,
+            7.484560808657761,
+            10
+          ],
+          "roam": {
+            "x": 14.8,
+            "z": 35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 41,
+          "d": 8.51,
+          "g": [
+            19.66654576880262,
+            -1.968810524890113,
+            10
+          ],
+          "p": [
+            20.042170903744214,
+            6.534561516947663,
+            10
+          ],
+          "roam": {
+            "x": 20.042170903744214,
+            "z": 6.534561516947663,
+            "floor": 10
+          }
+        },
+        {
+          "t": 41.25,
+          "d": 6.44,
+          "g": [
+            19.716192730725545,
+            -0.8449065346970794,
+            10
+          ],
+          "p": [
+            20.04101083895904,
+            5.584562225237564,
+            10
+          ],
+          "roam": {
+            "x": 20.042170903744214,
+            "z": 6.534561516947663,
+            "floor": 10
+          }
+        },
+        {
+          "t": 160,
+          "d": 7.56,
+          "g": [
+            20.409970111366786,
+            2.029269517160807,
+            11
+          ],
+          "p": [
+            13.38944524622365,
+            -0.7849368983379321,
+            11
+          ],
+          "roam": {
+            "x": 21.5,
+            "z": 17.42,
+            "floor": 11
+          }
+        },
+        {
+          "t": 160.25,
+          "d": 6.46,
+          "g": [
+            19.34665034324543,
+            1.7225806772802943,
+            11
+          ],
+          "p": [
+            13.38944524622365,
+            -0.7849368983379321,
+            11
+          ],
+          "roam": {
+            "x": 13.38944524622365,
+            "z": -0.7849368983379321,
+            "floor": 11
+          }
+        },
+        {
+          "t": 268.75,
+          "d": 10.34,
+          "g": [
+            -10.967810259336973,
+            3.199503066457708,
+            11
+          ],
+          "p": [
+            -1.9000000000000021,
+            8.16,
+            11
+          ],
+          "roam": {
+            "x": -1.7100000000000022,
+            "z": 8.16,
+            "floor": 11
+          }
+        },
+        {
+          "t": 444,
+          "d": 11.11,
+          "g": [
+            -47.846060725745076,
+            4.376323844441763,
+            11
+          ],
+          "p": [
+            -45.979222561757254,
+            -6.579334814415627,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "t": 500.5,
+          "d": 6.51,
+          "g": [
+            -1.1737826301337972,
+            52.7844640484799,
+            11
+          ],
+          "p": [
+            -3.77567097108815,
+            58.747983916496025,
+            11
+          ],
+          "roam": {
+            "x": -4.034913242972201,
+            "z": 59.00464027131389,
+            "floor": 11
+          }
+        }
+      ]
+    }
+  },
+  {
+    "base": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 49,
+      "map": "hospital",
+      "seed": 31991,
+      "i": 0,
+      "expert": "hunter",
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "warden",
+      "start": [
+        [
+          39,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          10.6,
+          -15.5,
+          11,
+          "quiet"
+        ],
+        [
+          -38,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          -32,
+          -15.5,
+          11,
+          "solidarity"
+        ],
+        [
+          20.75,
+          33.5,
+          11,
+          "hearing"
+        ]
+      ],
+      "seconds": 483.4,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 15,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "questPercent": 583.333,
+            "quests": 5.833,
+            "skill": 3,
+            "stop": 3
+          },
+          "score": 3045
+        },
+        {
+          "slot": 1,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 600,
+            "quests": 6,
+            "stop": 2,
+            "delaySeconds": 4.5,
+            "rescue": 1,
+            "escaped": 1
+          },
+          "score": 3284,
+          "escapeRoute": 2
+        },
+        {
+          "slot": 2,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "stop": 2,
+            "questPercent": 316.667,
+            "quests": 3.167,
+            "delaySeconds": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 2048,
+          "escapeRoute": 2
+        },
+        {
+          "slot": 3,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 700,
+            "quests": 7,
+            "skill": 4,
+            "stop": 4,
+            "delaySeconds": 3.25,
+            "escapeChase": 1,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 4320,
+          "escapeRoute": 2
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 10,
+          "performance": {
+            "heartsHit": 10,
+            "downs": 6,
+            "skill": 5,
+            "chaseSeconds": 8.75,
+            "deaths": 1
+          },
+          "score": 2618
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "bloodhound"
+            ]
+          }
+        ]
+      },
+      "windowChases": [],
+      "resources": [
+        {
+          "slot": "0",
+          "role": "novice",
+          "perk": "mastery",
+          "wardsUsed": 3,
+          "wardHits": 3,
+          "lightStops": 0,
+          "batterySpent": 32.808,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 2,
+          "questPercent": 583.333,
+          "quests": 5.833,
+          "skill": 3,
+          "stop": 3
+        },
+        {
+          "slot": "1",
+          "role": "electrician",
+          "perk": "quiet",
+          "wardsUsed": 1,
+          "wardHits": 1,
+          "lightStops": 1,
+          "batterySpent": 56.148,
+          "paidFrozenSeconds": 1.2,
+          "selfRevives": 2,
+          "questPercent": 600,
+          "quests": 6,
+          "stop": 2,
+          "delaySeconds": 4.5,
+          "rescue": 1,
+          "escaped": 1
+        },
+        {
+          "slot": "2",
+          "role": "journalist",
+          "perk": "mastery",
+          "wardsUsed": 2,
+          "wardHits": 2,
+          "lightStops": 0,
+          "batterySpent": 14.375,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 1,
+          "stop": 2,
+          "questPercent": 316.667,
+          "quests": 3.167,
+          "delaySeconds": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        },
+        {
+          "slot": "3",
+          "role": "psychologist",
+          "perk": "solidarity",
+          "wardsUsed": 2,
+          "wardHits": 2,
+          "lightStops": 0,
+          "batterySpent": 32.715,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 0,
+          "questPercent": 700,
+          "quests": 7,
+          "skill": 4,
+          "stop": 4,
+          "delaySeconds": 3.25,
+          "escapeChase": 1,
+          "exitOpen": 1,
+          "escaped": 1
+        }
+      ],
+      "rescueStats": {
+        "downs": 6,
+        "saved": 6,
+        "expired": 0,
+        "selfSaved": 5
+      },
+      "diagnostic": {
+        "totals": {
+          "work:inactive": {
+            "seconds": 25,
+            "distance": 1.763392669045893,
+            "stationary": 24.75,
+            "nearUnseen": 17.5
+          },
+          "work:idle": {
+            "seconds": 0.75,
+            "distance": 48.152645300136854,
+            "stationary": 0.5,
+            "nearUnseen": 0
+          },
+          "work:patrol": {
+            "seconds": 209.25,
+            "distance": 901.6322727626858,
+            "stationary": 1,
+            "nearUnseen": 1
+          },
+          "work:stun": {
+            "seconds": 20.5,
+            "distance": 5.341045696210574,
+            "stationary": 19,
+            "nearUnseen": 1.25
+          },
+          "work:attack:windup": {
+            "seconds": 5.5,
+            "distance": 19.6666203612475,
+            "stationary": 1.25,
+            "nearUnseen": 0
+          },
+          "work:attack:recovery": {
+            "seconds": 11.25,
+            "distance": 1.8822083683361455,
+            "stationary": 10.25,
+            "nearUnseen": 0
+          },
+          "work:visible": {
+            "seconds": 8,
+            "distance": 34.64581186809233,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "work:attack:strike": {
+            "seconds": 0.25,
+            "distance": 2.0148367426324034,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "work:trail": {
+            "seconds": 3,
+            "distance": 12.48760112347133,
+            "stationary": 0,
+            "nearUnseen": 0.5
+          },
+          "work:interaction": {
+            "seconds": 5,
+            "distance": 0.2698777768134162,
+            "stationary": 4.5,
+            "nearUnseen": 0.25
+          },
+          "exit:patrol": {
+            "seconds": 136.75,
+            "distance": 551.1193054521049,
+            "stationary": 10.5,
+            "nearUnseen": 0
+          },
+          "exit:transit": {
+            "seconds": 15,
+            "distance": 0.27050863052493773,
+            "stationary": 14.75,
+            "nearUnseen": 0.75
+          },
+          "exit:trail": {
+            "seconds": 3.5,
+            "distance": 14.268347810102176,
+            "stationary": 0,
+            "nearUnseen": 1.75
+          },
+          "exit:visible": {
+            "seconds": 7.75,
+            "distance": 31.91503959046623,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "exit:attack:windup": {
+            "seconds": 4.5,
+            "distance": 16.17061672023495,
+            "stationary": 1,
+            "nearUnseen": 0
+          },
+          "exit:attack:recovery": {
+            "seconds": 18,
+            "distance": 4.559247863802179,
+            "stationary": 16.75,
+            "nearUnseen": 0
+          },
+          "exit:idle": {
+            "seconds": 0.75,
+            "distance": 0.012258605383148533,
+            "stationary": 0.75,
+            "nearUnseen": 0
+          },
+          "exit:stun": {
+            "seconds": 8.25,
+            "distance": 2.79831472281884,
+            "stationary": 7.5,
+            "nearUnseen": 0
+          },
+          "exit:attack:strike": {
+            "seconds": 0.5,
+            "distance": 0.11288126886880408,
+            "stationary": 0.25,
+            "nearUnseen": 0
+          }
+        },
+        "stalls": [
+          {
+            "at": 311.74999999999034,
+            "mode": "patrol",
+            "pos": {
+              "x": 13,
+              "z": 22.6,
+              "floor": 11
+            },
+            "roam": {
+              "x": 0,
+              "z": 37,
+              "floor": 10
+            },
+            "trail": null,
+            "until": 314.9999999999874,
+            "near": 17.81
+          },
+          {
+            "at": 329.99999999997374,
+            "mode": "patrol",
+            "pos": {
+              "x": -13,
+              "z": 22.6,
+              "floor": 10
+            },
+            "roam": {
+              "x": -67,
+              "z": -10,
+              "floor": 11
+            },
+            "trail": null,
+            "until": 333.2499999999708,
+            "near": 20.9
+          }
+        ],
+        "events": [
+          {
+            "time": 0.03,
+            "phase": "work",
+            "exits": 0,
+            "catches": 0,
+            "pos": {
+              "x": 20.75,
+              "z": 33.5,
+              "floor": 11
+            }
+          },
+          {
+            "time": 91,
+            "phase": "work",
+            "exits": 0,
+            "catches": 1,
+            "pos": {
+              "x": 36.38,
+              "z": -20.13,
+              "floor": 11
+            }
+          },
+          {
+            "time": 95.75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 2,
+            "pos": {
+              "x": 36.64,
+              "z": -27.6,
+              "floor": 11
+            }
+          },
+          {
+            "time": 112,
+            "phase": "work",
+            "exits": 0,
+            "catches": 3,
+            "pos": {
+              "x": 35.1,
+              "z": -26.64,
+              "floor": 11
+            }
+          },
+          {
+            "time": 129.75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 4,
+            "pos": {
+              "x": 22.59,
+              "z": -21.9,
+              "floor": 11
+            }
+          },
+          {
+            "time": 288.5,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 4,
+            "pos": {
+              "x": 38.76,
+              "z": 32.48,
+              "floor": 11
+            }
+          },
+          {
+            "time": 338.75,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 5,
+            "pos": {
+              "x": -24.03,
+              "z": 27.64,
+              "floor": 10
+            }
+          },
+          {
+            "time": 389.75,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 6,
+            "pos": {
+              "x": -63.69,
+              "z": -13.91,
+              "floor": 11
+            }
+          },
+          {
+            "time": 403.75,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 7,
+            "pos": {
+              "x": -49.13,
+              "z": -12.86,
+              "floor": 11
+            }
+          },
+          {
+            "time": 407,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 8,
+            "pos": {
+              "x": -48.26,
+              "z": -14.04,
+              "floor": 11
+            }
+          },
+          {
+            "time": 416.75,
+            "phase": "exit",
+            "exits": 1,
+            "catches": 8,
+            "pos": {
+              "x": -45.82,
+              "z": 17.36,
+              "floor": 11
+            }
+          },
+          {
+            "time": 443.5,
+            "phase": "exit",
+            "exits": 1,
+            "catches": 9,
+            "pos": {
+              "x": -5.1,
+              "z": 28.03,
+              "floor": 10
+            }
+          },
+          {
+            "time": 454.25,
+            "phase": "exit",
+            "exits": 1,
+            "catches": 10,
+            "pos": {
+              "x": -15.46,
+              "z": 23.61,
+              "floor": 10
+            }
+          },
+          {
+            "time": 462.5,
+            "phase": "exit",
+            "exits": 2,
+            "catches": 10,
+            "pos": {
+              "x": -0.2,
+              "z": 33.81,
+              "floor": 10
+            }
+          }
+        ]
+      },
+      "sightings": [
+        {
+          "t": 85,
+          "d": 9.94,
+          "g": [
+            27.57340135075416,
+            -20.008107429398574,
+            11
+          ],
+          "p": [
+            37.508417737354314,
+            -20.03587884338336,
+            11
+          ],
+          "roam": {
+            "x": 10.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 85.25,
+          "d": 7.86,
+          "g": [
+            28.698325240405673,
+            -20.02119339483033,
+            11
+          ],
+          "p": [
+            36.55842064223557,
+            -20.033529531583312,
+            11
+          ],
+          "roam": {
+            "x": 10.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 85.5,
+          "d": 5.79,
+          "g": [
+            29.823249130057185,
+            -20.034279360262087,
+            11
+          ],
+          "p": [
+            35.60842354711682,
+            -20.031180219783263,
+            11
+          ],
+          "roam": {
+            "x": 10.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 127.25,
+          "d": 5.9,
+          "g": [
+            25.88361856157939,
+            -12.131545201456017,
+            11
+          ],
+          "p": [
+            24.56642395336326,
+            -17.877727104989248,
+            11
+          ],
+          "roam": {
+            "x": 25.5,
+            "z": -17.42,
+            "floor": 11
+          }
+        },
+        {
+          "t": 166.75,
+          "d": 11.1,
+          "g": [
+            12.703430176328393,
+            -3.770464885157774,
+            11
+          ],
+          "p": [
+            10.631637785913508,
+            -14.671434364174026,
+            11
+          ],
+          "roam": {
+            "x": 12.11,
+            "z": -11,
+            "floor": 11
+          }
+        },
+        {
+          "t": 167,
+          "d": 9.98,
+          "g": [
+            12.611395055110158,
+            -4.891693914599279,
+            11
+          ],
+          "p": [
+            10.631637785913508,
+            -14.671434364174026,
+            11
+          ],
+          "roam": {
+            "x": 12.11,
+            "z": -11,
+            "floor": 11
+          }
+        },
+        {
+          "t": 167.25,
+          "d": 8.86,
+          "g": [
+            12.519359933891923,
+            -6.012922944040787,
+            11
+          ],
+          "p": [
+            10.631637785913508,
+            -14.671434364174026,
+            11
+          ],
+          "roam": {
+            "x": 12.11,
+            "z": -11,
+            "floor": 11
+          }
+        },
+        {
+          "t": 172,
+          "d": 7.09,
+          "g": [
+            11.530839666790856,
+            -10.483326319648063,
+            11
+          ],
+          "p": [
+            18.5,
+            -9.16,
+            11
+          ],
+          "roam": {
+            "x": 16.89,
+            "z": -11.55,
+            "floor": 11
+          }
+        },
+        {
+          "t": 172.25,
+          "d": 6.02,
+          "g": [
+            12.650852903293258,
+            -10.589134400905584,
+            11
+          ],
+          "p": [
+            18.5,
+            -9.16,
+            11
+          ],
+          "roam": {
+            "x": 16.89,
+            "z": -11.55,
+            "floor": 11
+          }
+        },
+        {
+          "t": 234.5,
+          "d": 11.56,
+          "g": [
+            17.04250504670435,
+            -26.294826439439074,
+            10
+          ],
+          "p": [
+            5.4899999999999975,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": 10.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 336.75,
+          "d": 11.88,
+          "g": [
+            -16.993538021647332,
+            22.601090458847015,
+            10
+          ],
+          "p": [
+            -26.95882869115905,
+            29.072013687551134,
+            10
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "t": 383,
+          "d": 11.93,
+          "g": [
+            -52.06935245602337,
+            -14.905546630593083,
+            11
+          ],
+          "p": [
+            -64,
+            -15.196152422706632,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "t": 383.25,
+          "d": 10.81,
+          "g": [
+            -53.1922890212435,
+            -14.837440313033188,
+            11
+          ],
+          "p": [
+            -64,
+            -15.196152422706632,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "t": 383.5,
+          "d": 9.69,
+          "g": [
+            -54.315225586463626,
+            -14.769333995473293,
+            11
+          ],
+          "p": [
+            -64,
+            -15.196152422706632,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "t": 383.75,
+          "d": 8.58,
+          "g": [
+            -55.438162151683755,
+            -14.701227677913398,
+            11
+          ],
+          "p": [
+            -64,
+            -15.196152422706632,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "t": 384,
+          "d": 7.46,
+          "g": [
+            -56.561098716903885,
+            -14.633121360353503,
+            11
+          ],
+          "p": [
+            -64,
+            -15.196152422706632,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "t": 384.25,
+          "d": 6.35,
+          "g": [
+            -57.684035282124015,
+            -14.565015042793608,
+            11
+          ],
+          "p": [
+            -64,
+            -15.196152422706632,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        }
+      ]
+    },
+    "trial": {
+      "higher": "hard",
+      "lower": "normal",
+      "block": 49,
+      "map": "hospital",
+      "seed": 31991,
+      "i": 0,
+      "expert": "hunter",
+      "roles": [
+        "novice",
+        "electrician",
+        "journalist",
+        "psychologist"
+      ],
+      "type": "warden",
+      "start": [
+        [
+          39,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          10.6,
+          -15.5,
+          11,
+          "quiet"
+        ],
+        [
+          -38,
+          34,
+          10,
+          "mastery"
+        ],
+        [
+          -32,
+          -15.5,
+          11,
+          "solidarity"
+        ],
+        [
+          20.75,
+          33.5,
+          11,
+          "hearing"
+        ]
+      ],
+      "seconds": 471.8,
+      "result": "won",
+      "winner": "survivors",
+      "escaped": 3,
+      "work": 15,
+      "survivors": [
+        {
+          "slot": 0,
+          "name": "ตะวัน",
+          "job": "novice",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 416.667,
+            "quests": 4.167,
+            "skill": 3,
+            "stop": 3,
+            "delaySeconds": 3.25,
+            "escaped": 1
+          },
+          "score": 2605,
+          "escapeRoute": 2
+        },
+        {
+          "slot": 1,
+          "name": "เลออน",
+          "job": "electrician",
+          "bot": true,
+          "perk": "quiet",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 1,
+          "hits": 1,
+          "performance": {
+            "questPercent": 683.333,
+            "quests": 6.833,
+            "stop": 1,
+            "escaped": 1
+          },
+          "score": 3435,
+          "escapeRoute": 2
+        },
+        {
+          "slot": 2,
+          "name": "นารา",
+          "job": "journalist",
+          "bot": true,
+          "perk": "mastery",
+          "disconnected": false,
+          "status": "dead",
+          "lives": 0,
+          "hits": 2,
+          "performance": {
+            "stop": 3,
+            "questPercent": 400,
+            "quests": 4,
+            "delaySeconds": 4.25,
+            "rescue": 1
+          },
+          "score": 2143
+        },
+        {
+          "slot": 3,
+          "name": "เอเลน",
+          "job": "psychologist",
+          "bot": true,
+          "perk": "solidarity",
+          "disconnected": false,
+          "status": "escaped",
+          "lives": 2,
+          "hits": 0,
+          "performance": {
+            "questPercent": 700,
+            "quests": 7,
+            "skill": 2,
+            "exitOpen": 1,
+            "escaped": 1
+          },
+          "score": 3810,
+          "escapeRoute": 2
+        }
+      ],
+      "opponents": [
+        {
+          "slot": null,
+          "name": "บอทผู้ล่า",
+          "type": "warden",
+          "bot": true,
+          "perk": "hearing",
+          "status": "active",
+          "disconnected": false,
+          "catches": 11,
+          "performance": {
+            "chaseSeconds": 7.5,
+            "heartsHit": 11,
+            "skill": 5,
+            "downs": 8,
+            "deaths": 1
+          },
+          "score": 3015
+        }
+      ],
+      "loadouts": {
+        "survivors": [
+          {
+            "role": "novice",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "electrician",
+            "perk": "quiet",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "journalist",
+            "perk": "mastery",
+            "minorPerks": [
+              "softStep",
+              "steadyHands"
+            ]
+          },
+          {
+            "role": "psychologist",
+            "perk": "solidarity",
+            "minorPerks": [
+              "steadyHands",
+              "softStep"
+            ]
+          }
+        ],
+        "hunters": [
+          {
+            "role": "warden",
+            "perk": "hearing",
+            "minorPerks": [
+              "alertEar",
+              "bloodhound"
+            ]
+          }
+        ]
+      },
+      "windowChases": [],
+      "resources": [
+        {
+          "slot": "0",
+          "role": "novice",
+          "perk": "mastery",
+          "wardsUsed": 2,
+          "wardHits": 2,
+          "lightStops": 1,
+          "batterySpent": 28.365,
+          "paidFrozenSeconds": 1.2,
+          "selfRevives": 2,
+          "questPercent": 416.667,
+          "quests": 4.167,
+          "skill": 3,
+          "stop": 3,
+          "delaySeconds": 3.25,
+          "escaped": 1
+        },
+        {
+          "slot": "1",
+          "role": "electrician",
+          "perk": "quiet",
+          "wardsUsed": 1,
+          "wardHits": 1,
+          "lightStops": 0,
+          "batterySpent": 11.875,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 2,
+          "questPercent": 683.333,
+          "quests": 6.833,
+          "stop": 1,
+          "escaped": 1
+        },
+        {
+          "slot": "2",
+          "role": "journalist",
+          "perk": "mastery",
+          "wardsUsed": 2,
+          "wardHits": 2,
+          "lightStops": 1,
+          "batterySpent": 50.044,
+          "paidFrozenSeconds": 1.2,
+          "selfRevives": 2,
+          "stop": 3,
+          "questPercent": 400,
+          "quests": 4,
+          "delaySeconds": 4.25,
+          "rescue": 1
+        },
+        {
+          "slot": "3",
+          "role": "psychologist",
+          "perk": "solidarity",
+          "wardsUsed": 0,
+          "wardHits": 0,
+          "lightStops": 0,
+          "batterySpent": 0,
+          "paidFrozenSeconds": 0,
+          "selfRevives": 0,
+          "questPercent": 700,
+          "quests": 7,
+          "skill": 2,
+          "exitOpen": 1,
+          "escaped": 1
+        }
+      ],
+      "rescueStats": {
+        "downs": 8,
+        "saved": 7,
+        "expired": 1,
+        "selfSaved": 6
+      },
+      "diagnostic": {
+        "totals": {
+          "work:inactive": {
+            "seconds": 15,
+            "distance": 1.2131892415498575,
+            "stationary": 14.75,
+            "nearUnseen": 7.5
+          },
+          "work:idle": {
+            "seconds": 0.25,
+            "distance": 0,
+            "stationary": 0.25,
+            "nearUnseen": 0
+          },
+          "work:patrol": {
+            "seconds": 208.25,
+            "distance": 898.4603693659624,
+            "stationary": 2,
+            "nearUnseen": 0.25
+          },
+          "work:stun": {
+            "seconds": 11.75,
+            "distance": 3.474964792687615,
+            "stationary": 10.75,
+            "nearUnseen": 0.75
+          },
+          "work:attack:windup": {
+            "seconds": 4.25,
+            "distance": 15.793612257403463,
+            "stationary": 0.5,
+            "nearUnseen": 0
+          },
+          "work:trail": {
+            "seconds": 3,
+            "distance": 12.972113957968446,
+            "stationary": 0,
+            "nearUnseen": 0.75
+          },
+          "work:visible": {
+            "seconds": 6.25,
+            "distance": 27.168846576453557,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "work:attack:recovery": {
+            "seconds": 13.5,
+            "distance": 2.3916692288139725,
+            "stationary": 12.5,
+            "nearUnseen": 0.75
+          },
+          "exit:attack:recovery": {
+            "seconds": 17,
+            "distance": 5.46254303760748,
+            "stationary": 15.5,
+            "nearUnseen": 0
+          },
+          "exit:visible": {
+            "seconds": 6,
+            "distance": 24.846915884504504,
+            "stationary": 0,
+            "nearUnseen": 0
+          },
+          "exit:stun": {
+            "seconds": 4.75,
+            "distance": 0.9561790188178944,
+            "stationary": 4.25,
+            "nearUnseen": 1
+          },
+          "exit:attack:windup": {
+            "seconds": 5,
+            "distance": 22.086551484636416,
+            "stationary": 0.5,
+            "nearUnseen": 0
+          },
+          "exit:idle": {
+            "seconds": 0.5,
+            "distance": 0.006980039690246517,
+            "stationary": 0.5,
+            "nearUnseen": 0
+          },
+          "exit:patrol": {
+            "seconds": 135.25,
+            "distance": 648.6153484887359,
+            "stationary": 1.75,
+            "nearUnseen": 0
+          },
+          "exit:transit": {
+            "seconds": 25,
+            "distance": 3.7915010469001285,
+            "stationary": 24,
+            "nearUnseen": 0
+          },
+          "exit:trail": {
+            "seconds": 6.25,
+            "distance": 27.164034848697355,
+            "stationary": 0,
+            "nearUnseen": 1
+          },
+          "exit:inactive": {
+            "seconds": 10,
+            "distance": 0.5363496054692862,
+            "stationary": 9.75,
+            "nearUnseen": 2.75
+          }
+        },
+        "stalls": [],
+        "events": [
+          {
+            "time": 0.03,
+            "phase": "work",
+            "exits": 0,
+            "catches": 0,
+            "pos": {
+              "x": 20.75,
+              "z": 33.5,
+              "floor": 11
+            }
+          },
+          {
+            "time": 184,
+            "phase": "work",
+            "exits": 0,
+            "catches": 1,
+            "pos": {
+              "x": -1.72,
+              "z": -26.92,
+              "floor": 10
+            }
+          },
+          {
+            "time": 188.25,
+            "phase": "work",
+            "exits": 0,
+            "catches": 2,
+            "pos": {
+              "x": -1.65,
+              "z": -31.2,
+              "floor": 10
+            }
+          },
+          {
+            "time": 196.25,
+            "phase": "work",
+            "exits": 0,
+            "catches": 3,
+            "pos": {
+              "x": 6.7,
+              "z": -15.66,
+              "floor": 10
+            }
+          },
+          {
+            "time": 204.25,
+            "phase": "work",
+            "exits": 0,
+            "catches": 4,
+            "pos": {
+              "x": -1.17,
+              "z": -31.08,
+              "floor": 10
+            }
+          },
+          {
+            "time": 259.75,
+            "phase": "work",
+            "exits": 0,
+            "catches": 5,
+            "pos": {
+              "x": -1.79,
+              "z": -29.09,
+              "floor": 10
+            }
+          },
+          {
+            "time": 262.25,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 5,
+            "pos": {
+              "x": -1.79,
+              "z": -29.09,
+              "floor": 10
+            }
+          },
+          {
+            "time": 267.5,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 6,
+            "pos": {
+              "x": 4.26,
+              "z": -28.36,
+              "floor": 10
+            }
+          },
+          {
+            "time": 276,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 7,
+            "pos": {
+              "x": 19.25,
+              "z": -15.75,
+              "floor": 10
+            }
+          },
+          {
+            "time": 354.75,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 8,
+            "pos": {
+              "x": 7.42,
+              "z": 29.34,
+              "floor": 10
+            }
+          },
+          {
+            "time": 399.5,
+            "phase": "exit",
+            "exits": 0,
+            "catches": 9,
+            "pos": {
+              "x": -65.59,
+              "z": -9.31,
+              "floor": 11
+            }
+          },
+          {
+            "time": 431.25,
+            "phase": "exit",
+            "exits": 1,
+            "catches": 10,
+            "pos": {
+              "x": 0.96,
+              "z": 54.68,
+              "floor": 11
+            }
+          },
+          {
+            "time": 452.25,
+            "phase": "exit",
+            "exits": 1,
+            "catches": 11,
+            "pos": {
+              "x": -0.05,
+              "z": 34.44,
+              "floor": 10
+            }
+          }
+        ]
+      },
+      "sightings": [
+        {
+          "t": 85,
+          "d": 9.94,
+          "g": [
+            27.57340135075416,
+            -20.008107429398574,
+            11
+          ],
+          "p": [
+            37.508417737354314,
+            -20.03587884338336,
+            11
+          ],
+          "roam": {
+            "x": 10.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 85.25,
+          "d": 7.86,
+          "g": [
+            28.698361869874127,
+            -20.015916870557493,
+            11
+          ],
+          "p": [
+            36.55842064223557,
+            -20.033529531583312,
+            11
+          ],
+          "roam": {
+            "x": 36.938419480283066,
+            "z": -20.034469256303332,
+            "floor": 11
+          }
+        },
+        {
+          "t": 85.5,
+          "d": 5.79,
+          "g": [
+            29.823359018462547,
+            -20.018449787443576,
+            11
+          ],
+          "p": [
+            35.60842354711682,
+            -20.031180219783263,
+            11
+          ],
+          "roam": {
+            "x": 36.938419480283066,
+            "z": -20.034469256303332,
+            "floor": 11
+          }
+        },
+        {
+          "t": 139,
+          "d": 11.88,
+          "g": [
+            -4.629408571643902,
+            -26.792306256052985,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -12.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 139.25,
+          "d": 10.76,
+          "g": [
+            -5.750853541060765,
+            -26.82819204368043,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -16.510000000000048,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 139.5,
+          "d": 9.64,
+          "g": [
+            -6.875716105792504,
+            -26.810607662396663,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -16.510000000000048,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 139.75,
+          "d": 8.51,
+          "g": [
+            -8.000578670524243,
+            -26.793023281112895,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -16.510000000000048,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 140,
+          "d": 7.39,
+          "g": [
+            -9.12544123525598,
+            -26.775438899829126,
+            10
+          ],
+          "p": [
+            -16.510000000000048,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -16.510000000000048,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 140.25,
+          "d": 7.02,
+          "g": [
+            -10.25030379998772,
+            -26.757854518545358,
+            10
+          ],
+          "p": [
+            -17.27000000000004,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -16.510000000000048,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 140.5,
+          "d": 6.85,
+          "g": [
+            -11.375182340163663,
+            -26.741416701331687,
+            10
+          ],
+          "p": [
+            -18.220000000000027,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -18.03000000000003,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 140.75,
+          "d": 6.67,
+          "g": [
+            -12.500098156376085,
+            -26.727654200281577,
+            10
+          ],
+          "p": [
+            -19.170000000000016,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -18.03000000000003,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 141,
+          "d": 6.5,
+          "g": [
+            -13.62503276932303,
+            -26.71565372017518,
+            10
+          ],
+          "p": [
+            -20.120000000000005,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -19.74000000000001,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 141.25,
+          "d": 5.75,
+          "g": [
+            -14.7499861790045,
+            -26.705415261012494,
+            10
+          ],
+          "p": [
+            -20.5,
+            -26.66,
+            10
+          ],
+          "roam": {
+            "x": -19.74000000000001,
+            "z": -26.66,
+            "floor": 10
+          }
+        },
+        {
+          "t": 186.75,
+          "d": 7.77,
+          "g": [
+            -1.7159639267740292,
+            -27.14791185082551,
+            10
+          ],
+          "p": [
+            -1.5680083374743314,
+            -34.91577271668121,
+            10
+          ],
+          "roam": {
+            "x": -1.5,
+            "z": -35.92,
+            "floor": 10
+          }
+        },
+        {
+          "t": 270.25,
+          "d": 7.04,
+          "g": [
+            4.256732600430865,
+            -28.357949554319053,
+            10
+          ],
+          "p": [
+            10.757030660810491,
+            -25.656151279409997,
+            10
+          ],
+          "roam": null
+        },
+        {
+          "t": 377.25,
+          "d": 10.51,
+          "g": [
+            -1.9290741908723212,
+            39.525072588747804,
+            11
+          ],
+          "p": [
+            -4.642228196426859,
+            29.369626659491104,
+            11
+          ],
+          "roam": {
+            "x": -67,
+            "z": -10,
+            "floor": 11
+          }
+        },
+        {
+          "t": 377.5,
+          "d": 8.48,
+          "g": [
+            -2.1702883694297217,
+            38.42790028237769,
+            11
+          ],
+          "p": [
+            -4.328695171225519,
+            30.22508193874064,
+            11
+          ],
+          "roam": {
+            "x": -4.423100128919465,
+            "z": 29.662954102779107,
+            "floor": 11
+          }
+        },
+        {
+          "t": 377.75,
+          "d": 6.41,
+          "g": [
+            -2.4503392577225864,
+            37.338314810757225,
+            11
+          ],
+          "p": [
+            -4.171353575068942,
+            31.161961665343195,
+            11
+          ],
+          "roam": {
+            "x": -4.423100128919465,
+            "z": 29.662954102779107,
+            "floor": 11
+          }
+        },
+        {
+          "t": 428.75,
+          "d": 11.19,
+          "g": [
+            -2.0174041793544064,
+            43.88185002203753,
+            11
+          ],
+          "p": [
+            -0.18151490536322973,
+            54.92467028770315,
+            11
+          ],
+          "roam": {
+            "x": 0,
+            "z": 56,
+            "floor": 11
+          }
+        },
+        {
+          "t": 429,
+          "d": 10.07,
+          "g": [
+            -1.8328584287478678,
+            44.99161029152325,
+            11
+          ],
+          "p": [
+            -0.18151490536322973,
+            54.92467028770315,
+            11
+          ],
+          "roam": {
+            "x": -0.18151490536322973,
+            "z": 54.92467028770315,
+            "floor": 11
+          }
+        },
+        {
+          "t": 449.75,
+          "d": 10.49,
+          "g": [
+            6.270700850883362,
+            26.390666143760527,
+            10
+          ],
+          "p": [
+            -3.7445570802164343,
+            29.505674456599085,
+            10
+          ],
+          "roam": {
+            "x": 0,
+            "z": 37,
+            "floor": 10
+          }
+        },
+        {
+          "t": 450,
+          "d": 9.26,
+          "g": [
+            5.254050267774797,
+            26.86210526085454,
+            10
+          ],
+          "p": [
+            -3.3199405602146626,
+            30.35549844481169,
+            10
+          ],
+          "roam": {
+            "x": -3.4897871682153707,
+            "z": 30.015568849526648,
+            "floor": 10
+          }
+        },
+        {
+          "t": 470.25,
+          "d": 11.94,
+          "g": [
+            -8.379378151011714,
+            25.41660940611412,
+            10
+          ],
+          "p": [
+            2.3775117519752937,
+            30.59393575656334,
+            10
+          ],
+          "roam": {
+            "x": 0,
+            "z": 37,
+            "floor": 10
+          }
+        },
+        {
+          "t": 470.5,
+          "d": 10.95,
+          "g": [
+            -7.453756179894396,
+            26.04397932232739,
+            10
+          ],
+          "p": [
+            2.046964682055975,
+            31.484575209185877,
+            10
+          ],
+          "roam": {
+            "x": 2.179183510023703,
+            "z": 31.128319428136862,
+            "floor": 10
+          }
+        }
+      ]
+    }
+  }
+]
