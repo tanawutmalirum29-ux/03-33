@@ -1,0 +1,36 @@
+diff --git a/src/shadow-skill.js b/src/shadow-skill.js
+index 0d20b06..f22c03a 100644
+--- a/src/shadow-skill.js
++++ b/src/shadow-skill.js
+@@ -228,15 +228,28 @@ function shadowTravelPlan(game,g,waypoint,pace,entering){
+  return best;
+ }
+ export function shadowBotTravelEnter(game,g,waypoint,pace=BASE_SPEED){
+- if(!shadowBotTravelAllowed(game,g)||(game.dorm?.done.includes("report")||game.hospital&&hospitalCaseComplete(game.hospital))||g.recharge||!canUse(g)||shadowActive(g)||shadowReforming(g))return false;
++ const stats=game.__shadowTravelAudit;
++ const count=key=>{if(stats)stats[key]=(stats[key]||0)+1;};
++ const end=game.dorm?.done.includes("report")||game.hospital&&hospitalCaseComplete(game.hospital);
++ const phase=end?"exit":"work";
++ count(phase+":called");
++ if(!shadowBotTravelAllowed(game,g)||g.recharge||!canUse(g)||shadowActive(g)||shadowReforming(g)){count(phase+":unavailable");return false;}
++ if(end){count("exit:disabled");return false;}
++
+  // On other scopes, spend shadow only for a genuine patrol leg;
+  // retain it for the approaching chase when a real sound/trail exists.
+  if(!standardTravel(game)&&g.trail?.ttl>0)return false;
+  const now=game.team.time;
+- if(now<(travelProbes.get(g)??0))return false;
++ if(now<(travelProbes.get(g)??0)){count("work:probeCooldown");return false;}
+  travelProbes.set(g,now+.65);
++ count("work:probe");
++ const gap=distance(g,waypoint); if(gap<3.8)count("work:shortWaypoint");
++ else if(!inShadowZone(game,g)&&!findShadowEntry(game,g))count("work:noLegalEntry");
+  const plan=shadowTravelPlan(game,g,waypoint,pace,true);
+- if(!plan||!useShadow(game,g))return false;
++ if(!plan){count("work:noAdvantagePlan");return false;}
++ if(!useShadow(game,g)){count("work:useRejected");return false;}
++ count("work:entered");
++
+  travelPlans.set(g,plan);const q=freshWorkCue(g);if(q)heardWork.set(g,{id:q.id,x:q.x,z:q.z,floor:q.floor});pursuitNote(game,g,"เดินทางตามแนวเงาที่ตรวจแล้ว");
+  return true;
+ }

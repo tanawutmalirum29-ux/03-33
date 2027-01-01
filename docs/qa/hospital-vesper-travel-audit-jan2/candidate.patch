@@ -1,0 +1,23 @@
+diff --git a/src/hospital-bot.js b/src/hospital-bot.js
+index 39bb68f..2e17c52 100644
+--- a/src/hospital-bot.js
++++ b/src/hospital-bot.js
+@@ -36,0 +37 @@ export { hospitalSupportSnapshot } from "./hospital-support.js";
++const shadowLookaheadAt=new WeakMap();
+@@ -990 +991,15 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
+-  if(g.type==="shadow"&&!sensed&&!goal&&!walkingStairs&&shadowBotTravelEnter(game,g,{...n,floor:n.floor??g.floor},botChaseSpeed(game)*scale*boost(g)))return;
++  if(g.type==="shadow"&&!sensed&&!goal&&!walkingStairs){
++    let travelGoal=n;
++    // Hard Standard often has a short cached route vertex even though
++    // the following visible segment is now traversable. Look one real
++    // navigation leg ahead only if the whole segment is clear from our
++    // current position; Shadow still validates legal strip and advantage.
++    if(rank===2&&game.hospital.profileId==="standard"&&!game.partner&&
++      Object.keys(game.players).length===4&&!isEnd&&!g.trail&&!g.recharge&&d<3.8&&range(g,at)>=3.8&&
++      game.team.time>=(shadowLookaheadAt.get(g)??0)){
++      shadowLookaheadAt.set(g,game.team.time+.65);
++      const next=hospitalWaypoint({...n,floor:g.floor},at,game);
++      if(next&&range(g,next)>=3.8&&hospitalPassable(g,next,closedDoors(game,g.floor),game.hospital))travelGoal=next;
++    }
++    if(shadowBotTravelEnter(game,g,{...travelGoal,floor:travelGoal.floor??g.floor},botChaseSpeed(game)*scale*boost(g)))return;
++  }

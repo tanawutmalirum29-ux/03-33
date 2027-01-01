@@ -1,0 +1,548 @@
+{
+  "pairs": [
+    {
+      "base": {
+        "higher": "hard",
+        "lower": "normal",
+        "block": 42,
+        "map": "hospital",
+        "seed": 31855,
+        "i": 4,
+        "expert": "hunter",
+        "roles": [
+          "guard",
+          "psychologist",
+          "kairos",
+          "engineer"
+        ],
+        "type": "shadow",
+        "start": [
+          [
+            -38,
+            34,
+            10,
+            "mastery"
+          ],
+          [
+            21.5,
+            15,
+            11,
+            "solidarity"
+          ],
+          [
+            -22,
+            34,
+            10,
+            "mastery"
+          ],
+          [
+            -16.5,
+            5.4,
+            11,
+            "quiet"
+          ],
+          [
+            26,
+            31.3,
+            10,
+            "restless"
+          ]
+        ],
+        "seconds": 503.875,
+        "winner": "survivors",
+        "escaped": 3,
+        "work": 15,
+        "rescueStats": {
+          "downs": 5,
+          "saved": 5,
+          "expired": 0,
+          "selfSaved": 2
+        },
+        "loadouts": {
+          "survivors": [
+            {
+              "role": "guard",
+              "perk": "mastery",
+              "minorPerks": [
+                "spareCharge",
+                "softStep"
+              ]
+            },
+            {
+              "role": "psychologist",
+              "perk": "solidarity",
+              "minorPerks": [
+                "steadyHands",
+                "softStep"
+              ]
+            },
+            {
+              "role": "kairos",
+              "perk": "mastery",
+              "minorPerks": [
+                "quickVault",
+                "softStep"
+              ]
+            },
+            {
+              "role": "engineer",
+              "perk": "quiet",
+              "minorPerks": [
+                "softStep",
+                "steadyHands"
+              ]
+            }
+          ],
+          "hunters": [
+            {
+              "role": "shadow",
+              "perk": "restless",
+              "minorPerks": [
+                "alertEar",
+                "resilient"
+              ]
+            }
+          ]
+        },
+        "shadowAudit": {
+          "activations": 9,
+          "dashes": 24,
+          "successfulDashes": 23,
+          "failedDashes": 0,
+          "entryDashes": 0,
+          "attackReform": 1,
+          "ends": {
+            "cancel": 7,
+            "stun": 1,
+            "attack": 1
+          },
+          "episodes": [
+            {
+              "at": 15.450000000000134,
+              "from": {
+                "x": 18.854629059849824,
+                "z": 26.756093289641804,
+                "floor": 10
+              },
+              "hadTrail": true,
+              "catchStart": 0,
+              "dashes": 1,
+              "distance": 0.2400000000000087,
+              "end": 15.625000000000137,
+              "reason": "cancel",
+              "to": {
+                "x": 18.616171791326362,
+                "z": 26.728924721620395,
+                "floor": 10
+              },
+              "catchEnd": 0
+            },
+            {
+              "at": 47.949999999998326,
+              "from": {
+                "x": -21.753978699193176,
+                "z": 30.180467452879338,
+                "floor": 10
+              },
+              "hadTrail": true,
+              "catchStart": 1,
+              "dashes": 1,
+              "distance": 0,
+              "end": 48.02499999999832,
+              "reason": "stun",
+              "to": {
+                "x": -21.501785381887608,
+                "z": 29.772057694540432,
+                "floor": 10
+              },
+              "catchEnd": 1
+            },
+            {
+              "at": 69.62499999999869,
+              "from": {
+                "x": -33.91669618334003,
+                "z": 20.00832765438146,
+                "floor": 11
+              },
+              "hadTrail": false,
+              "catchStart": 1,
+              "dashes": 8,
+              "distance": 16.000000000000696,
+              "end": 72.24999999999929,
+              "reason": "cancel",
+              "to": {
+                "x": -17.916697581962513,
+                "z": 20.00163766638181,
+                "floor": 11
+              },
+              "catchEnd": 1
+            },
+            {
+              "at": 153.6250000000178,
+              "from": {
+                "x": -22.937266222119913,
+                "z": -28.504657795378087,
+                "floor": 10
+              },
+              "hadTrail": false,
+              "catchStart": 4,
+              "dashes": 3,
+              "distance": 6.00000000000024,
+              "end": 154.62500000001802,
+              "reason": "cancel",
+              "to": {
+                "x": -28.937239407178282,
+                "z": -28.494301200935247,
+                "floor": 10
+              },
+              "catchEnd": 4
+            },
+            {
+              "at": 175.52500000002277,
+              "from": {
+                "x": -44.64972438667283,
+                "z": -2.0400168304271378,
+                "floor": 11
+              },
+              "hadTrail": false,
+              "catchStart": 5,
+              "dashes": 4,
+              "distance": 8.00000000000024,
+              "end": 176.85000000002307,
+              "reason": "cancel",
+              "to": {
+                "x": -36.64980999851727,
+                "z": -2.003006261859704,
+                "floor": 11
+              },
+              "catchEnd": 5
+            },
+            {
+              "at": 201.00000000002856,
+              "from": {
+                "x": -21.30493888637456,
+                "z": -2.090586886066424,
+                "floor": 11
+              },
+              "hadTrail": false,
+              "catchStart": 5,
+              "dashes": 4,
+              "distance": 7.999999999999853,
+              "end": 202.32500000002887,
+              "reason": "cancel",
+              "to": {
+                "x": -13.305317967999686,
+                "z": -2.0127077341927366,
+                "floor": 11
+              },
+              "catchEnd": 5
+            },
+            {
+              "at": 263.5250000000342,
+              "from": {
+                "x": 37.765749533502365,
+                "z": -20.530642898961904,
+                "floor": 10
+              },
+              "hadTrail": true,
+              "catchStart": 5,
+              "dashes": 1,
+              "distance": 2.0000000000000795,
+              "end": 263.77500000003397,
+              "reason": "attack",
+              "to": {
+                "x": 39.72072492625872,
+                "z": -20.952627749066117,
+                "floor": 10
+              },
+              "catchEnd": 5
+            },
+            {
+              "at": 475.6249999998413,
+              "from": {
+                "x": -60.00751776533263,
+                "z": -14.099759144824866,
+                "floor": 11
+              },
+              "hadTrail": true,
+              "catchStart": 8,
+              "dashes": 1,
+              "distance": 0.2700000000000047,
+              "end": 475.79999999984113,
+              "reason": "cancel",
+              "to": {
+                "x": -59.73797001935731,
+                "z": -14.115380048756098,
+                "floor": 11
+              },
+              "catchEnd": 8
+            },
+            {
+              "at": 502.37499999981696,
+              "from": {
+                "x": -64.39243472841277,
+                "z": -10.982894377782943,
+                "floor": 11
+              },
+              "hadTrail": true,
+              "catchStart": 9,
+              "dashes": 1,
+              "distance": 0.3599999999999892,
+              "end": 502.5499999998168,
+              "reason": "cancel",
+              "to": {
+                "x": -64.6120726608818,
+                "z": -11.268129681735177,
+                "floor": 11
+              },
+              "catchEnd": 9
+            }
+          ],
+          "activeSeconds": 7.125000000000879,
+          "readyPatrolSeconds": 272.17499999987024
+        },
+        "catches": 10
+      },
+      "trialExactAllFields": true
+    },
+    {
+      "base": {
+        "higher": "hard",
+        "lower": "normal",
+        "block": 43,
+        "map": "hospital",
+        "seed": 31875,
+        "i": 4,
+        "expert": "hunter",
+        "roles": [
+          "journalist",
+          "roman",
+          "runner",
+          "novice"
+        ],
+        "type": "shadow",
+        "start": [
+          [
+            21.5,
+            15,
+            11,
+            "mastery"
+          ],
+          [
+            25.5,
+            -15.5,
+            11,
+            "mastery"
+          ],
+          [
+            22.5,
+            -33.5,
+            10,
+            "adrenaline"
+          ],
+          [
+            16.5,
+            -5.4,
+            11,
+            "mastery"
+          ],
+          [
+            38.75,
+            31.3,
+            11,
+            "restless"
+          ]
+        ],
+        "seconds": 476.675,
+        "winner": "survivors",
+        "escaped": 3,
+        "work": 15,
+        "rescueStats": {
+          "downs": 5,
+          "saved": 4,
+          "expired": 1,
+          "selfSaved": 4
+        },
+        "loadouts": {
+          "survivors": [
+            {
+              "role": "journalist",
+              "perk": "mastery",
+              "minorPerks": [
+                "softStep",
+                "steadyHands"
+              ]
+            },
+            {
+              "role": "roman",
+              "perk": "mastery",
+              "minorPerks": [
+                "softStep",
+                "steadyHands"
+              ]
+            },
+            {
+              "role": "runner",
+              "perk": "adrenaline",
+              "minorPerks": [
+                "quickVault",
+                "softStep"
+              ]
+            },
+            {
+              "role": "novice",
+              "perk": "mastery",
+              "minorPerks": [
+                "softStep",
+                "steadyHands"
+              ]
+            }
+          ],
+          "hunters": [
+            {
+              "role": "shadow",
+              "perk": "restless",
+              "minorPerks": [
+                "alertEar",
+                "resilient"
+              ]
+            }
+          ]
+        },
+        "shadowAudit": {
+          "activations": 5,
+          "dashes": 11,
+          "successfulDashes": 10,
+          "failedDashes": 0,
+          "entryDashes": 0,
+          "attackReform": 1,
+          "ends": {
+            "cancel": 3,
+            "stun": 1,
+            "attack": 1
+          },
+          "episodes": [
+            {
+              "at": 53.87499999999799,
+              "from": {
+                "x": 14.471525102802335,
+                "z": 9.950511927184017,
+                "floor": 11
+              },
+              "hadTrail": false,
+              "catchStart": 0,
+              "dashes": 3,
+              "distance": 5.9999999999997815,
+              "end": 54.87499999999793,
+              "reason": "cancel",
+              "to": {
+                "x": 20.471352725473885,
+                "z": 9.995992672832891,
+                "floor": 11
+              },
+              "catchEnd": 0
+            },
+            {
+              "at": 106.85000000000716,
+              "from": {
+                "x": -23.96498951905525,
+                "z": -29.568063960978158,
+                "floor": 10
+              },
+              "hadTrail": false,
+              "catchStart": 0,
+              "dashes": 1,
+              "distance": 0,
+              "end": 107.0250000000072,
+              "reason": "stun",
+              "to": {
+                "x": -24.717096667947732,
+                "z": -30.671120816727615,
+                "floor": 10
+              },
+              "catchEnd": 0
+            },
+            {
+              "at": 272.7750000000258,
+              "from": {
+                "x": -1.059111593675337,
+                "z": -28.97161734271166,
+                "floor": 10
+              },
+              "hadTrail": false,
+              "catchStart": 6,
+              "dashes": 5,
+              "distance": 5.159999999999959,
+              "end": 273.92500000002474,
+              "reason": "cancel",
+              "to": {
+                "x": -2.0107306653213435,
+                "z": -29.09819199451662,
+                "floor": 10
+              },
+              "catchEnd": 6
+            },
+            {
+              "at": 377.6749999999304,
+              "from": {
+                "x": -29.190986956786727,
+                "z": 29.467628117558753,
+                "floor": 10
+              },
+              "hadTrail": true,
+              "catchStart": 6,
+              "dashes": 1,
+              "distance": 1.5299999999999592,
+              "end": 377.8749999999302,
+              "reason": "attack",
+              "to": {
+                "x": -30.510024160887255,
+                "z": 30.242896364166686,
+                "floor": 10
+              },
+              "catchEnd": 6
+            },
+            {
+              "at": 448.7999999998657,
+              "from": {
+                "x": -64.93267208437888,
+                "z": -12.361106829434352,
+                "floor": 11
+              },
+              "hadTrail": true,
+              "catchStart": 7,
+              "dashes": 1,
+              "distance": 0.20999999999998828,
+              "end": 448.94999999986555,
+              "reason": "cancel",
+              "to": {
+                "x": -64.73719168822821,
+                "z": -12.437836319988973,
+                "floor": 11
+              },
+              "catchEnd": 7
+            }
+          ],
+          "activeSeconds": 2.6749999999986187,
+          "readyPatrolSeconds": 325.37499999989694
+        },
+        "catches": 7
+      },
+      "trialExactAllFields": true
+    }
+  ],
+  "block43TravelDecisionAudit": {
+    "work:called": 9807,
+    "work:probe": 318,
+    "work:shortWaypoint": 122,
+    "work:noAdvantagePlan": 317,
+    "work:probeCooldown": 7877,
+    "work:noLegalEntry": 71,
+    "work:entered": 1,
+    "work:unavailable": 1612,
+    "exit:called": 4652,
+    "exit:disabled": 3488,
+    "exit:unavailable": 1164
+  },
+  "observerExactAllOtherFields": true
+}
