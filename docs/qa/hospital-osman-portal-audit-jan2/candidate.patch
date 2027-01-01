@@ -1,0 +1,8 @@
+diff --git a/src/osman-world.js b/src/osman-world.js
+index 39c3b7b..be000bd 100644
+--- a/src/osman-world.js
++++ b/src/osman-world.js
+@@ -401 +401,2 @@ export function osmanBotGoal(game,hunter,visible=[]){
+-  if(hunterLevel(game,hunter).rank===3&&!photoDimension(hunter)){
++  const hardHospitalPriority=rankLevel===2&&game.hospital?.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
++  if((rankLevel===3||hardHospitalPriority)&&!photoDimension(hunter)){
