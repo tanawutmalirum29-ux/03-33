@@ -46,3 +46,19 @@ test("Hard Standard Osman searches his own snapshot floor instead of an open rea
   assert.equal(game.exitOpenings[1].elapsed,50);
  }
 });
+
+test("Full 8v2 Osman photo patrol ignores a gate open on another snapshot floor at Normal, Hard and Expert",async()=>{
+ const {completeCaseFixture}=await import("./hospital-case-fixture.js");
+ const {hospitalEscapePlans}=await import("../src/hospital.js");
+ const {hospitalHunt}=await import("../src/hospital-bot.js");
+ for(const level of ["normal","hard","expert"]){
+  const game=createBotArena({map:"hospital",mapScope:"full",survivorCount:8,hunterCount:2,huntersLevel:level,hunters:[{role:"osman"},{role:"shadow"}]});
+  completeCaseFixture(game.hospital);game.installed=2;
+  const plans=hospitalEscapePlans(game.hospital),gate=plans.find(p=>p.exit.floor===11).exit;
+  for(const plan of plans)game.hospital.routeProgress[plan.exit.route]=plan.prep.length;
+  game.exitOpenings={[gate.route]:{open:true,elapsed:50,owner:null,point:gate}};game.hospital.exitOpenings=game.exitOpenings;
+  const g=game.ghost;Object.assign(g,{...hospitalPlan(game.hospital,10).rooms[0].station,worldId:1,roam:null,roamClock:0,trail:null});
+  const old=Math.random;Math.random=()=>.1;try{hospitalHunt(game,[],.025,1)}finally{Math.random=old;}
+  assert.equal(g.roam.floor,10);assert.equal(game.exitOpenings[gate.route].elapsed,50);
+ }
+});

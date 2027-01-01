@@ -862,11 +862,13 @@ function patrol(game){
   // preparing a route does not give the hunter the next private objective.
   // Existing hearing and vision still determine actual survivor positions.
   // A real opened exit in a frozen photograph is not an escape objective
-  // for Osman. Hard Standard photo patrol should search rooms on its own
-  // snapshot floor; never spend the short photo window walking to that
-  // unrelated public gate on a different floor.
-  const g=game.ghost,photoRoomOnly=g.type==="osman"&&g.worldId>0&&hunterLevel(game,g).rank===2&&
-    game.hospital.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
+  // for Osman. Search rooms on his own snapshot floor rather than
+  // spending a short photo window traveling to an unrelated public gate.
+  // Full 8v2 showed the same bug; keep other scopes unchanged.
+  const g=game.ghost,rank=hunterLevel(game,g).rank,count=Object.keys(game.players).length;
+  const photoRoomOnly=g.type==="osman"&&g.worldId>0&&(
+    rank===2&&game.hospital.profileId==="standard"&&!game.partner&&count===4||
+    rank>=1&&(game.hospital.profileId??"full")==="full"&&!!game.partner&&count===8);
   const tasks=(photoRoomOnly?[]:alternatives.length?alternatives:game.questEnabled===true?[]:currentTasks(game)).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const floorRooms=()=>{
