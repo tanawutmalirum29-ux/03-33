@@ -27,3 +27,22 @@ test("Silent or missing recovery perk retains ordinary manual patrol",()=>{
   const g=game.ghost,proposed={x:14.8,z:35.92,floor:10};Object.assign(g,proposed,{worldId:1});assert.equal(avoidRepeatedPhotoRoom(game,g,proposed),proposed);
  }
 });
+
+test("Hard Standard Osman searches his own snapshot floor instead of an open real-world gate in the photograph",async()=>{
+ const {completeCaseFixture}=await import("./hospital-case-fixture.js");
+ const {hospitalEscapePlans}=await import("../src/hospital.js");
+ const {hospitalPlan}=await import("../src/hospital-plan.js");
+ const {hospitalHunt}=await import("../src/hospital-bot.js");
+ for(const level of ["normal","hard","expert"]){
+  const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:level,hunters:[{role:"osman"}]});
+  completeCaseFixture(game.hospital);game.installed=2;
+  const plans=hospitalEscapePlans(game.hospital),gate=plans[1].exit;
+  for(const plan of plans)game.hospital.routeProgress[plan.exit.route]=plan.prep.length;
+  game.exitOpenings={1:{open:true,elapsed:50,owner:null,point:gate}};game.hospital.exitOpenings=game.exitOpenings;
+  const g=game.ghost;Object.assign(g,{...hospitalPlan(game.hospital,10).rooms[0].station,worldId:1,roam:null,roamClock:0,trail:null});
+  const old=Math.random;Math.random=()=>.1;try{hospitalHunt(game,[],.025,1)}finally{Math.random=old;}
+  assert.equal(g.roam.floor,level==="hard"?10:11);
+  if(level!=="hard")assert.equal(g.roam.x,gate.x);
+  assert.equal(game.exitOpenings[1].elapsed,50);
+ }
+});

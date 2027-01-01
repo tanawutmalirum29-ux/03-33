@@ -861,7 +861,13 @@ function patrol(game){
   // An activated gate/flare is a real public environmental event. Merely
   // preparing a route does not give the hunter the next private objective.
   // Existing hearing and vision still determine actual survivor positions.
-  const tasks=(alternatives.length?alternatives:game.questEnabled===true?[]:currentTasks(game)).filter(t=>!t.item);
+  // A real opened exit in a frozen photograph is not an escape objective
+  // for Osman. Hard Standard photo patrol should search rooms on its own
+  // snapshot floor; never spend the short photo window walking to that
+  // unrelated public gate on a different floor.
+  const g=game.ghost,photoRoomOnly=g.type==="osman"&&g.worldId>0&&hunterLevel(game,g).rank===2&&
+    game.hospital.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4;
+  const tasks=(photoRoomOnly?[]:alternatives.length?alternatives:game.questEnabled===true?[]:currentTasks(game)).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const floorRooms=()=>{
     const g=game.ghost,level=g.type==="osman"&&g.worldId>0?g.floor:pick(hospitalLevelsFor(game.hospital));
