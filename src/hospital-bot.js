@@ -103,8 +103,8 @@ export function hospitalWaypoint(p,target,game){
     return found.sort((x,y)=>range(x,a)-range(y,a));
   };
   const starts=anchors(p),ends=anchors(target);
-  if(!starts.length||!ends.length)return null;
-  const find=(from,to)=>{
+  if(!ends.length)return null;
+  const find=(from,to,canReach=legClear)=>{
     const queue=[...from],prev=new Map(from.map(n=>[n,null])),goals=new Set(to);
     let end=from.find(n=>goals.has(n));
     for(let i=0;i<queue.length&&!end;i++){
@@ -114,9 +114,23 @@ export function hospitalWaypoint(p,target,game){
     }
     if(!end)return null;
     let next=end;
-    while(next&&!legClear(next))next=prev.get(next);
+    while(next&&!canReach(next))next=prev.get(next);
     return next;
   };
+  // A survivor may be on a legal sub-metre strip alongside the F2
+  // trolley, yet have no visible integer grid anchor. Align a short
+  // physical step on that strip only when it can connect to the actual
+  // route; ordinary movement/colliders still validate every step.
+  if(!starts.length&&p.job&&p.floor===F2&&(h?.profileId??"full")==="full"){
+    for(const d of [.15,.3,.6,1.2])for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,q={x:p.x+Math.cos(a)*d,z:p.z+Math.sin(a)*d,floor:p.floor};
+      if(!hospitalClear(q.x,q.z,q.floor,game)||!legClear(q))continue;
+      const local=anchors(q);if(!local.length)continue;
+      const reachable=n=>hospitalPassable(q,n,devices,h)&&(!avoidSteps||!blockedByDevice(q,n,treads));
+      if(find(local,ends,reachable))return q;
+    }
+  }
+  if(!starts.length)return null;
   // Preserve the established route whenever its nearest anchors connect.
   // A narrow real position can see two grid anchors but the closest is
   // isolated by discrete sampling (e.g. F1 lab/storage pinch point).

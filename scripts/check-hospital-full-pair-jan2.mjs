@@ -1,6 +1,7 @@
 // Passive actual Full 8v2 Hospital audit, no forced actions or writes to progress.
 // Usage: node scripts/check-hospital-full-pair-jan2.mjs <tier> hospital eight <side> <block>
 import assert from "node:assert/strict";
+import {observeSurvivorIdle} from "./observe-survivor-idle.mjs";
 import {asHunter} from "../src/hunters.js";
 import {observeHunterBottlenecks} from "./observe-hunter-bottlenecks.mjs";
 import {observeShadow} from "./observe-shadow-local.mjs";
@@ -45,7 +46,8 @@ try{
  const start=actors.map(({x,z,floor,perk})=>[x,z,floor,perk]);
  const ghosts=[game.ghost,game.partner],observers=ghosts.map(g=>asHunter(game,g,()=>observeHunterBottlenecks(game)));
  const shadow=asHunter(game,ghosts[0],()=>observeShadow(game)),osman=observeOsmanCounter(game),pairRows=[];let next=0;
- const audit=()=>{for(let i=0;i<ghosts.length;i++)asHunter(game,ghosts[i],()=>observers[i].tick());asHunter(game,ghosts[0],()=>shadow.tick());osman.tick();
+ const survivorIdle=process.env.QA_SURVIVOR_IDLE==="1"?observeSurvivorIdle(game):null;
+ const audit=()=>{survivorIdle?.tick();for(let i=0;i<ghosts.length;i++)asHunter(game,ghosts[i],()=>observers[i].tick());asHunter(game,ghosts[0],()=>shadow.tick());osman.tick();
   const t=game.team.time;if(t+1e-6<next)return;next+=.5;pairRows.push({t:+t.toFixed(2),actors:ghosts.map(g=>({type:g.type,position:[+g.x.toFixed(2),+g.z.toFixed(2),g.floor],world:photoDimension(g),active:g.active,shadowActive:!!g.shadowActive,recharge:g.recharge,stun:g.stun,hearts:g.hearts,catches:g.catches,roam:g.roam?{x:g.roam.x,z:g.roam.z,floor:g.roam.floor}:null})),sameFloor:ghosts[0].floor===ghosts[1].floor&&photoDimension(ghosts[0])===photoDimension(ghosts[1]),distance:distance(ghosts[0],ghosts[1])});
  };
  const limit=game.seconds+30;
@@ -56,5 +58,5 @@ try{
  assert(game.result&&game.roundOutcome&&scopeName(game.hospital??game.dorm)===scope);
  const {winner,escaped,survivors,hunters:opponents}=game.roundOutcome;
  assert.equal(survivors.length,roles.length);assert.equal(opponents.length,foes.length);
- console.log(JSON.stringify({higher,lower,map,key,expert,block,seed,scope,roles,types:foes,loadouts:{survivors:config.survivors,hunters:config.hunters},starts:start,seconds:+game.team.time.toFixed(3),winner,escaped,work:game.dorm?completedWork(game):hospitalCaseProgress(game.hospital).done,result:game.result,survivors,opponents,diagnostic:observers.map(o=>o.finish()),shadow:shadow.finish(),osman:osman.finish(),pairRows}));
+ console.log(JSON.stringify({higher,lower,map,key,expert,block,seed,scope,roles,types:foes,loadouts:{survivors:config.survivors,hunters:config.hunters},starts:start,seconds:+game.team.time.toFixed(3),winner,escaped,work:game.dorm?completedWork(game):hospitalCaseProgress(game.hospital).done,result:game.result,survivors,opponents,diagnostic:observers.map(o=>o.finish()),shadow:shadow.finish(),osman:osman.finish(),survivorIdle:survivorIdle?.finish(),pairRows}));
 }finally{Math.random=original;}
