@@ -319,6 +319,13 @@ export function osmanPhotoHasUsefulTarget(game,world){
    return !!echo&&!echo.downed;
  });
 }
+export function osmanNearObservedTrail(game,hunter){
+ const trail=hunter.trail;
+ if(!trail||trail.kind!=null||!Object.hasOwn(game.players??{},String(trail.slot))||
+    trail.floor!==hunter.floor||!samePhotoDimension(hunter,trail))return false;
+ const d=Math.hypot(hunter.x-trail.x,hunter.z-trail.z);
+ return Number.isFinite(d)&&d>.35&&d<=12&&trail.ttl>d/4.5+.3;
+}
 export function osmanBotGoal(game,hunter,visible=[]){
   const s=states.get(game);if(!s||s.owner!==hunter||!hunter.active||s.channel)return null;
   if(visible.some(p=>p.echo!==true&&distance(hunter,p)<3))return null;
@@ -341,6 +348,11 @@ export function osmanBotGoal(game,hunter,visible=[]){
   if(!w){
     if(visible.length)return null;
     const opening=s.initialReadyAt>0&&s.seq===0&&!hunter.respawnSeq&&s.clock+1e-9<s.initialReadyAt;
+    // Expert Standard Hospital: preserve a nearby same-floor last
+    // personally seen target before walking to a remote camera.
+    // A weak sound alone is not sufficient; never postpone the first
+    // 10-second shutter approach or reset the actual capture cooldown.
+    if(checkValue&&s.seq>0&&osmanNearObservedTrail(game,hunter))return null;
     // The photo cooldown may reach zero during the separate respawn
     // skill lock. The bot must patrol normally rather than park at a
     // camera which the host refuses to operate. Preserve the special
