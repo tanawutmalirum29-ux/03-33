@@ -757,8 +757,17 @@ export function hospitalRoomSweep(game,g){
  if(memory.lastFloor!==g.floor){memory.lastFloor=g.floor;memory.floorSince=now;}
  const stations=floors.flatMap(floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)).filter(q=>
   hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
+ // Normal solo Vesper was visiting the same room clusters
+ // repeatedly while their own mapped checks left half of the map unseen.
+ // Prefer fresh public rooms for a sweep cycle, but keep attainable
+ // nearby choices and normal sound/sighting pursuit precedence.
+ const coverage=rank===1&&g.type==="shadow"&&!game.partner&&
+   game.hospital.profileId==="standard"&&Object.keys(game.players).length===4&&!hospitalCaseComplete(game.hospital);
+ if(coverage){memory.cycle??=new Set();if(memory.cycle.size>=Math.ceil(stations.length*.75))memory.cycle.clear();}
  // A station is searched only if the hunter actually got close enough.
- for(const q of stations)if(q.floor===g.floor&&range(g,q)<2.4&&sight(g,q,game))memory.visits.set(searchKey(q),now);
+ for(const q of stations)if(q.floor===g.floor&&range(g,q)<2.4&&sight(g,q,game)){
+   const key=searchKey(q);memory.visits.set(key,now);if(coverage)memory.cycle.add(key);
+ }
  const ally=hunterAllyPoint(game,g);
  const ranked=stations.filter(q=>q.floor!==g.floor||range(g,q)>2.5).map(q=>{
   const visit=memory.visits.get(searchKey(q));
@@ -768,7 +777,7 @@ export function hospitalRoomSweep(game,g){
   // A prolonged sweep naturally makes another floor competitive, while
   // avoiding repeated trips up/down before finishing neighbouring rooms.
   const floorCost=vertical*Math.max(9,initialFloorCost-(now-memory.floorSince)*.35);
-  return {q,cost:range(g,q)+floorCost+recent*1.1+(ally&&q.floor===ally.floor&&range(q,ally)<12?20:0)};
+  return {q,cost:range(g,q)+floorCost+recent*1.1+(coverage&&memory.cycle.has(searchKey(q))?35:0)+(ally&&q.floor===ally.floor&&range(q,ally)<12?20:0)};
  }).sort((a,b)=>a.cost-b.cost||searchKey(a.q).localeCompare(searchKey(b.q)));
  // A Standard Normal hunter can spend the whole work phase on one floor.
  // After a sustained actual sweep and at least eight distinct visited

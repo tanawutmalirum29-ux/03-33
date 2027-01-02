@@ -288,25 +288,30 @@ export function nextTurn(game,p,to){
   // A hunter can see a nearby barrier and walk around its physical
   // footprint instead; never ignore collision, immunity or vault time.
   const wardenContact=p.type==="warden"&&p.difficulty==="hard";
-  if(p===game.ghost&&(p.type==="shadow"&&["expert","hard"].includes(p.difficulty)||wardenContact)&&p.slot===null&&
+  // Expert Nox can pin its real body against an immune Roman wall.
+  // Reuse the actual stalled-contact detour only on patrol and short
+  // walls; retain chasing and the long-wall break route as before.
+  const noxContact=p.type==="blackout"&&p.difficulty==="expert"&&!!p.roam&&!(p.trail?.ttl>0);
+  const romanContact=wardenContact||noxContact;
+  if(p===game.ghost&&(p.type==="shadow"&&["expert","hard"].includes(p.difficulty)||romanContact)&&p.slot===null&&
      game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players??{}).length===4){
     const step=entry.path[0];
     if(step?.floor===p.floor){
       for(const w of game.romanWalls||[]){
         const hard=p.difficulty==="hard";
-        if(w.floor!==p.floor||!!w.pallet!==(hard&&!wardenContact))continue;
+        if(w.floor!==p.floor||!!w.pallet!==(hard&&!romanContact)||noxContact&&Math.hypot(w.bx-w.ax,w.bz-w.az)>8)continue;
         const here=wallProjection(w,p.x,p.z),d=length(p,step);
-        if(!here||here.distance>(wardenContact?.65:1.35)||d<.025||!hard&&!dormSight(game,p,{x:here.x,z:here.z,floor:p.floor}))continue;
+        if(!here||here.distance>(romanContact?.65:1.35)||d<.025||!hard&&!noxContact&&!dormSight(game,p,{x:here.x,z:here.z,floor:p.floor}))continue;
         const n=Math.ceil(Math.min(d,.65)/.055);
         const obstructs=Array.from({length:n},(_,i)=>{
           const f=Math.min(d,.65)*(i+1)/(n*d);
-          return romanWallBlocked({romanWalls:[w]},p.x+(step.x-p.x)*f,p.z+(step.z-p.z)*f,p.floor,wardenContact?.23:.24);
+          return romanWallBlocked({romanWalls:[w]},p.x+(step.x-p.x)*f,p.z+(step.z-p.z)*f,p.floor,romanContact?.23:.24);
         }).some(Boolean);
         if(!obstructs)continue;
-        // Hard should first attempt its usual route. Only a genuine
-        // repeated motionless contact with the settled board justifies
+        // Hard and Expert Nox on patrol first attempt their usual route.
+        // Only genuine repeated motionless contact justifies
         // replacing it, even if patrol destinations are being rerolled.
-        if(hard){
+        if(hard||noxContact){
           const now=game.team.time,m=hardPalletWait.get(p);
           if(!m||m.id!==w.id||m.floor!==p.floor||now-m.checked>.25||length(m,p)>.22){
             hardPalletWait.set(p,{id:w.id,x:p.x,z:p.z,floor:p.floor,at:now,checked:now});continue;
@@ -320,7 +325,7 @@ export function nextTurn(game,p,to){
         const travel=length(p,at),checks=Math.ceil(travel/.06);
         if(!Array.from({length:checks},(_,i)=>{
           const f=(i+1)/checks,x=p.x+(at.x-p.x)*f,z=p.z+(at.z-p.z)*f;
-          if(wardenContact){
+          if(romanContact){
             const beforeZ=p.z+(at.z-p.z)*i/checks;
             return dormClear(game,x,beforeZ,p.floor,.23)&&dormClear(game,x,z,p.floor,.23);
           }
