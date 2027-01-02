@@ -34,7 +34,7 @@ export function selectPursuitTarget(game,team,{min=0,max=Infinity,filter=()=>tru
     return !p.eliminated&&!p.escaped&&!p.downed&&!p.echoDowned&&!p.shield&&ghostCanSee(g,p,game)&&d>=min&&d<=max&&filter(pair);
   }).map(pair=>{
     const [slot,p]=pair,d=distance(g,p);
-    const recentlyHeard=g.noises?.some(e=>String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
+    const recentlyHeard=g.noises?.some(e=>!e.botAnonymous&&String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
     const working=activeAnimation.has(p.animation?.kind);
     const {lead}=hunterLevel(game,g);
     const priority=lead*((p.lives===1||p.echo===true&&p.echoHearts===1?2:0)+(p.rescuing!=null||p.exitPose?2:0));

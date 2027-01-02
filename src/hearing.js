@@ -12,9 +12,10 @@ import { sameLiftTrip } from "./hospital.js";
 import {hasMinor} from "./minor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { orbitActorOccluded } from "./player-camera.js";
-import { actorDistance, actorLayer, distance, sight, walkingDistance } from "./floor.js";
+import { actorDistance, actorLayer, distance, sight, walkingDistance, clear } from "./floor.js";
 import { height } from "./stairs.js";
 import { botSpeed, ghostProfile, teamHunt, botCanFollowCue } from "./hunt-tuning.js";
+import {hunterLevel} from "./bot-level.js";
 
 // All sensing originates in the host simulation. No live player position is
 // kept as a sound target: a cue is a short-lived point of impact.
@@ -142,14 +143,26 @@ function listenForNoise(game,point,kind,{slot=null,sourceSlot=slot,level=null,re
   g.heard=event;
   if(g.slot===null&&!source.downed&&botCanFollowCue(game,event)){
     const score=volume*(kind==="bell"||kind==="cane"||kind==="questFail"?1.5:1);
+    // For the experimental Standard hospital policy, hidden ordinary sound
+    // is an anonymous local sector, not a precise server-side coordinate.
+    // Broadcast/public objectives and actually visible actors are unchanged.
+    const anonymous=game.hospital?.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4&&
+      hunterLevel(game,g).rank===1&&g.type==="osman"&&
+      ["walk","run","fear","heartbeat","questWork"].includes(kind)&&!hunterVisible(g,source,game);
+    if(anonymous)event.botAnonymous=true;
+    const cue=anonymous?heardDirections(g).find(q=>q.id===event.id):null;
+    const at=anonymous?publicSoundSearchPoint(game,g,cue):event;
     const old=g.trail;
     // A louder fresh event can interrupt the route; a faint sound does not
     // erase a more convincing recent clue from another player.
     const grouped=teamHunt(game);
     const freshness=grouped&&old?.budget>0 ? .55+.45*Math.max(0,old.ttl/old.budget) : 1;
-    if(!old||old.slot===slot||score >= (old.score||0)*.8*freshness){
-      const ttl=remember??(grouped?routeMemory(game,event,kind):Math.max(ghostProfile(g).soundMemory,(originalTtl[kind]??HEARING[kind]?.ttl??2)));
-      g.trail={...dimensionPoint(point,{}),...(game.dorm?{v2:true}:{}),x:event.x,z:event.z,floor:event.floor,slot,ttl,score,kind,...(sourceSlot!==slot?{sourceSlot}:{}),...(grouped?{budget:ttl}:{})};
+    const sameClue=anonymous?old?.anonymousSound&&old.kind===kind&&old.floor===at?.floor&&Math.hypot(old.x-at.x,old.z-at.z)<2:old?.slot===slot;
+    if(at&&(!old||sameClue||score >= (old.score||0)*.8*freshness)){
+      const ttl=remember??(grouped?routeMemory(game,at,kind):Math.max(ghostProfile(g).soundMemory,(originalTtl[kind]??HEARING[kind]?.ttl??2)));
+      // sourceSlot is retained only for host cancellation of downed/escaped
+      // source sounds, not a search target or a pursuit identity.
+      g.trail={...dimensionPoint(anonymous?g:point,{}),...(game.dorm?{v2:true}:{}),x:at.x,z:at.z,floor:at.floor,slot:anonymous?null:slot,ttl,score,kind,...(anonymous?{anonymousSound:true,sourceSlot}:sourceSlot!==slot?{sourceSlot}:{}),...(grouped?{budget:ttl}:{})};
       g.search=null;g.roam=null;g.roamRest=0;g.patrolScan=0;if(grouped)g.roamClock=0;
     }
   }
@@ -192,6 +205,24 @@ function cueRange(g,e){
   // Old redacted snapshots have only loudness; never fabricate a nearby
   // source from a loud sound. A current host always supplies rangeRatio.
   return 1;
+}
+// Estimate only from the recipient's eight-sector direction and colour
+// distance. Sample plausible points in that sector on the hunter's own map
+// floor; the closest legal point to its centre is a search location, never
+// the source itself. The ordinary navigator still validates the route.
+export function publicSoundSearchPoint(game,g,cue){
+  if(!cue||!Number.isFinite(cue.bearing)||!Number.isFinite(cue.rangeRatio))return null;
+  const max=cue.kind==="questWork"?questWorkRange(g):SOUND_ARROW_DISTANCE;
+  const r=Math.max(.45,Math.min(max,Math.max(0,cue.rangeRatio)*max));
+  const candidates=[];
+  for(const delta of [0,-Math.PI/16,Math.PI/16,-Math.PI/8,Math.PI/8])for(const dr of [0,-.35,.35,-.7,.7]){
+    const d=Math.max(.35,r+dr),a=cue.bearing+delta;
+    const q=dimensionPoint(g,{x:g.x-Math.sin(a)*d,z:g.z-Math.cos(a)*d,floor:g.floor});
+    if(!clear(q.x,q.z,q.floor,true,true,game))continue;
+    candidates.push({q,cost:Math.abs(dr)+Math.abs(delta)*r});
+  }
+  candidates.sort((a,b)=>a.cost-b.cost);
+  return candidates[0]?.q??null;
 }
 export function soundArrowStyle(rangeRatio,ttl,duration){
   const t=clamp01(Number.isFinite(rangeRatio)?rangeRatio:1);
