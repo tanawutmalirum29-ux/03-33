@@ -20,3 +20,23 @@ test("Hard Warden reroutes a blocked Roman grid anchor after real contact",()=>{
  }
  assert(moved,"legal collision-safe detour from actual blocked start");
 });
+
+test("Expert Warden uses the normal 2.5 second break at the reproduced blocked Roman leg",()=>{
+ const game=createBotArena({map:"dorm",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role:"warden",perk:"bloodlust"}]});
+ const g=game.ghost,pos={x:-8.543861691966805,z:-11.475},goal={x:15.02,z:0,floor:1,v2:true};
+ Object.assign(g,{...pos,floor:1,active:true,delay:0,stun:0,frozen:0,wakeRemaining:0,skillLock:0,recharge:100,roam:goal,roamClock:0,trail:null,yaw:Math.PI/2});
+ game.romanWalls=[{ax:-6.147926319334584,az:-12.560238407326336,bx:-11.932588469141614,bz:-10.799953805622355,floor:1,id:3,created:181.50000000002413}];
+ game.romanClock=300;game.team.time=300;
+ for(const p of Object.values(game.players))Object.assign(p,{bot:false,floor:3});
+ assert.equal(romanBreakRemaining(game,game.romanWalls[0]),0);
+ let began=null,ended=null;
+ for(let i=0;i<200;i++){
+  const old={x:g.x,z:g.z};advanceRound(game,{},.025);
+  assert(Math.hypot(g.x-old.x,g.z-old.z)<.3);assert(!g.vault);
+  assert(dormClear(game,g.x,g.z,g.floor));
+  if(began==null&&g.breakWall?.id===3){began=game.team.time;assert.equal(g.breakWall.duration,2.5);}
+  if(!game.romanWalls.some(w=>w.id===3)){ended=game.team.time;break;}
+ }
+ assert(began!=null&&ended!=null,"actual host uses the normal break action");
+ assert(Math.abs(ended-began-2.5)<.051);
+});

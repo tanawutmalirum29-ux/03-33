@@ -1034,7 +1034,9 @@ function haunt(game, inputs, dt) {
           g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*speed)),right:0},dt);return;
         }
       }
-      if(g.type==="blackout"&&levelRank===3&&game.dorm.profileId==="standard"&&!game.partner&&
+      // Expert Warden can also stop on a now-breakable Roman wall. Use
+      // the same real obstructing-leg break that Expert Nox uses.
+      if((g.type==="blackout"||g.type==="warden")&&levelRank===3&&game.dorm.profileId==="standard"&&!game.partner&&
         Object.keys(game.players).length===4&&botBreakObstructingRomanWall(game,g,walk))return;
       move(game,g,walk,dt);
     }else{

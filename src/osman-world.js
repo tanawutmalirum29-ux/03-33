@@ -384,11 +384,12 @@ export function osmanBotGoal(game,hunter,visible=[]){
       return {point:at,questMarker:true};
     }
   }
-  // Abort a fruitless Standard hospital photo after uninterrupted
-  // personally observed search. Expert retains its 14-second rule.
-  // Only Hard 4v1 is expanded to a slower 19-second response after
-  // independent paired trials; normal, easy and other rosters unchanged.
-  if((rankLevel===3||rankLevel===2&&Object.keys(game.players).length===4)&&game.hospital?.profileId==="standard"&&!game.partner){
+  // Abort a fruitless Standard photo after uninterrupted personally
+  // observed search. Expert Hospital retains its 14-second rule.
+  // Hard 4v1 uses the slower 19-second response in either map after
+  // paired trials; Expert Dorm, normal, easy and other rosters unchanged.
+  const hardDormContact=rankLevel===2&&game.dorm?.profileId==="standard"&&Object.keys(game.players).length===4;
+  if(((rankLevel===3||rankLevel===2&&Object.keys(game.players).length===4)&&game.hospital?.profileId==="standard"||hardDormContact)&&!game.partner){
     if(photoDimension(hunter)===w.id){
       w.botLastContact??=s.clock;
       if(visible.length||hunter.trail?.ttl>0)w.botLastContact=s.clock;

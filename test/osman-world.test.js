@@ -199,3 +199,27 @@ test("Hard Standard Dorm Osman stops a genuinely stalled public portal approach,
  advanceOsmanWorld(game,2.1);assert(osmanBotGoal(game,h,[])?.portal);
  assert.equal(h.worldId,0);
 });
+
+test("Hard Standard Dorm 4v1 returns only after 19 seconds without observed contact",()=>{
+ for(const [difficulty,scope,count,partner,expected] of [
+  ["hard","standard",4,false,true],["expert","standard",4,false,false],
+  ["normal","standard",4,false,false],["hard","full",4,false,false],
+  ["hard","standard",1,false,false],["hard","standard",4,true,false]
+ ]){
+  const g=fixture(),h=g.ghost;h.difficulty=difficulty;
+  if(count===4)for(const id of ["2","3","4"])g.players[id]={...g.players["1"]};
+  const w=open(g);assert(cross(g,h));g.dorm={profileId:scope};
+  if(partner)g.partner={type:"doll",floor:3,x:0,z:-4,hearts:4};
+  assert.equal(osmanBotGoal(g,h,[]),null);
+  advanceOsmanWorld(g,10);h.trail={ttl:1};
+  assert.equal(osmanBotGoal(g,h,[]),null);
+  h.trail=null;advanceOsmanWorld(g,18.9);
+  assert.equal(osmanBotGoal(g,h,[]),null);
+  advanceOsmanWorld(g,.2);
+  if(expected){
+   assert(osmanBotGoal(g,h,[])?.portal);assert(w.botStopSearch);
+   assert.equal(h.worldId,w.id);assert(osmanReturnSkill(g,h,{valid:()=>true}));
+   assert.equal(h.worldId,0);assert.equal(osmanBotGoal(g,h,[]),null);
+  }else assert.equal(osmanBotGoal(g,h,[]),null);
+ }
+});
