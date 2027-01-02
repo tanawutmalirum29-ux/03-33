@@ -1019,7 +1019,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   const direct=!goal&&sensed&&hunterLevel(game,g).rank>=1?
     hospitalDirectTarget(game,g,hunterLevel(game,g).rank>=2?lead||sensed[1]:sensed[1])||hospitalDirectTarget(game,g,sensed[1]):null;
   const actualGoal=goal||lead||g.trail||g.roam;
-  const stableLift=rank===3&&g.type==="warden"&&game.hospital.profileId==="standard"&&!game.partner&&
+  const stableLift=rank===3&&["warden","doll","cursedDoll"].includes(g.type)&&game.hospital.profileId==="standard"&&!game.partner&&
     Object.keys(game.players).length===4&&!goal&&!sensed&&!g.trail;
   let call=hunterLiftCalls.get(g);
   if(!stableLift||!call||actualGoal?.floor!==call.target.floor||range(actualGoal,call.target)>1||
