@@ -528,7 +528,21 @@ export function dormSurvivor(game,p,dt){
     if(safeWindow){b.job=null;return safeWindow;}
   }
   const close=dangerous&&distance(g,p)<5.6;
-  if(escaping&&level.rank>=2&&observeDormOscillation(b,p,now,seen?g.type:"last-visible")){
+  // In a solo Compact chase, losing sight at a corner does not change
+  // the identity of the one pursuer. Retain the net-displacement audit
+  // through a brief sight break, rather than clearing it every other frame.
+  const soloCompact=level.rank===3&&game.dorm.profileId==="compact"&&!game.partner&&Object.keys(game.players).length===1;
+  const chaseKey=soloCompact?"compact-solo-pursuer":seen?g.type:"last-visible";
+  // stepSurvivor clears motion before asking AI for input. Sample this
+  // actor's actual previous legal displacement instead of that reset field.
+  let chaseSample=p;
+  if(soloCompact&&escaping&&level.rank>=2){
+    const last=b.chaseSample,age=now-(last?.time??now);
+    const motion=last&&last.floor===p.floor&&age>0&&age<=.10?gap(last,p)/age:0;
+    chaseSample={...p,motion};
+    b.chaseSample={...point(p),time:now};
+  }else delete b.chaseSample;
+  if(escaping&&level.rank>=2&&observeDormOscillation(b,chaseSample,now,chaseKey)){
     b.replanChaseUntil=now+1.6;b.flee=fleePlan(game,p,b);b.nextFlee=now+1.6;
   }
   const routeEscape=escaping&&b.replanChaseUntil>now&&!!b.flee;

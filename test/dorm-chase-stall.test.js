@@ -36,3 +36,25 @@ for(const level of ["hard","expert"])test("actual Dorm Osman and Roman leave the
  assert(scoreSnapshot(g,h).heartsHit>0,"actual legal melee resumes instead of endless oscillation");
  }finally{Math.random=original;}
 });
+
+test("recorded Compact solo Engineer resumes the report after a sight-edge oscillation (real seed 137517)",async()=>{
+ const {arenaOptions}=await import("../src/arena-config.js");
+ const {recommendedBotPerk}=await import("../src/bot-loadout.js");
+ const {recommendedMinorPerks}=await import("../src/minor-perks.js");
+ const {completedWork}=await import("../src/dorm-quests.js");
+ const original=Math.random;let seed=137517;
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+ Math.random=random;
+ try{
+  const ctx={map:"dorm",scope:"compact",survivors:1,hunters:1};
+  const build=(side,role,level)=>({role,perk:recommendedBotPerk(side,role,{...ctx,level}),minorPerks:recommendedMinorPerks(side,role,{...ctx,level})});
+  const config=arenaOptions({map:"dorm",mapScope:"auto",survivorCount:1,hunterCount:1,survivorsLevel:"expert",huntersLevel:"hard",
+    survivors:[build("survivors","engineer","expert")],hunters:[build("hunters","osman","hard")]});
+  const game=createBotArena(config,random),p=game.players[0];
+  assert.equal(game.dorm.profileId,"compact");
+  assert.deepEqual([p.x,p.z,p.floor],[-9,4,2]);
+  for(let i=0;i<240&&!game.result&&completedWork(game)<8;i++)advanceRound(game,{},1);
+  assert(completedWork(game)>=8,"actual report must advance after the previously endless corner oscillation");
+  assert.equal(p.eliminated,false);
+ }finally{Math.random=original;}
+});
