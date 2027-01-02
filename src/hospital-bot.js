@@ -171,7 +171,7 @@ export function hospitalDoorApproach(game,p,d){
   }
   return candidates[0]??null;
 }
-function leg(game,p,goal){
+function leg(game,p,goal,preferredLift=null){
   const stair=hospitalStairWaypoint(p,goal);
   if(stair)return {at:stair,walkingStairs:true};
   if(p.floor===goal.floor)return {at:goal};
@@ -181,7 +181,7 @@ function leg(game,p,goal){
   const choices=hospitalPlan(game.hospital,p.floor).ports.filter(q=>q.kind==="stairs"&&q.to===to||q.kind==="lift"&&
     (liftCanBoard(game,p.floor,q.id,goal.floor)||game.hospital.liftTrips?.[q.id]?.destination===p.floor));
   const cost=q=>range(p,q)+range(q,goal)+(q.kind==="lift"?2:Math.abs(goal.floor-to)*14);
-  const at=choices.sort((a,b)=>cost(a)-cost(b))[0];
+  const at=choices.find(q=>q.kind==="lift"&&q.id===preferredLift)??choices.sort((a,b)=>cost(a)-cost(b))[0];
   if(!at)return {};
   if(at.kind==="stairs"&&range(p,at)<1.25)return {at:{x:at.x,z:at.core.z+at.dir*.85,floor:p.floor},walkingStairs:true};
   if(at.kind==="lift"){
@@ -972,6 +972,10 @@ export function hospitalVisibleSearch(game,g,team){
  }
  return null;
 }
+// The caller retains its own real car choice while it is being summoned.
+// Only the same floor/nearby landing and same cross-floor patrol goal can
+// retain it; intervening pursuit, a changed goal or unusable car releases it.
+const hunterLiftCalls=new WeakMap();
 export function hospitalHunt(game,team,dt,scale,goal=null){
   const g=game.ghost;
   const sensed=selectPursuitTarget(game,team);
@@ -1014,9 +1018,23 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
   const direct=!goal&&sensed&&hunterLevel(game,g).rank>=1?
     hospitalDirectTarget(game,g,hunterLevel(game,g).rank>=2?lead||sensed[1]:sensed[1])||hospitalDirectTarget(game,g,sensed[1]):null;
-  const {at,use,walkingStairs}=leg(game,g,goal||lead||g.trail||g.roam);
+  const actualGoal=goal||lead||g.trail||g.roam;
+  const stableLift=rank===3&&g.type==="warden"&&game.hospital.profileId==="standard"&&!game.partner&&
+    Object.keys(game.players).length===4&&!goal&&!sensed&&!g.trail;
+  let call=hunterLiftCalls.get(g);
+  if(!stableLift||!call||actualGoal?.floor!==call.target.floor||range(actualGoal,call.target)>1||
+     call.floor!==g.floor||range(g,call.port)>4||
+     !(liftCanBoard(game,g.floor,call.port.id,actualGoal.floor)||game.hospital.liftTrips?.[call.port.id]?.destination===g.floor)){
+    hunterLiftCalls.delete(g);call=null;
+  }
+  const {at,use,walkingStairs}=leg(game,g,actualGoal,call?.port.id??null);
   if(!at)return;
-  if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port?.id===at.id&&startTravel(game,g,use))return;
+  if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port?.id===at.id&&startTravel(game,g,use)){
+    if(stableLift&&use===true&&at.kind==="lift"&&actualGoal?.floor!==g.floor){
+      hunterLiftCalls.set(g,{floor:g.floor,port:{x:at.x,z:at.z,id:at.id},target:{x:actualGoal.x,z:actualGoal.z,floor:actualGoal.floor}});
+    }else hunterLiftCalls.delete(g);
+    return;
+  }
   let n=direct||(walkingStairs?at:hospitalWaypoint(g,at,game));
   if(!n){g.roam=null;g.trail=null;return;}
   const door=doorOnLeg(game,g,n);
