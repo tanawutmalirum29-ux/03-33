@@ -3,6 +3,7 @@ import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
 import {canWard} from "./game.js";
 import {samePhotoDimension} from "./world-dimension.js";
 import {botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
+import {wallProjection} from "./roman-wall-geometry.js";
 import {dormPlan,dormDrawersFor,dormLevelsFor} from "./dorm-scope.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {dialDirection} from "./quest-dial.js";
@@ -805,7 +806,20 @@ export function dormHunt(game,team,dt,speed,goal=null){
     mind.flightTravel={id:flight.id,up:g.z<mind.last.z,at:game.team.time};
   mind.stuck=mind.last&&mind.last.floor===g.floor&&gap(mind.last,g)<.004?mind.stuck+dt:0;
   mind.last=point(g);
-  if(mind.stuck>3){g.trail=null;g.roam=null;mind.stuck=0;}
+  let blockedPatrolWall=null;
+  if(mind.stuck>3){
+    // Hard Vesper can reroll the same unreachable P02 side after an
+    // actual three-second stationary patrol. Prefer a real reachable
+    // route around the settled pallet on this retry; retain normal
+    // perception, pursuit, break timings and Expert's existing policy.
+    if(!sensed&&!g.trail&&g.roam?.floor===g.floor&&g.type==="shadow"&&hunterLevel(game,g).rank===2&&
+       game.dorm.profileId==="standard"&&!game.partner&&Object.keys(game.players).length===4){
+      blockedPatrolWall=(game.romanWalls||[]).find(w=>w.pallet&&w.floor===g.floor&&
+        game.pallets?.[w.id]?.landed&&!game.pallets[w.id].remaining&&
+        wallProjection(w,g.x,g.z)?.distance<=1.35&&!dormRoute(game,g,g.roam,w).length)??null;
+    }
+    g.trail=null;g.roam=null;mind.stuck=0;
+  }
   if(!g.trail){
     // Once escape is announced, sweep the known gates between
     // sightings. Never consult which gate has a worker or their progress.
@@ -862,8 +876,10 @@ export function dormHunt(game,team,dt,speed,goal=null){
           ranked.unshift(...near);
         }
       }
-      g.roam=ranked.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
-        ??ranked.find(q=>dormRoute(game,g,q).length)??null;
+      const legalRetry=blockedPatrolWall?ranked.filter(q=>dormRoute(game,g,q,blockedPatrolWall).length):[];
+      const choices=legalRetry.length?legalRetry:ranked;
+      g.roam=choices.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
+        ??choices.find(q=>dormRoute(game,g,q).length)??null;
       // If a public gate update (or Warden pursuit ending) leaves no patrol while the body is
       // already on a flight, its baked grid has no middle-flight cell. Normal Evelyn reproduced a 44s idle stall here.
       // Exit the current legal half-flight first; nextTurn already walks

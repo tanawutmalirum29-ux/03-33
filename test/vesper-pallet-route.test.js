@@ -44,3 +44,23 @@ test("Hard Vesper leaves the reproduced P02 corner instead of waiting through th
  assert(Math.hypot(g.x-start.x,g.z-start.z)>2.5||started&&!game.romanWalls.length,"legally leaves the corner or destroys the board");
  if(!game.romanWalls.length){assert(started);assert(elapsed>=ROMAN_WALL.breakTime);assert(game.pallets[w.id].broken);}
 });
+
+test("Hard Vesper does not reroll an unreachable P02 patrol after measured immobility",()=>{
+ const original=Math.random;
+ for(const seed of [9,10,11,26,42,58,74,90,106,122,138,154]){
+  let r=seed;Math.random=()=>((r=(Math.imul(r,1664525)+1013904223)>>>0)/2**32);
+  try{
+   const {game,g}=fixture("hard");Object.assign(g,{x:9.496407859779046,z:4.836215379654938,floor:1,yaw:.021928581691733395,hearts:3,roam:{x:15.02,z:6,floor:1,v2:true},roamClock:0,trail:null});
+   const w={id:700102,code:"P02",floor:1,x:10,z:6,axis:"z",width:1.88,ax:10,az:5.06,bx:10,bz:6.94,landing:.73,pallet:true,hinge:"positive"};
+   game.romanWalls=[w];game.pallets={[w.id]:{remaining:0,landed:true}};
+   const start={x:g.x,z:g.z};let started=false;
+   for(let i=0;i<220;i++){
+    advanceRound(game,{},.025);
+    if(g.breakWall){started=true;assert.equal(g.breakWall.id,w.id);}
+    assert(dormClear(game,g.x,g.z,g.floor),"never move through a board or wall");
+    if(!game.romanWalls.length||Math.hypot(g.x-start.x,g.z-start.z)>2.5)break;
+   }
+   assert(Math.hypot(g.x-start.x,g.z-start.z)>2.5||started&&!game.romanWalls.length,"seed "+seed+" leaves blocked corner");
+  }finally{Math.random=original;}
+ }
+});
