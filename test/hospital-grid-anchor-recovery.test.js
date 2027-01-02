@@ -22,3 +22,23 @@ test("Full F2 legal trolley-side position connects to a route by ordinary sub-me
  }
  assert(Math.hypot(p.x-goal.x,p.z-goal.z)<1,"cannot stay stuck at trolley indefinitely");
 });
+
+
+test("Large F1 Kairos escapes the real cart strip and reaches assigned pharmacy",()=>{
+ const game=createBotArena({map:"hospital",mapScope:"large",survivorCount:5,hunterCount:1,hunters:[{role:"cursedDoll"}]});
+ const p=game.players["1"],start={x:27.657275702037293,z:2.048323714863976,floor:11};
+ Object.assign(p,start,{job:"kairos",yaw:0});
+ const goal={x:21.5,z:17.42,floor:11};
+ assert(hospitalClear(p.x,p.z,p.floor,game));
+ const first=hospitalWaypoint(p,goal,game);
+ assert(first&&Math.hypot(first.x-p.x,first.z-p.z)<=1.2);
+ const dt=.025;
+ for(let i=0;i<1500&&Math.hypot(p.x-goal.x,p.z-goal.z)>1;i++){
+  const {yaw,forward,right}=hospitalNavigateInput(game,p,goal,dt);
+  const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*3.8*dt,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*3.8*dt;
+  const before={x:p.x,z:p.z};walkHospital(game,p,dx,dz);
+  assert(Math.hypot(p.x-before.x,p.z-before.z)<=3.8*dt+1e-7);
+  assert(hospitalClear(p.x,p.z,p.floor,game));assert.equal(p.floor,11);
+ }
+ assert(Math.hypot(p.x-goal.x,p.z-goal.z)<1);
+});

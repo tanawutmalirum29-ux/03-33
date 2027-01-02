@@ -117,11 +117,15 @@ export function hospitalWaypoint(p,target,game){
     while(next&&!canReach(next))next=prev.get(next);
     return next;
   };
-  // A survivor may be on a legal sub-metre strip alongside the F2
-  // trolley, yet have no visible integer grid anchor. Align a short
+  // A survivor may be on a legal sub-metre strip alongside a
+  // trolley yet have no visible integer grid anchor. Align a short
   // physical step on that strip only when it can connect to the actual
   // route; ordinary movement/colliders still validate every step.
-  if(!starts.length&&p.job&&p.floor===F2&&(h?.profileId??"full")==="full"){
+  // Large F1 has the same physical cart geometry; an actual Kairos
+  // reached this strip while going to a support station.
+  const recoveryFloor=p.floor===F2&&(h?.profileId??"full")==="full"||
+    p.floor===F1&&h?.profileId==="large";
+  if(!starts.length&&p.job&&recoveryFloor){
     for(const d of [.15,.3,.6,1.2])for(let i=0;i<8;i++){
       const a=i*Math.PI/4,q={x:p.x+Math.cos(a)*d,z:p.z+Math.sin(a)*d,floor:p.floor};
       if(!hospitalClear(q.x,q.z,q.floor,game)||!legClear(q))continue;
