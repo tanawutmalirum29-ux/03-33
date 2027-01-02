@@ -91,3 +91,34 @@ test("cross-chapter completion invalidates bot and support cache immediately wit
  assert(![...next.values()].some(q=>hospitalTaskId(g,q)===node.id));
  assert.notEqual(first,next);
 });
+
+test("idle Expert Full team previews an assigned route's next public prep without interacting or displacing support",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {arenaOptions}=await import("../src/arena-config.js");
+ const {completePrereqFixture}=await import("./hospital-case-fixture.js");
+ const {hospitalEscapePlans,hospitalCaseComplete}=await import("../src/hospital.js");
+ const {hospitalClear}=await import("../src/hospital-plan.js");
+ const {fullExitStaging}=await import("../src/hospital-support.js");
+ const config={map:"hospital",mapScope:"full",survivorCount:8,hunterCount:2,survivorsLevel:"expert"};
+ const g=createBotArena(arenaOptions(config),()=>.5),p=g.players[0],other=g.players[1],worker=g.players[2],h=g.hospital;
+ completePrereqFixture(h,["hospital:chapter:9:0"]);assert(hospitalCaseComplete(h));
+ const plan=hospitalEscapePlans(h)[2];assert(plan.prep[0].floor!==plan.prep[1].floor);
+ put(p,plan.prep[1]);put(other,plan.prep[1]);put(worker,plan.prep[0]);
+ const primary=new Map([["2",plan.prep[0]]]),entries=[["0",p],["1",other]],goals=new Map();
+ fullExitStaging(g,primary,entries,goals);
+ assert.equal(goals.size,1);
+ const stage=goals.get("0");assert(stage&&stage.kind==="stageExit"&&stage.supportKey==="stageExit:2");
+ assert(hospitalClear(stage.x,stage.z,stage.floor,g));assert.equal(hospitalSupportUse(g,p,stage,{}),null);
+ const before={x:p.x,z:p.z,floor:p.floor};put(p,stage);g.ghost.active=false;g.partner.active=false;
+ assert(!hospitalObjectiveInput(g,0,p,stage,.025).use,"waiting never starts a locked prep");put(p,before);
+ assert.equal(h.routeProgress?.[2]??0,0);
+ const existing={kind:"watch"};const preserved=new Map([["0",existing]]);
+ fullExitStaging(g,primary,entries,preserved);
+ assert.equal(preserved.get("0"),existing);assert.equal(preserved.get("1")?.kind,"stageExit");
+ p.worldId=1;other.worldId=1;const echo=new Map();fullExitStaging(g,primary,entries,echo);assert.equal(echo.size,0);
+ p.worldId=0;other.worldId=0;p.lives=1;other.lives=1;const fragile=new Map();fullExitStaging(g,primary,entries,fragile);assert.equal(fragile.size,0);
+ p.lives=2;other.lives=2;h.routeProgress[2]=1;const stale=new Map();fullExitStaging(g,primary,entries,stale);assert.equal(stale.size,0);
+ const lower=createBotArena(arenaOptions({...config,survivorsLevel:"hard"}),()=>.5);
+ completePrereqFixture(lower.hospital,["hospital:chapter:9:0"]);
+ const ignored=new Map();fullExitStaging(lower,primary,entries,ignored);assert.equal(ignored.size,0);
+});

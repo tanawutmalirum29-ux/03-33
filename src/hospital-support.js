@@ -2,7 +2,8 @@ import {hasMedkitCache} from "./medkit-cache.js";
 // Host-only finite support planning. Never writes inventory, doors, lights,
 // quest state or player coordinates; normal actionAt/use/drop inputs execute.
 import { hospitalPlan, hospitalClear } from "./hospital-plan.js";
-import { hospitalQuestSpecs } from "./hospital.js";
+import { hospitalQuestSpecs,hospitalCaseComplete,hospitalEscapePlans } from "./hospital.js";
+import { exitIsOpen } from "./exit-opening.js";
 import { actionAt } from "./story.js";
 import { distance, sight } from "./floor.js";
 import { CAPACITY, lightCharge, wardCount } from "./inventory.js";
@@ -92,6 +93,42 @@ function watchPoints(game,task){
     if(range(q,task)>2.4&&hospitalClear(q.x,q.z,q.floor,game)&&sight(q,from,game))points.push(q);
   }
   return points;
+}
+// An otherwise idle Expert teammate can travel to the next public
+// preparation room while the first worker completes the current tool search.
+// This is a stand/watch destination only; a locked station cannot be used.
+export function fullExitStaging(game,primary,entries,goals,previous){
+  const h=game.hospital;
+  if(survivorLevel(game).rank!==3||(h.profileId??"full")!=="full"||!game.partner||Object.keys(game.players).length!==8||
+      !hospitalCaseComplete(h))return;
+  const plans=hospitalEscapePlans(h);
+  if(plans.some((_,i)=>exitIsOpen(h,i)))return;
+  const candidates=[];
+  for(const [worker,t] of primary){
+    if(t.kind!=="unlock"||t.phase!==0||(h.routeProgress?.[t.route]??0)!==0)continue;
+    const next=plans[t.route]?.prep[1],owner=game.players[worker];
+    if(!next||!standing(owner)||owner.worldId>0)continue;
+    const options=watchPoints(game,next);
+    if(!options.length)continue;
+    for(const [slot,p] of entries){
+      if(goals.has(slot)||p.lives!==2||p.worldId>0||p.floor!==next.floor)continue;
+      // A fragile one-heart teammate should not be sent on extra travel.
+      // Only stage when a healthy spare teammate can save substantial travel;
+      // no marching across several floors to an unopened path.
+      const id="stageExit:"+t.route;
+      const keep=previous?.get(slot);
+      const point=(keep?.supportKey===id?options.find(q=>range(q,keep)<.1):null)??options.slice().sort((a,b)=>cost(p,a)-cost(p,b))[0];
+      const eta=cost(p,point);
+      if(eta>55||cost(p,next)+8>=cost(t,next))continue;
+      candidates.push({slot,q:{...point,kind:"stageExit",support:true,supportKey:id},cost:eta+(keep?.supportKey===id?-5:0)});
+    }
+  }
+  const taken=new Set();
+  candidates.sort((a,b)=>a.cost-b.cost||Number(a.slot)-Number(b.slot)||String(key(a.q)).localeCompare(String(key(b.q))));
+  for(const {slot,q} of candidates){
+    if(goals.has(slot)||taken.has(key(q)))continue;
+    goals.set(slot,q);taken.add(key(q));
+  }
 }
 export function hospitalSupportAssignments(game,primary){
   if(!game.hospital?.questMode)return new Map();
@@ -188,5 +225,6 @@ export function hospitalSupportAssignments(game,primary){
     goals.set(slot,q);taken.add(key(q));
     if(q.kind==="deliver"){taken.add("recipient:"+q.recipient);const p=game.players[q.recipient];goals.set(q.recipient,{x:p.x,z:p.z,floor:p.floor,kind:"receive",support:true,supportKey:"receive:"+slot});}
   }
+  fullExitStaging(game,primary,entries,goals,old?.goals);
   caches.set(game,{signature,time:now,goals,chapter:h.chapter,visited});return goals;
 }
