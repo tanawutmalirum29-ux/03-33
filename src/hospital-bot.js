@@ -740,12 +740,11 @@ export function hospitalRoomSweep(game,g){
  // without a teammate covering other floors.
  const wide=rank===3&&!!game.partner&&Object.keys(game.players).length>=5&&
    ["large","full"].includes(game.hospital.profileId??"full");
- // Full Warden/Evelyn and Hard Vesper/Osman teams spend much of the round changing floors on
- // random patrol goals. Try the established room-memory sweep, with the
- // existing shorter memory and lower floor cost for Normal/Hard.
- const pairTypes={warden:"doll",doll:"warden",shadow:"osman",osman:"shadow"};
- const fullSweep=rank>=1&&rank<3&&!!pairTypes[g.type]&&
-   (g.type==="shadow"||g.type==="osman"?rank===2:true)&&
+ // Normal Warden/Evelyn gained from room memory, while the broader
+ // Full re-audit found that adding it to Hard pairs hurt Expert survivor
+ // difficulty separation. Retain the original Hard routes.
+ const pairTypes={warden:"doll",doll:"warden"};
+ const fullSweep=rank===1&&!!pairTypes[g.type]&&
    !!game.partner&&hunters(game).some(other=>other!==g&&other.type===pairTypes[g.type])&&
    Object.keys(game.players).length===8&&(game.hospital.profileId??"full")==="full";
  if(rank<1||(!wide&&!fullSweep&&game.hospital.profileId!=="standard")||g.worldId>0)return null;
