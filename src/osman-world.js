@@ -311,11 +311,33 @@ function nearestPortal(cameras,p){
  const rank=c=>Math.abs(c.floor-p.floor)*140+Math.hypot(c.x-p.x,c.z-p.z);
  return [...cameras].sort((a,b)=>rank(a)-rank(b))[0];
 }
+export function osmanPhotoHasUsefulTarget(game,world){
+ return Object.entries(game.players??{}).some(([slot,p])=>{
+   if(p.eliminated||p.escaped||p.downed||!(p.lives>1))return false;
+   if(!world)return true;
+   const echo=world.echoes.get(String(slot));
+   return !!echo&&!echo.downed;
+ });
+}
 export function osmanBotGoal(game,hunter,visible=[]){
   const s=states.get(game);if(!s||s.owner!==hunter||!hunter.active||s.channel)return null;
   if(visible.some(p=>p.echo!==true&&distance(hunter,p)<3))return null;
   const rank=p=>Math.hypot(hunter.x-p.x,hunter.z-p.z)+Math.abs(hunter.floor-p.floor)*30;
   const w=s.world;
+  // The public HUD shows real life and photo status. Under the current
+  // deferred-damage rule a real last heart cannot be removed by an echo.
+  // Avoid a photo-only hunt with no useful pending target, but retain
+  // ordinary pursuit of an actually visible living actor in either world.
+  const checkValue=hunterLevel(game,hunter).rank===3&&game.hospital?.profileId==="standard"&&
+    !game.partner&&Object.keys(game.players).length===4;
+  if(checkValue&&!osmanPhotoHasUsefulTarget(game,w)){
+    if(w&&photoDimension(hunter)===w.id&&!visible.some(p=>p.echo!==true)&&
+      !(hunter.trail?.ttl>0&&Object.hasOwn(game.players,String(hunter.trail.slot))&&samePhotoDimension(hunter,hunter.trail))){
+      const c=nearestPortal(s.cameras,hunter);
+      return c?{point:cameraPortal(c),portal:true}:null;
+    }
+    return null;
+  }
   if(!w){
     if(visible.length)return null;
     const opening=s.initialReadyAt>0&&s.seq===0&&!hunter.respawnSeq&&s.clock+1e-9<s.initialReadyAt;
